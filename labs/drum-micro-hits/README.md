@@ -7,6 +7,8 @@ a golden wobble. A script adds the `.active` class and removes it 800ms later. N
 Related: the abbreviations are the drum names used by Burooj's midi-strudel project, and this is one of the
 visual ideas for it: https://github.com/beejsbj/midi-strudel/issues/36
 
+Pen: https://codepen.io/editor/beejsbj/pen/01a20fe7-b8f6-7d37-b784-94395d41ba92
+
 ## Origin
 
 Made by Burooj in two chats, September 2025, at his direction.
