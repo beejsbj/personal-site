@@ -1,5 +1,7 @@
 # Punch-card dials: blend-mode slashes
 
+Pen: https://codepen.io/beejsbj/pen/01a20fe0-f668-74a5-ac1b-47c37d37ee3b
+
 An experiment: a black board of white numbered tiles, pure CSS on checkbox + label pairs. At rest each tile
 skew-wobbles (`passiveSkew`, three phase offsets by `nth-of-type`). On hover it tilts and scales (odd tiles
 left, even right) while two skewed pseudo-element slashes, one red and one cyan, jolt in and then jelly
