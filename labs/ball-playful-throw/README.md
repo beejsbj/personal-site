@@ -16,6 +16,10 @@ Built by Burooj with his agents (Codex and Claude) in September 2026 for his per
 - `sync.mjs`: regenerates `index.html` and `codepen-prefill.html` from the pen files. After editing a pen file, run `node labs/ball-playful-throw/sync.mjs`. It comes from the `codepen-experiment` skill.
 - `screenshot.png`: a 1280×800 capture.
 
+## Pen
+
+https://codepen.io/editor/beejsbj/pen/01a20fe2-85b8-74db-aa90-f66252665c8e
+
 ## Libraries
 
 None, apart from Lato from Google Fonts.
