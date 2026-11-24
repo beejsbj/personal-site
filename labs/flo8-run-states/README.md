@@ -3,6 +3,8 @@
 An experiment: the three run states of a workflow builder's nodes and edges, together on one small graph.
 Press **Run** and the graph steps through running, completed and failed.
 
+Pen: https://codepen.io/editor/beejsbj/pen/01a20fe2-6528-7cc4-9b5c-e0cdd8aa95e4
+
 - **Running node:** a registered `@property --angle` is animated 0 to 360deg and drives a `conic-gradient(from var(--angle), ...)` on a `::before` halo.
 - **Running edge:** `stroke-dasharray: 5` with `stroke-dashoffset` animated, so dashes march along the bezier.
 - **Completed edge:** a second green path is measured with `getTotalLength()`, the length goes into `--edge-length`, and CSS draws it (dasharray and dashoffset, `animation-direction: reverse`, `forwards`).
