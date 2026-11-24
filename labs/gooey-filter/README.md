@@ -1,5 +1,7 @@
 # Gooey filter: blur, alpha threshold, atop
 
+Pen: https://codepen.io/editor/beejsbj/pen/01a20fe3-018a-74e6-b829-f280d2318310
+
 An experiment: the SVG gooey filter from Day Shaper, on its own. Five clay blobs that you can drag; they
 melt into each other when they touch. The filter is three primitives: `feGaussianBlur` (stdDeviation 5),
 `feColorMatrix` with the alpha row `0 0 0 20 -9` (a hard threshold on the blurred alpha), and

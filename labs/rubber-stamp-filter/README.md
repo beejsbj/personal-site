@@ -1,5 +1,7 @@
 # Rubber stamp: two noises, uneven pressure
 
+Pen: https://codepen.io/editor/beejsbj/pen/01a20fe3-3085-74f2-8d9c-e609e9ea48ed
+
 An experiment: the ink-stamp SVG filter from the washi-tape Day Shaper, on three impressions (a round seal, a
 red word seal, a date). Two `feTurbulence` layers: a fine speckle (baseFrequency 1.15, seed 7) and a
 low-frequency pressure noise (0.03, seed 3). Each becomes an alpha mask through `feColorMatrix`
