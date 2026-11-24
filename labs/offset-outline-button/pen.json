@@ -1,0 +1,5 @@
+{
+  "title": "Offset outline button (API3 swap UI, 2023)",
+  "description": "A gradient button with an outlined box peeking out tilted -2deg and offset, a ::before border. Hover or focus snaps the outline flush over the button. Plain CSS, from an API3 swap demo UI, October 2023.",
+  "tags": ["css", "button", "hover", "pseudo-element", "microinteraction"]
+}
