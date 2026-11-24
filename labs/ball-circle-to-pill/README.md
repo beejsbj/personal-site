@@ -16,6 +16,10 @@ Built by Burooj on 15 May 2024 in his personal site's v2 (`beejsbj/personal-site
 - `sync.mjs`: regenerates `index.html` and `codepen-prefill.html` from the pen files. After editing a pen file, run `node labs/ball-circle-to-pill/sync.mjs`. It comes from the `codepen-experiment` skill.
 - `screenshot.png`: a 1280×800 capture.
 
+## Pen
+
+https://codepen.io/editor/beejsbj/pen/01a20fe1-efdb-7cbe-a239-691588b38a70
+
 ## Libraries
 
 None, apart from Newsreader and Lato from Google Fonts.
