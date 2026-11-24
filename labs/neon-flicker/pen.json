@@ -1,0 +1,6 @@
+{
+  "title": "Neon sign flicker-in with random flickering letters (qrng-roulette)",
+  "description": "The ROULETTE neon sign powering on in stutters, then two random letters flickering on their own loops, under a stacked text-shadow glow. Plain CSS keyframes and six lines of JS.",
+  "tags": ["neon", "css-animation", "text-shadow", "flicker", "keyframes"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Tourney:ital,wght@0,400;1,400&display=swap"]
+}
