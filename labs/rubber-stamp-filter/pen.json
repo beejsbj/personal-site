@@ -1,0 +1,6 @@
+{
+  "title": "Rubber stamp: two noises, uneven pressure (Day Shaper washi)",
+  "description": "The ink-stamp SVG filter from the washi-tape Day Shaper: a fine feTurbulence speckle and a low-frequency pressure noise, turned into alpha masks, multiplied, clipped to the artwork, then nudged by feDisplacementMap for a hair of bleed.",
+  "tags": ["svg", "svg-filters", "feturbulence", "stamp", "texture"],
+  "styles": ["https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,340..500,0..100&display=swap"]
+}

@@ -1,0 +1,39 @@
+<main>
+  <p class="kicker">rubber stamp filter &middot; one filter, three impressions</p>
+  <svg id="sheet" viewBox="0 0 420 180" role="img" aria-label="A round seal, a red word and a date, each printed like a worn rubber stamp">
+    <defs>
+      <!-- rubber stamp: speckled voids + uneven pressure across the face, a hair of bleed -->
+      <filter id="stamp" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="7" result="speck"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="1" seed="3" result="press"/>
+        <feColorMatrix in="speck" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.35" result="sa"/>
+        <feColorMatrix in="press" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.1 0 0 0 1.5" result="pa"/>
+        <feComposite in="sa" in2="pa" operator="arithmetic" k1="1" result="mask"/>
+        <feComposite in="SourceGraphic" in2="mask" operator="in" result="inked"/>
+        <feDisplacementMap in="inked" in2="speck" scale=".9" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+    <!-- seal -->
+    <circle cx="90" cy="90" r="68" fill="#f8f2e7"/>
+    <g filter="url(#stamp)" transform="rotate(-1.6 90 90)">
+      <circle class="ink" cx="90" cy="90" r="65" fill="none" stroke-width="1.5" opacity=".8"/>
+      <circle class="ink" cx="90" cy="90" r="61" fill="none" stroke-width=".6" opacity=".5"/>
+    </g>
+    <g filter="url(#stamp)" transform="rotate(-1.6 90 90)">
+      <text class="mono" x="90" y="63" text-anchor="middle" opacity=".6">&#9788;  NOW</text>
+      <text class="serif big" x="90" y="94" text-anchor="middle" dominant-baseline="central">9:41</text>
+      <text class="mono" x="90" y="123" text-anchor="middle" opacity=".6">6H 20M UNTAPED</text>
+    </g>
+    <!-- word -->
+    <g filter="url(#stamp)" transform="rotate(-7 270 60)">
+      <circle cx="270" cy="60" r="46" fill="none" stroke="#f15060" stroke-width="2.6"/>
+      <circle cx="270" cy="60" r="34" fill="none" stroke="#f15060" stroke-width="1.1"/>
+      <text class="serif word" x="270" y="64" text-anchor="middle" dominant-baseline="central">bin it</text>
+    </g>
+    <!-- date -->
+    <g filter="url(#stamp)" transform="rotate(-1.6 340 150)">
+      <text class="mono date" x="340" y="150" text-anchor="middle">25 SEP 2026</text>
+    </g>
+  </svg>
+  <p class="credit">By Burooj Rashid, from the washi-tape Day Shaper, September 2026.</p>
+</main>

@@ -1,0 +1,22 @@
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #efe6d4;
+  color: #23242f;
+  font: 400 12px/1.5 "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+main { width: min(100%, 640px); padding: 24px 16px; text-align: center; }
+.kicker { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; margin: 0 0 12px; opacity: 0.58; }
+#sheet { width: 100%; height: auto; display: block; }
+.ink { stroke: #23242f; }
+text { fill: #23242f; }
+.mono { font: 500 7.5px "DM Mono", ui-monospace, monospace; letter-spacing: 0.28em; }
+.date { font-size: 12px; letter-spacing: 0.2em; }
+.serif { font-family: Fraunces, "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; }
+.big { font-weight: 340; font-size: 40px; letter-spacing: -0.02em; font-variation-settings: "opsz" 144, "SOFT" 100; }
+.word { font-weight: 500; font-size: 19px; letter-spacing: 0.02em; font-variation-settings: "opsz" 144, "SOFT" 0; fill: #f15060; }
+.credit { font-size: 10px; opacity: 0.65; margin: 14px 0 0; }
