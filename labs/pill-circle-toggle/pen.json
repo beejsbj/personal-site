@@ -1,0 +1,5 @@
+{
+  "title": "Pill and circle swap toggle, pure CSS (2022)",
+  "description": "A two-language switch with no JavaScript. Two pseudo-elements inside one label trade size and position on :checked: a 54px circle grows to a 140x70 pill while the pill shrinks to a circle at the other end.",
+  "tags": ["css", "toggle", "checkbox", "pseudo-elements", "transition"]
+}
