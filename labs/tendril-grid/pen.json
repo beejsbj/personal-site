@@ -1,0 +1,6 @@
+{
+  "title": "Tendrils from LEDs, with a mainframe grid mode",
+  "description": "Click a glowing LED and GSAP-drawn SVG tendrils crawl out with branches. Switch on grid mode and they turn at right angles like circuit traces; a smoothness slider swings the organic paths from angular to curved.",
+  "tags": ["gsap", "svg", "tendrils", "interaction", "circuit"],
+  "scripts": ["https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"]
+}
