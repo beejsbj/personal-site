@@ -1,0 +1,14 @@
+{
+  "title": "Bitcount breathing (variable font ELXP axis)",
+  "description": "A big headline set in Bitcount Prop Single Ink whose pixel dots grow and shrink slowly: one @keyframes on font-variation-settings, ELXP 0 to 100 over 10 seconds. Font from Google Fonts.",
+  "tags": [
+    "css",
+    "variable-fonts",
+    "bitcount",
+    "typography",
+    "animation"
+  ],
+  "styles": [
+    "https://fonts.googleapis.com/css2?family=Bitcount+Prop+Single+Ink:wght,ELXP@100..900,0..100&display=swap"
+  ]
+}
