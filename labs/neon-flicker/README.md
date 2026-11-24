@@ -1,5 +1,7 @@
 # Neon sign flicker-in with random flickering letters
 
+Pen: https://codepen.io/beejsbj/pen/01a20fe1-9120-74c9-93d2-2b0ca8fae7e9
+
 An experiment: the ROULETTE neon sign powers on in stutters (opacity steps over two seconds), then two
 randomly picked letters keep flickering on their own loops (a 6s loop and a 5s loop) while the other six
 hold a steady glow. The glow is a stacked `text-shadow` (white cores, then green `#0fa` halos out to 151px),
