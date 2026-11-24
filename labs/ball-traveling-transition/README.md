@@ -1,5 +1,7 @@
 # Traveling ball page transition
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a20fe0-a53c-7151-a035-3367503ac138>
+
 Part 3 of "The ball, 2022-2026", a series of seven pens tracing one idea (a round, bouncy, playful ball) from hand-made CSS in 2022 to spring physics in 2026. This step: **the ball becomes a page transition**, one GSAP timeline.
 
 Click a link. A 50px ball spawns at the link's centre and arcs to the middle of the window along a motion path (`curviness: 3`, `elastic.out(0.2, 0.3)`, 0.5s). It swells to 200vw by 200vh (`expo.in`, 0.3s), squares its corners, shows the link's own text huge across the page (`.booming-voice`) and settles into the highlight colour. Then the content swaps, the text hides, and the ball shrinks to nothing at the link's position (`expo.out`, 0.3s).
