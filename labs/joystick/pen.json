@@ -1,0 +1,6 @@
+{
+  "title": "Harmony Joystick: gate plate and octant stick (EmotiTone, 2026)",
+  "description": "From Burooj's EmotiTone. (A) A brass plate with an eight-slot shifter gate engraved by one data-URI SVG mask, used for the well and its machined lip. (B) The production stick: drag, and the nearest octant is chosen, with lamps for it; flick to latch, hold for momentary, tap for Automatic. Then both together.",
+  "tags": ["css-mask", "svg", "joystick", "pointer-events", "interaction"],
+  "styles": ["https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/500.css", "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/700.css"]
+}

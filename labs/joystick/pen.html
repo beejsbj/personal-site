@@ -1,0 +1,67 @@
+<!--
+  Harmony Joystick: the gate plate and the stick, by Burooj Rashid.
+  From EmotiTone (emotitone-solfrege), September 2026.
+  (a) The gate plate: GateFace.vue on design/lab-uniques (d3b2faff), an eight-slot shifter gate cut into a brass
+      plate with one data-URI SVG mask, used for the well and for its machined lip.
+  (b) The stick: the production Harmony Joystick (src/components/uniques/Joystick/, 683fc18b): drag, and the
+      nearest of eight octants (or the centre) is chosen; lamps light for it.
+  (c) Both: the gate painted over the production stick, as the lab did.
+-->
+<main class="page">
+  <header class="intro">
+    <p class="eyebrow">CSS mask · data-URI SVG · pointer events · octants</p>
+    <h1>Joystick</h1>
+    <p class="lede">
+      EmotiTone's Harmony Joystick picks a chord character. The centre is Automatic; the eight directions
+      around it each alter the chord. Below, the lab's engraved gate plate on its own, the production stick
+      on its own, and then the two together.
+    </p>
+  </header>
+
+  <section class="part" aria-labelledby="gate-title">
+    <header class="part__label">
+      <p class="part__tag">A</p>
+      <h2 id="gate-title">The gate plate</h2>
+      <p>
+        One SVG, built in script as a data URI: a hub and eight round-ended slot lines. It masks two layers
+        over a brass plate. The well is the dark cut. The lip is the same cut in light brass, shifted 1.2%
+        down, so the cut catches light on its lower wall. A lamp sits past each slot end.
+      </p>
+    </header>
+    <div class="row" id="gates"></div>
+  </section>
+
+  <section class="part" aria-labelledby="stick-title">
+    <header class="part__label">
+      <p class="part__tag">B</p>
+      <h2 id="stick-title">The stick</h2>
+      <p>
+        Drag the stick. Its angle picks the nearest of eight octants; within 0.24 of the travel it stays
+        Automatic. A quick flick, released within 260ms, latches that direction and the stick snaps to its
+        slot. Hold longer and the choice is momentary: release and it goes back. Tap to return to
+        Automatic. Arrow keys work too.
+      </p>
+    </header>
+    <div class="row row--stick">
+      <div id="stick"></div>
+      <ol class="compass" id="compass" aria-label="The nine directions"></ol>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="both-title">
+    <header class="part__label">
+      <p class="part__tag">A + B</p>
+      <h2 id="both-title">Together</h2>
+      <p>
+        The gate painted over the production stick. The stick now rides the slot of the chosen direction:
+        the distance comes from your drag, the angle from the gate. The trace lights while you hold it.
+      </p>
+    </header>
+    <div class="row" id="both"></div>
+  </section>
+
+  <footer class="credit">
+    By Burooj Rashid, from EmotiTone, September 2026. The eight directions adapt
+    <a href="https://manual.hichord.shop/">HiChord's default-mode chord characters</a>.
+  </footer>
+</main>
