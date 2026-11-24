@@ -1,0 +1,29 @@
+<header class="top">
+  <p class="series">The ball, 2022&ndash;2026 &middot; part 3 of 7</p>
+  <nav class="menu">
+    <a href="#home" class="circle">home</a>
+    <a href="#about" class="circle">about</a>
+    <a href="#projects" class="circle">projects</a>
+  </nav>
+</header>
+
+<main id="pages">
+  <section class="page" data-page="home">
+    <h1>Click a circle</h1>
+    <p>A ball spawns at the link, arcs to the middle on a motion path, swells until it covers the page with the link's name across it, then shrinks back to the circle you clicked while the page underneath changes. Two panels stand in for two pages.</p>
+  </section>
+  <section class="page" data-page="about" hidden>
+    <h1>About</h1>
+    <p>This is the second panel. In the site it was the next page's HTML, fetched by Barba and swapped in while the ball covered everything.</p>
+  </section>
+  <section class="page" data-page="projects" hidden>
+    <h1>Projects</h1>
+    <p>A third panel. The ball always returns to the link that started it.</p>
+  </section>
+</main>
+
+<footer class="credit">By Burooj Rashid, from personal-site, April 2023 (bbda917, 2d8ddf8). Uses <a href="https://gsap.com">GSAP</a> and MotionPathPlugin.</footer>
+
+<div class="page-loader" aria-hidden="true">
+  <span class="booming-voice"></span>
+</div>

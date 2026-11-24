@@ -1,0 +1,58 @@
+/* Traveling ball transition. Burooj Rashid, personal-site, April 2023. */
+:root {
+  --hue: 3;
+  --paper: hsl(calc(var(--hue) + 44) 11% 85%);
+  --ink: hsl(0 0% 10%);
+  --color: hsl(var(--hue) 60% 31%);
+  --highlight: hsl(calc(var(--hue) + 27) 60% 71%);
+  --color-tertiary: hsl(calc(var(--hue) + 217) 100% 80%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: system-ui, sans-serif; line-height: 1.5; }
+.top { padding: 32px 24px 0; max-width: 760px; margin: 0 auto; }
+.series { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--color); }
+.menu { display: flex; gap: 24px; padding: 24px 0; }
+.circle {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--highlight);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform .2s;
+}
+.circle:hover { transform: scale(1.08); }
+.page { max-width: 760px; margin: 0 auto; padding: 24px; }
+.page[hidden] { display: none; }
+.page h1 { font-family: Georgia, serif; font-size: 40px; margin: 0 0 8px; }
+.page p { max-width: 56ch; }
+.credit { max-width: 760px; margin: 40px auto 0; padding: 0 24px 32px; font-size: 13px; opacity: .65; }
+.credit a { color: inherit; }
+
+/* The slice: .page-loader, from versions/v1:styles/default/site.css */
+.page-loader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99999999;
+  height: 0px;
+  width: 0px;
+  overflow: hidden;
+  border-radius: 50%;
+  aspect-ratio: 1 / 1;
+  background-color: var(--color-tertiary);
+  opacity: 0;
+
+  display: grid;
+  place-items: center;
+}
+.page-loader .booming-voice {
+  display: none;
+  font-family: Georgia, serif;
+  font-size: clamp(3rem, 14vw, 11rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color);
+}

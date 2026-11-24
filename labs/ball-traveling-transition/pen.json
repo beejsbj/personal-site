@@ -1,0 +1,10 @@
+{
+  "title": "Traveling ball page transition (The ball, part 3 of 7)",
+  "description": "Part 3 of The ball, 2022-2026. Click a link: a ball spawns at it, arcs to the centre on a motion path, swells over the page with the link's name, the content swaps, then it shrinks back to where you clicked. Hand-made GSAP timeline from Burooj's Barba page transitions, April 2023; the page swap is faked with two panels.",
+  "tags": ["gsap", "motionpath", "page-transition", "timeline", "the-ball"],
+  "scripts": [
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js",
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MotionPathPlugin.min.js"
+  ],
+  "styles": []
+}
