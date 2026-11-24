@@ -1,0 +1,10 @@
+{
+  "title": "Knob faces: Paper Pie and LED Collar (EmotiTone, 2026)",
+  "description": "Two faces for one knob from Burooj's EmotiTone, each with range, boolean and options modes. Paper Pie: a conic-gradient wedge whose angle is an @property, so a plain CSS transition animates it. LED Collar: fifteen tilted SVG chads that light one by one with a 14ms chase and a currentColor glow. Drag vertically to set.",
+  "tags": ["css", "property", "conic-gradient", "svg", "knob"],
+  "styles": [
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/500.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/600.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/700.css"
+  ]
+}

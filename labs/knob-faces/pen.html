@@ -1,0 +1,64 @@
+<!--
+  Knob faces: Paper Pie and LED Collar, by Burooj Rashid.
+  From EmotiTone (emotitone-solfrege), September 2026.
+  Paper Pie: src/style-guide/lab/primitives/knob/PaperPieFace.vue (76ec00a7, last seen at 39810e25^): a conic wedge
+  whose angle is an @property, so CSS transitions it. LED Collar: src/components/primatives/Knob/KnobFace.vue at
+  1754ab33: fifteen tilted chads that light one by one with a 14ms chase. Both faces sit on the same knob,
+  with range, boolean and options modes. pen.js builds the knobs and owns the drag; the faces are CSS.
+-->
+<main class="page">
+  <header class="intro">
+    <p class="eyebrow">CSS · @property · conic-gradient · SVG · transition-delay</p>
+    <h1>Knob faces</h1>
+    <p class="lede">
+      Two faces for one knob, each with a range, a boolean and an options mode. Paper Pie cuts the value
+      out of paper as a solid wedge. LED Collar rings a dark dome with fifteen tilted chads that light up
+      one after another.
+    </p>
+    <p class="hint">Drag a knob up or down. Tap a boolean to flip it, or an options knob to step it. Options knobs take arrow keys.</p>
+  </header>
+
+  <section class="face" aria-labelledby="pie-title">
+    <header class="face__label">
+      <h2 id="pie-title">Paper Pie</h2>
+      <p>
+        <code>--lab-pie-sweep</code> is registered with <code>@property</code> as an
+        <code>&lt;angle&gt;</code>, so the wedge's <code>conic-gradient</code> eases from one angle to the
+        next with a plain CSS transition and no script. A 1.5px hard shadow and a -0.8° tilt make it cut paper.
+      </p>
+    </header>
+    <div class="cells">
+      <figure class="cell">
+        <div class="knobs" data-face="pie" data-set="brass"></div>
+        <figcaption>Brass · range, boolean, seven modes</figcaption>
+      </figure>
+      <figure class="cell">
+        <div class="knobs" data-face="pie" data-set="ivory"></div>
+        <figcaption>Ivory · range with a unit, boolean off, three options</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="face" aria-labelledby="collar-title">
+    <header class="face__label">
+      <h2 id="collar-title">LED Collar</h2>
+      <p>
+        Fifteen chads on a 270° sweep, each 6.4 units square with its own small tilt. Each one's
+        <code>transition-delay</code> is 14ms more than the last, so the light chases round the collar.
+        Lit chads glow with a <code>currentColor</code> drop-shadow.
+      </p>
+    </header>
+    <div class="cells">
+      <figure class="cell">
+        <div class="knobs" data-face="collar" data-set="brass"></div>
+        <figcaption>Brass · range, boolean, seven modes</figcaption>
+      </figure>
+      <figure class="cell">
+        <div class="knobs" data-face="collar" data-set="ivory"></div>
+        <figcaption>Ivory · range with a unit, boolean off, three options</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <footer class="credit">By Burooj Rashid, from EmotiTone, September 2026.</footer>
+</main>
