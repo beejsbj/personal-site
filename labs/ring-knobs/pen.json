@@ -1,0 +1,9 @@
+{
+  "title": "Ring knobs with GSAP DrawSVG (EmotiTone, 2025)",
+  "description": "Burooj's July 2025 EmotiTone knobs: range, toggle, options and button, each drawn on one SVG circle with GSAP's DrawSVGPlugin. The options knob turns a pair of opposite segments with wrap-aware cumulative rotation. Drag vertically to set; tap to toggle or cycle.",
+  "tags": ["gsap", "drawsvg", "svg", "knob", "interaction"],
+  "scripts": [
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js",
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"
+  ]
+}
