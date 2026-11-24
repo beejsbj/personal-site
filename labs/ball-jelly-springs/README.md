@@ -16,6 +16,10 @@ Built by Burooj with his agents in October 2026 for his personal site (`beejsbj/
 - `sync.mjs`: regenerates `index.html` and `codepen-prefill.html` from the pen files. After editing a pen file, run `node labs/ball-jelly-springs/sync.mjs`. It comes from the `codepen-experiment` skill.
 - `screenshot.png`: a 1280×800 capture.
 
+## Pen
+
+https://codepen.io/editor/beejsbj/pen/01a20fe3-2952-7cd3-b3a1-e9d3eb0fd9f6
+
 ## Libraries
 
 None, apart from Newsreader from Google Fonts.
