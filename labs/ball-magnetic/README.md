@@ -1,5 +1,7 @@
 # Magnetic circles: parallax at two depths
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a20fe0-475c-714b-9f1c-0e0a7c38a77d>
+
 Part 2 of "The ball, 2022-2026", a series of seven pens tracing one idea (a round, bouncy, playful ball) from hand-made CSS in 2022 to spring physics in 2026. This step: **the circle moves**, leaning toward the cursor, with GSAP.
 
 Give an element the class `.magnetic`. On `mousemove` the element follows the pointer by up to 40px and its first child by up to 20px, so the label floats at a different depth from the circle. On `mouseenter` the child squishes to scale 0.9. On `mouseleave` both spring back with `elastic.out(0.7, 0.4)`. Magnets that contain another magnet are skipped (`:not(:has(.magnetic))`).
