@@ -1,5 +1,7 @@
 # Ring knobs with GSAP DrawSVG
 
+Pen: https://codepen.io/editor/beejsbj/pen/01a20fea-b9ee-724d-bee4-150b32635d9d
+
 An experiment: the July 2025 EmotiTone knob family. Every knob is one SVG circle (two for options)
 drawn with GSAP's DrawSVGPlugin, in a 100-unit viewBox turned -90° so 0% sits at twelve o'clock.
 
