@@ -20,6 +20,7 @@ and `list.php` (the markup). The list rules are from `list.php`'s inline style b
 - `pen.html`, `pen.css`, `pen.js`, `pen.json`: the source. After editing, run `node sync.mjs`.
 - `codepen-prefill.html`: opens the demo as a new pen in CodePen.
 - `screenshot.png`: row 2 hovered, 900x700.
+- CodePen: https://codepen.io/editor/beejsbj/pen/01a20fe0-1728-7145-a377-7994b3f4e0f9 (public, published from commit `88fb584`).
 
 ## CDN libraries
 
