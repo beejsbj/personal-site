@@ -1,5 +1,7 @@
 # Blob hover: two ghost circles
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a20fdf-d24a-7481-82d9-13f804069247>
+
 Part 1 of "The ball, 2022-2026", a series of seven pens tracing one idea (a round, bouncy, playful ball) from hand-made CSS in 2022 to spring physics in 2026. This step: **a circle that wobbles into a blob, in plain CSS.**
 
 Each link is a circle. Two more circles sit behind it as `::before` and `::after`. On hover they run the same `blob` keyframes (`rotate` + `skew` + `scale(1.13)`) at 15s and 25s, in opposite directions and with different easings, so the outline never lines up with itself. No script and no library.
