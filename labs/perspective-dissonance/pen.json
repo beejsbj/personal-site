@@ -1,0 +1,5 @@
+{
+  "title": "Perspective dissonance (WebGL glass shader)",
+  "description": "A raw WebGL fragment shader. Your cursor is the viewing angle: it bends the refraction of a textured surface behind thick glass and splits red, green and blue apart. Hold Space to close one eye and the channels snap back into focus.",
+  "tags": ["webgl", "glsl", "shader", "refraction", "interactive"]
+}
