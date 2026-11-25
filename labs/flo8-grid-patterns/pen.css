@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b0d0c; color: hsl(160 10% 85%); font-family: system-ui, sans-serif; }
+.page { max-width: 820px; margin: 0 auto; padding: 24px 16px 20px; }
+h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+.sub { margin: 0 0 14px; font-size: 13px; color: hsl(160 10% 60%); }
+
+.sample { position: relative; overflow: hidden; background: hsl(160 10% 8%); border-radius: 14px; padding: 16px 20px; }
+.label { position: relative; margin: 0; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: hsl(160 10% 60%); }
+.hero { height: 260px; margin-bottom: 14px; }
+.hero h2 { position: relative; margin: 70px 0 0; text-align: center; font-size: 32px; line-height: 1.15; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.row .sample { height: 200px; }
+.card { background: hsl(160 10% 5%); border: 1px solid hsl(160 10% 24%); box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
+.card h3 { position: relative; margin: 36px 0 4px; font-size: 16px; }
+.card p:not(.label) { position: relative; margin: 0; font-size: 13px; color: hsl(160 10% 65%); }
+
+/* GridPattern: pointer-events-none absolute inset-0 h-full w-full, fill and stroke gray-400 at 30% */
+.grid-pattern {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  fill: rgb(156 163 175 / .3); stroke: rgb(156 163 175 / .3);
+}
+.grid-pattern.section { mask-image: radial-gradient(1600px circle at center, white, transparent); }
+.grid-pattern.card { mask-image: linear-gradient(-45deg, white, transparent); opacity: .8; }
+.grid-pattern.hero {
+  mask-image: radial-gradient(1600px circle at top, white, transparent);
+  inset: -30% 0; height: 200%; transform: skewY(12deg); opacity: 1;
+}
+
+/* tailwindcss-animate "animate-in fade-in": 150ms from opacity 0 */
+.grid-pattern rect.cell { animation: fade-in 150ms ease both; }
+@keyframes fade-in { from { opacity: 0; } }
+
+.credit { text-align: center; font-size: 11px; color: hsl(160 10% 60%); margin: 14px 0 0; }
+
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .grid-pattern rect.cell { animation: none; } }
