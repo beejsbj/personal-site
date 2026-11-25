@@ -1,0 +1,6 @@
+{
+  "title": "Surface: black marble (two feTurbulence layers, cut into veins)",
+  "description": "Part of Surfaces. The marbled board of a composition book, from one 360px SVG data-URI tile: fractal noise cut into bands by a discrete alpha table (veins) plus a finer layer (speckle), ivory on near-black, stitched to tile. Shown on the cover at its real size, layer by layer, and as a wide swatch, with seed sliders. From the Back Page lens of burooj.dev, 2026.",
+  "tags": ["svg-filter", "feturbulence", "texture", "marble", "css"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Special+Elite&display=swap"]
+}
