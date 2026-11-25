@@ -12,7 +12,7 @@ Built by Burooj in July 2022 for the e4p "57 Exercises" project (PE apprenticesh
 `beejsbj/pe-projects`, branch `main`, path `projects/e4p/`. Pinned: `css/animation.css` as of `693f7fb`
 (2022-11-20, "fixed hover animation"; first written in `e6e5129`, 2022-07-17), `shape.php` (the two polygons)
 and `list.php` (the markup). The list rules are from `list.php`'s inline style block. The page colour is from
-`css/style.css`. Hand-written; it builds on no one else's work. It merged: it was part of the working project.
+`css/style.css`. Hand-written; the look is inspired by the UI of Persona 5 (Atlus, 2016), but the code is Burooj's and builds on no one else's work. It merged: it was part of the working project.
 
 ## Files
 
