@@ -15,7 +15,7 @@ hand-made 2022 work. Pinned at `origin/checkpoint/static-lottery-app`, commit `8
 the vanilla HTML/CSS version of the app: `styles/lottery.css` (tile, hover and checked rules) and
 `styles/animation.css` (`tiltScale`, `alttiltScale`, `jolt`, `joltalt`, `jelly`, `passiveSkew`), plus the label
 reset from `styles/reset.css`. The slice first appeared in `6d501f5` (1 September 2022) and was moved to its
-own repo in `154fddd` (27 October 2022). The app never shipped as a public pen. Nobody else's work is under it.
+own repo in `154fddd` (27 October 2022). The app never shipped as a public pen. The look is inspired by the UI of Persona 5 (Atlus, 2016); the code is Burooj's and nobody else's work is under it.
 
 ## Files
 
