@@ -48,7 +48,8 @@ paper veil, a fine warm noise multiplied over the page.
 - **History:** the deck was first made in the `coffee-n-chai` working folder on bjslab, which is not a git
   repo. That copy is byte-identical to the pinned file. It came into the `koffee-kahwa` repo in `209f92a`
   (Otto, 10 October 2026, "Start koffee-kahwa project from the coffee-n-chai working folder") and has not
-  changed since. Later rounds (round 2 and round 4) do not reuse these filters. The live 3D model
+  changed since. Round 2's deck still points one rect at `#f-plaster` (line 557) but no longer defines the
+  filter, and round 4 does not use it, so round 1 is the only place it renders. The live 3D model
   (`site/view3d.js`) paints its plaster differently, with 140 soft radial blotches on a canvas.
 - **Merged:** it is part of the repo's main line, as a concept round, not a shipped site.
 - Nobody else's code is under the slice.
