@@ -1,0 +1,53 @@
+<main class="page">
+  <header class="head">
+    <p class="eyebrow">Surfaces · natural · wood</p>
+    <h1>Tileable wood, painted pixel by pixel</h1>
+    <p class="lede">One 512px tile, painted once into a canvas: long grain that wanders on four sine waves, rings, fibre and tone per row, and short dark pores. Every frequency is a whole number of cycles across the tile, so the edges meet and the tile repeats without a seam.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Wood controls">
+    <label>wood
+      <select id="species">
+        <option value="walnut">Walnut (Lamplight desk)</option>
+        <option value="school">Honey (School copy desk)</option>
+        <option value="mahogany">Mahogany (Legal pad desk)</option>
+        <option value="birch">Birch (Graph book desk)</option>
+      </select>
+    </label>
+    <label>seed <input type="range" id="seed" min="1" max="60" value="5" /> <output id="seed-out">5</output></label>
+    <label>rings <input type="range" id="rings" min="3" max="21" value="11" /> <output id="rings-out">11</output></label>
+    <label class="check"><input type="checkbox" id="seams" /> mark tile edges</label>
+  </div>
+
+  <section class="row">
+    <figure class="sample">
+      <div class="tile-one"><canvas id="tile" width="512" height="512"></canvas></div>
+      <figcaption>One tile, 512px (shown at half size)</figcaption>
+    </figure>
+    <figure class="sample grow">
+      <div class="tile-four" id="four"></div>
+      <figcaption>The same tile, 2 × 2. Turn on <em>mark tile edges</em> to find the seams.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The desk</h2>
+    <figure class="sample">
+      <div class="desk" id="desk">
+        <div class="desk-world">
+          <canvas id="desk-canvas"></canvas>
+          <div class="sheet" id="sheet"></div>
+        </div>
+      </div>
+      <figcaption>The desk around the sheet, painted once at 0.4 scale: the tile repeated as a pattern, and the sheet's soft shadow, thrown down and to the right of an up-left lamp.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The seed changes the grain</h2>
+    <div class="seeds" id="seeds"></div>
+    <p class="note">Same wood, same rings, six seeds. Click one to use it above.</p>
+  </section>
+
+  <p class="credit">By Burooj Rashid, from Dotfight, September 2026. Part of Surfaces.</p>
+</main>
