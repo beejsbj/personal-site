@@ -37,7 +37,7 @@ paper veil, a fine warm noise multiplied over the page.
 
 ## Origin
 
-- **Project:** Koffee & Kahwa, the café in Kashmir that Burooj runs with Kaleem and Tufail, where he owns design
+- **Project:** Koffee & Kahwa, the café in Kashmir that Burooj runs with two partners, where he owns design
   and concept. These filters are from the first concept deck, "Coffee N Chai: three cafés, one valley"
   (`concepts-round-1.html`), made on 26 September 2026 with his agents. It is a private review page
   (`noindex`).
