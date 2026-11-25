@@ -1,0 +1,14 @@
+{
+  "title": "Knobs, 2025–2026 (EmotiTone)",
+  "description": "Every knob in Burooj's EmotiTone, oldest first. June 2025: an SVG arc knob. July 2025: range, toggle, options and button knobs on one circle with GSAP DrawSVG, the options knob turning with wrap-aware rotation. September 2026: four faces for one Knob, made by his agents: Paper Pie (an @property conic wedge), Chicken Head, Knurled Dial and LED Collar. Drag vertically to set; tap to toggle.",
+  "tags": ["knob", "svg", "gsap", "drawsvg", "property"],
+  "scripts": [
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js",
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"
+  ],
+  "styles": [
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/500.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/600.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/700.css"
+  ]
+}
