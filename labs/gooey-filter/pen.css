@@ -12,6 +12,7 @@ body {
 main { width: min(100%, 520px); padding: 24px 16px; text-align: center; }
 .kicker { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; margin: 0 0 8px; }
 #stage { width: 100%; height: auto; display: block; touch-action: none; }
+.label { font: 400 8px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.18em; text-transform: uppercase; fill: #4a6486; text-anchor: middle; }
 .blob { cursor: grab; }
 .blob.drag { cursor: grabbing; }
 .credit { font-size: 10px; opacity: 0.75; margin: 12px 0 0; }

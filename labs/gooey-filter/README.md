@@ -29,6 +29,7 @@ No CDN libraries.
 
 - In Day Shaper the filter wraps the ring arcs and clay blocks of a 24-hour dial. Here it wraps five plain
   circles, so the demo is just the filter.
+- A second set of five balls, all in one colour (the `move` green gradient), with its own copy of the same filter, labelled "same colour: one material", was added for the demo at Burooj's request, so the merge reads as one material next to the multi-colour clay. The viewBox grew from 390x300 to 390x430 and each set is clamped to its own band. Filter values are unchanged.
 - Dragging the circles (pointer events, clamped to the viewBox, dragged blob brought to front) is added for the
   demo. In the source the blocks are dragged by the dial's own gesture code.
 - The five fills are Day Shaper's clay gradients (sleep, work, eat, move, rest: `c0`, `c1`, and the
