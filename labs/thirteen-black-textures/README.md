@@ -1,5 +1,7 @@
 # 13 Black: the constant grain (textures)
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a72-a533-7a0c-8078-d02faeb9b30f>
+
 A swatch board of the texture system behind 13 Black, Burooj's monochrome-poker identity. All CSS:
 no images, no libraries. Four ideas on one page:
 
