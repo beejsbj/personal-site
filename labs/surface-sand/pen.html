@@ -1,0 +1,49 @@
+<main class="page">
+  <header class="head">
+    <p class="eyebrow">Surfaces · natural · sand and stone</p>
+    <h1>Sand and gypsum: speckle and matte grain</h1>
+    <p class="lede">A matte mineral finish laid over any flat colour. Three speckle tiles of seeded ellipses (dark marble flecks, light marble flecks, and big mica chips that only appear past 0.6 strength). Then two grains: a dark one multiplied in and a light one screened on top. Every part comes from one seed word, so a finish can be named and made again.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Finish controls">
+    <label>seed <input type="text" id="seed" value="ghaf-611" spellcheck="false" autocomplete="off" /></label>
+    <button type="button" id="reseed">new seed</button>
+    <label>ground
+      <select id="ground">
+        <option value="#EFE6D6">gypsum</option>
+        <option value="#E3D3B8">pale sand</option>
+        <option value="#D4B98F">dune</option>
+        <option value="#CBBFAE">limestone</option>
+        <option value="#43302A">umber</option>
+        <option value="#2F2925">basalt</option>
+      </select>
+    </label>
+    <label>strength <input type="range" id="k" min="0" max="3" step="0.02" value="2.88" /> <output id="k-out">2.88</output></label>
+    <button type="button" id="preset">gypsum marble (ghaf-611, 2.88)</button>
+  </div>
+
+  <section>
+    <figure>
+      <div class="swatch big" id="big"></div>
+      <figcaption id="big-cap">Gypsum marble, the engine's texture-only finish: "Speckle and grain alone. For shells, boxes and the inside of a lid." One unit to one pixel.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Six grounds, strength 1</h2>
+    <div class="grid six" id="grounds"></div>
+    <p class="note">Light grounds take umber, tuwaiq, basalt and date flecks. Dark grounds (luminance under 0.45) switch to warm dune, tuwaiq and limestone flecks, so the finish never goes grey.</p>
+  </section>
+
+  <section>
+    <h2>Strength, on dune</h2>
+    <div class="grid five" id="strengths"></div>
+  </section>
+
+  <section>
+    <h2>The five layers, on dune at 2.88</h2>
+    <div class="grid six" id="layers"></div>
+  </section>
+
+  <p class="credit">By Burooj Rashid, from a procedural pattern engine he built, October 2026. Part of Surfaces.</p>
+</main>
