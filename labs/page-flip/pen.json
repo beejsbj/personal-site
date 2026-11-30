@@ -1,0 +1,12 @@
+{
+  "title": "Page flip: a book whose leaves turn like paper (Dotfight, 2026)",
+  "description": "The page-turning rulebook from Dotfight, September 2026, in plain JS and CSS. One number drives the book; 2D and 3D matrix maths fold each leaf along a line, lift it about the spine in perspective, and lay its back over the fold, with a crease and three shadows. Scroll, swipe, drag, arrow keys or tap an edge. Only transforms and opacity animate.",
+  "tags": ["page-flip", "css-3d", "matrix3d", "interaction", "paper"],
+  "styles": [
+    "https://cdn.jsdelivr.net/npm/@fontsource/caveat@5.3.0/latin-400.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/caveat@5.3.0/latin-700.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.3.0/latin-400.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/special-elite@5.3.0/latin-400.css"
+  ],
+  "module": false
+}
