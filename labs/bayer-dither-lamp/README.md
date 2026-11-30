@@ -1,5 +1,7 @@
 # Two colours, no grey: Bayer dither lamp
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a73-6ae4-7fe4-92ea-3b2200a607d2>
+
 An experiment: a warm orange lamp drifts across a navy field. Its light is an ordered dither: a radial
 falloff compared per pixel against a 4x4 Bayer matrix in 3px cells, so every pixel is exactly ink
 (`#14213d`) or paper (`#fca311`), with no antialiasing. Dark posts scroll past in front of the lamp. It is a pure
