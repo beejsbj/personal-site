@@ -1,5 +1,7 @@
 # Harmony Joystick: gate plate and octant stick
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a68-afe8-7e82-b1ff-2c4b88b7c094>
+
 An experiment in two labelled parts, then the two together. EmotiTone's Harmony Joystick picks a chord
 character: the centre is Automatic and the eight directions around it alter the chord.
 
