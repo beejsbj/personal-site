@@ -1,5 +1,0 @@
-{
-  "title": "Masked SVG grid patterns with blinking squares (card, section, skewed hero)",
-  "description": "A node-canvas grid background as one SVG pattern: a 40px line grid, faded with CSS mask-image (linear for a card corner, radial for a section, radial plus skewY for a hero) and a set of random cells re-picked every 5 seconds that fade in. Plain SVG and vanilla JS.",
-  "tags": ["svg", "svg-pattern", "mask-image", "grid", "background"]
-}
