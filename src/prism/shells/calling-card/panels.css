@@ -403,3 +403,85 @@
     transform: rotate(-2deg);
   }
 }
+
+/* ---------- A journey picture, opened (src/lib/lightbox.ts) ----------
+   Dressed like the phone and the card: a black box on a white rule, thrown
+   on a red shadow over the halftone scrim, its labels in Anton. */
+:root[data-lens="calling-card"] .site-lightbox {
+  padding: 0.9rem 1.1rem 1.1rem;
+  background: var(--cc-black);
+  color: var(--cc-white);
+  border: 4px solid var(--cc-white);
+  outline: 6px solid var(--cc-black);
+  box-shadow: 18px 18px 0 var(--cc-red);
+  font-family: var(--cc-body);
+}
+:root[data-lens="calling-card"] .site-lightbox::backdrop {
+  background:
+    radial-gradient(circle, rgb(229 25 28 / 0.35) 0 1.6px, transparent 2.2px) 0 0 / 10px 10px,
+    rgb(10 10 10 / 0.82);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lens="calling-card"] .site-lightbox[open] {
+    animation: calling-card-lightbox-in 320ms var(--cc-out) both;
+  }
+}
+@keyframes calling-card-lightbox-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6%) rotate(-4deg);
+  }
+}
+:root[data-lens="calling-card"] .site-lightbox__count {
+  color: var(--cc-red-text);
+  font: 400 1.25rem/1 var(--cc-display);
+  letter-spacing: 0.06em;
+}
+:root[data-lens="calling-card"] .site-lightbox__close {
+  min-height: 2.75rem;
+  padding: 0.2rem 1rem;
+  background: var(--cc-black);
+  color: var(--cc-white);
+  border: 2px solid var(--cc-white);
+  border-radius: 999px;
+  font: 400 1rem/1 var(--cc-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root[data-lens="calling-card"] .site-lightbox__step {
+  width: 2.9rem;
+  min-height: 2.9rem;
+  background: var(--cc-white);
+  color: var(--cc-black);
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(14% 0, 100% 6%, 86% 100%, 0 94%);
+  font: 400 1.7rem/1 var(--cc-display);
+}
+:root[data-lens="calling-card"] :is(.site-lightbox__close, .site-lightbox__step):hover {
+  background: var(--cc-red);
+  color: var(--cc-white);
+}
+:root[data-lens="calling-card"] .site-lightbox :is(button):focus-visible {
+  outline: 3px solid var(--cc-red-text);
+  outline-offset: 3px;
+}
+/* the slanted cut would clip an outline: ring the step from inside */
+:root[data-lens="calling-card"] .site-lightbox__step:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 4px var(--cc-red);
+}
+:root[data-lens="calling-card"] .site-lightbox img {
+  border: 3px solid var(--cc-white);
+}
+:root[data-lens="calling-card"] .site-lightbox figcaption {
+  color: var(--cc-white);
+  font: italic 400 1.1rem/1.35 var(--cc-didone);
+}
+@media (max-width: 40.625rem) {
+  :root[data-lens="calling-card"] .site-lightbox {
+    border-width: 0;
+    outline: 0;
+    box-shadow: none;
+  }
+}

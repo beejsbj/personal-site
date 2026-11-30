@@ -1,5 +1,7 @@
 /* A journey picture opened full size (src/lib/lightbox.ts). Global, because
-   the dialog is made by script and appears over Daylight and every lens. */
+   the dialog is made by script and appears over Daylight and every lens.
+   This is Daylight's dialog; in a lens it is mounted inside the lens, and
+   the lens's shell CSS dresses it in its own paint and type. */
 .has-lightbox {
   overflow: hidden;
 }
@@ -13,6 +15,12 @@
   background: var(--color-page);
   color: var(--color-text);
   font: var(--text-base) / var(--leading-body) var(--font-sans);
+  /* inside a lens it inherits that lens's page: start from plain */
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  pointer-events: auto;
+  cursor: auto;
 }
 .site-lightbox[open] {
   animation: lightbox-in var(--duration-hover) var(--ease-settle);

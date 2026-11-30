@@ -16,15 +16,22 @@ type Words = { close: string; previous?: string; next?: string };
 type State = { links: HTMLAnchorElement[]; index: number };
 const state: State = { links: [], index: 0 };
 
+/** Where the dialog lives: inside the lens that drew the picture, so it
+ * inherits that lens's own palette and type and each lens dresses it in its
+ * shell CSS (".site-lightbox" under its own `:root[data-lens]`); in Daylight,
+ * the body. */
+const home = (link: Element) => link.closest("#lens-shell > *") ?? document.body;
+
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   return node;
 }
 
-function lightbox(): HTMLDialogElement {
+function lightbox(parent: Element): HTMLDialogElement {
   const existing = document.querySelector<HTMLDialogElement>(`dialog.${DIALOG}`);
-  if (existing) return existing;
+  if (existing?.parentElement === parent) return existing;
+  existing?.remove();
   const dialog = element("dialog", DIALOG);
   const bar = element("div", `${DIALOG}__bar`);
   const count = element("span", `${DIALOG}__count`);
@@ -52,6 +59,10 @@ function lightbox(): HTMLDialogElement {
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
+  // its clicks, drags and wheel turns stay in it: it sits inside the lens,
+  // whose own handlers would otherwise turn a page or scroll a thread
+  for (const type of ["click", "pointerdown", "pointerup", "pointermove", "wheel", "touchstart", "touchmove"])
+    dialog.addEventListener(type, (event) => event.stopPropagation());
   dialog.addEventListener("keydown", (event) => {
     // keys pressed in the dialog are the dialog's: a lens listening on the
     // document must not also go back on Esc or turn a page on an arrow
@@ -66,7 +77,7 @@ function lightbox(): HTMLDialogElement {
     document.documentElement.classList.remove(LOCK);
     state.links[state.index]?.focus({ preventScroll: true });
   });
-  document.body.append(dialog);
+  parent.append(dialog);
   return dialog;
 }
 
@@ -92,7 +103,7 @@ function go(step: number) {
 }
 
 function open(link: HTMLAnchorElement, words: Words) {
-  const dialog = lightbox();
+  const dialog = lightbox(home(link));
   const group = link.closest(".journey__media, .entry-hero");
   state.links = group ? [...group.querySelectorAll<HTMLAnchorElement>("a.journey__zoom")] : [link];
   state.index = Math.max(0, state.links.indexOf(link));
@@ -133,3 +144,11 @@ document.addEventListener(
   },
   true,
 );
+
+// Going back while a picture is open closes it; if the lens already redrew
+// the page (and the dialog with it), the page underneath is let go anyway.
+addEventListener("popstate", () => {
+  const dialog = document.querySelector<HTMLDialogElement>(`dialog.${DIALOG}[open]`);
+  if (dialog) dialog.close();
+  else document.documentElement.classList.remove(LOCK);
+});

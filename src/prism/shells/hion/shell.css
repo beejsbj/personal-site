@@ -3186,3 +3186,74 @@
   z-index: 1;
   pointer-events: none;
 }
+
+/* A journey picture, opened (src/lib/lightbox.ts): held up on the black
+   paper between the two threads, cyan above and magenta below. Labels in
+   the charm face; the caption is said, in the hand. */
+:root[data-lens="hion"] .site-lightbox {
+  padding: 14px 18px 18px;
+  background: var(--hion-black);
+  color: var(--hion-text);
+  border-top: 2px solid var(--hion-c);
+  border-bottom: 2px solid var(--hion-m);
+  box-shadow:
+    0 -10px 28px -14px var(--hion-c),
+    0 10px 28px -14px var(--hion-m);
+  font: var(--hion-text-weight) 1rem/1.4 var(--hion-serif);
+}
+:root[data-lens="hion"] .site-lightbox::backdrop {
+  background: rgb(6 4 8 / 0.9);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lens="hion"] .site-lightbox[open] {
+    animation: hion-lightbox-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes hion-lightbox-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+:root[data-lens="hion"] :is(.site-lightbox__count, .site-lightbox__close) {
+  font: var(--hion-label-style) var(--hion-label-weight) max(var(--hion-label-least), calc(1.35rem * var(--hion-label-scale)))/1 var(--hion-label);
+  font-variant-caps: var(--hion-label-caps);
+  letter-spacing: var(--hion-label-track);
+}
+:root[data-lens="hion"] .site-lightbox__count {
+  color: var(--hion-cl);
+}
+:root[data-lens="hion"] :is(.site-lightbox__close, .site-lightbox__step) {
+  background: transparent;
+  border-radius: 999px;
+  transition: color 200ms ease, box-shadow 200ms ease;
+}
+:root[data-lens="hion"] .site-lightbox__close {
+  padding: 0 14px;
+  color: var(--hion-m);
+  box-shadow: inset 0 0 0 1px var(--hion-m);
+}
+:root[data-lens="hion"] .site-lightbox__step {
+  color: var(--hion-c);
+  box-shadow: inset 0 0 0 1px var(--hion-c);
+  font: 400 1.6rem/1 var(--hion-serif);
+}
+:root[data-lens="hion"] .site-lightbox__close:hover {
+  color: var(--hion-ml);
+  box-shadow: inset 0 0 0 1px var(--hion-m), 0 0 16px -2px var(--hion-m);
+}
+:root[data-lens="hion"] .site-lightbox__step:hover {
+  color: var(--hion-cl);
+  box-shadow: inset 0 0 0 1px var(--hion-c), 0 0 16px -2px var(--hion-c);
+}
+:root[data-lens="hion"] .site-lightbox :is(button):focus-visible {
+  outline: 2px solid var(--hion-cl);
+  outline-offset: 3px;
+}
+:root[data-lens="hion"] .site-lightbox figcaption {
+  color: var(--hion-ml);
+  font: var(--hion-hand-style) var(--hion-hand-weight) 1.15rem/1.35 var(--hion-hand);
+}

@@ -3992,3 +3992,71 @@
 :root[data-lens="cut-paper"] .cp-run[data-out] {
   visibility: hidden;
 }
+
+/* A journey picture, opened (src/lib/lightbox.ts): a clip pulled up in the
+   editor. An ink panel on its hairline, the count as a mono readout, the
+   buttons cut like the transport's, brass only on the one you're pressing. */
+:root[data-lens="cut-paper"] .site-lightbox {
+  padding: 10px 14px 14px;
+  background: var(--cp-ink-2);
+  color: var(--cp-ivory);
+  box-shadow: var(--cp-ring), 0 24px 60px rgba(0, 0, 0, 0.6);
+  font-family: var(--cp-mono);
+}
+:root[data-lens="cut-paper"] .site-lightbox::backdrop {
+  background: rgba(10, 9, 8, 0.86);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lens="cut-paper"] .site-lightbox[open] {
+    animation: cut-paper-lightbox-in var(--cp-dur-ui) var(--cp-ease-stab) both;
+  }
+}
+@keyframes cut-paper-lightbox-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+:root[data-lens="cut-paper"] .site-lightbox__count {
+  color: var(--cp-ivory-3);
+  font: 600 12px/1 var(--cp-mono);
+  letter-spacing: 0.14em;
+}
+:root[data-lens="cut-paper"] :is(.site-lightbox__close, .site-lightbox__step) {
+  min-height: 40px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--cp-ivory-4);
+  border-radius: 0;
+  clip-path: var(--cp-cut-tab);
+  color: var(--cp-ivory);
+  transition: background var(--cp-dur-ui) var(--cp-ease-brush), color var(--cp-dur-ui) var(--cp-ease-brush);
+}
+:root[data-lens="cut-paper"] .site-lightbox__close {
+  padding: 10px 16px 8px;
+  font: 400 17px/1 var(--cp-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:root[data-lens="cut-paper"] .site-lightbox__step {
+  width: 40px;
+  font: 400 22px/1 var(--cp-display);
+}
+:root[data-lens="cut-paper"] :is(.site-lightbox__close, .site-lightbox__step):hover {
+  background: var(--cp-ink-4);
+}
+:root[data-lens="cut-paper"] :is(.site-lightbox__close, .site-lightbox__step):active {
+  background: var(--cp-brass);
+  color: var(--cp-brass-edge);
+}
+/* the cut clips an outline, so focus rings inside the cut */
+:root[data-lens="cut-paper"] .site-lightbox :is(button):focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--cp-brass);
+}
+:root[data-lens="cut-paper"] .site-lightbox figcaption {
+  color: var(--cp-ivory-2);
+  font: 400 13px/1.5 var(--cp-mono);
+}

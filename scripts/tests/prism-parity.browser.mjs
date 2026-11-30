@@ -265,3 +265,98 @@ test(
     assert.equal(failures.length, 0, `\n${failures.sort().join("\n")}`);
   },
 );
+
+/** A journey picture opens full size in every lens, in that lens's own
+ * dress: the dialog mounts inside the lens (so the lens's shell CSS reaches
+ * it) and isn't Daylight's paper; Esc closes it, lets the page go and
+ * leaves the reader where they were. */
+test(
+  "a journey picture opens in the lens that drew it",
+  { skip, timeout: 5 * 60_000 },
+  async (t) => {
+    if (ONLY) return t.skip(`PRISM_ONLY=${ONLY}`);
+    const { chromium: browserType } = await import("playwright-core");
+    const external = process.env.BASE;
+    const server = external ? null : await serveRuntimeFixture();
+    const base = external ?? server.base;
+    const browser = await browserType.launch({ executablePath: executable });
+    const content = await (await fetch(`${base}/prism/content.json`)).json();
+    const project = content.projects.find((p) =>
+      p.html?.includes("journey__zoom"),
+    );
+    const failures = [];
+    try {
+      assert.ok(project, "no project has a journey picture to open");
+      const path = `/projects/${project.slug}`;
+      for (const lens of LENSES) {
+        const context = await browser.newContext({
+          viewport: { width: 1280, height: 800 },
+          reducedMotion: "reduce",
+        });
+        const { page, errors } = await visit(
+          context,
+          `${base}${path}?lens=${lens}`,
+          lens,
+        );
+        // Back Page writes its pages as they're turned to: turn until one
+        // holds a picture
+        for (let turn = 0; lens !== "daylight" && turn < 16; turn++) {
+          const ready = await page.evaluate(
+            () => !!document.querySelector("#lens-shell a.journey__zoom"),
+          );
+          if (ready) break;
+          await page.keyboard.press("ArrowRight");
+          await page.waitForTimeout(500);
+        }
+        const opened = await page.evaluate((lens) => {
+          const scope =
+            lens === "daylight"
+              ? document
+              : document.getElementById("lens-shell");
+          const link = scope?.querySelector("a.journey__zoom");
+          if (!link) return null;
+          link.click();
+          const dialog = document.querySelector("dialog.site-lightbox");
+          return {
+            open: !!dialog?.open,
+            inLens: !!dialog?.closest("#lens-shell"),
+            paper: dialog ? getComputedStyle(dialog).backgroundColor : "",
+            shows: dialog?.querySelector("img")?.src ?? "",
+            href: link.href,
+          };
+        }, lens);
+        const out = [];
+        if (!opened) out.push("no picture to open");
+        else {
+          if (!opened.open) out.push("the picture didn't open");
+          if (opened.shows !== opened.href)
+            out.push(`it showed ${opened.shows}, not ${opened.href}`);
+          if (lens === "daylight" && opened.inLens)
+            out.push("Daylight's dialog sits inside a lens");
+          if (lens !== "daylight" && !opened.inLens)
+            out.push("the dialog sits outside the lens, in Daylight's dress");
+          // Daylight's paper is --color-page
+          if (lens !== "daylight" && opened.paper === "rgb(217, 215, 208)")
+            out.push("the dialog wears Daylight's paper");
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(300);
+          const after = await page.evaluate(() => ({
+            open: !!document.querySelector("dialog.site-lightbox[open]"),
+            locked: document.documentElement.classList.contains("has-lightbox"),
+            path: location.pathname,
+          }));
+          if (after.open) out.push("Esc didn't close it");
+          if (after.locked) out.push("the page stayed locked after closing");
+          if (after.path !== path) out.push(`Esc also left for ${after.path}`);
+        }
+        out.push(...errors);
+        if (out.length) failures.push(`${lens}\n    ${out.join("\n    ")}`);
+        await context.close();
+      }
+    } finally {
+      await browser.close();
+      await server?.close();
+    }
+    assert.equal(failures.length, 0, `\n${failures.join("\n")}`);
+  },
+);
