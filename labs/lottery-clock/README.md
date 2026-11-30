@@ -1,5 +1,7 @@
 # Lottery clock: a FlipDown countdown, restyled
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a6b-3afd-7928-b072-000dea233f65>
+
 An experiment: Burooj's styling of the FlipDown flip-clock from the qrng-lottery app. The Days / Hours /
 Minutes / Seconds rotors use Luckiest Guy for the digits and the headings, with large white headings on the
 red page. At desktop width the four rotor groups break apart: each is absolutely positioned, scaled and
