@@ -1,0 +1,5 @@
+{
+  "title": "One hue, whole palette (color-mix, HSL and OKLCH)",
+  "description": "Every ramp of a hand-written colour system derived from one --hue custom property with color-mix. Mode one: the 2023 HSL version, highlight at hue-56 and tertiary at hue+66. Mode two: the 2024 OKLCH version with highlight at +120 and accent at -120. Drag the hue slider.",
+  "tags": ["css", "color-mix", "oklch", "design-tokens", "custom-properties"]
+}
