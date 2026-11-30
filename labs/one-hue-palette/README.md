@@ -1,5 +1,7 @@
 # One hue, whole palette
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a71-21ce-7f9c-9b4a-ef7252156652>
+
 Every ramp of a colour system derived from one `--hue` with `color-mix`. Two modes: the 2023 HSL version (hue and saturation; highlight at hue-56, tertiary at hue+66) and the 2024 OKLCH version (hue, chroma, lightness; highlight at hue+120, accent at hue-120).
 
 ## Origin
