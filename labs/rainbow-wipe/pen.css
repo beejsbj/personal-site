@@ -1,0 +1,60 @@
+/* Tokens from styles/pe-site/settings.css (v1), hue knob at 0 */
+html {
+	--black: hsla(0, 0%, 7%, 1);
+	--white: hsla(0, 0%, 100%, 1);
+	--hue: 0;
+
+	--red: hsla(calc(var(--hue)), 85%, 78%, 1);
+	--orange: hsla(calc(var(--hue) + 30), 72%, 75%, 1);
+	--yellow: hsla(calc(var(--hue) + 55), 93%, 80%, 1);
+	--green: hsla(calc(var(--hue) + 140), 39%, 76%, 1);
+	--cyan: hsla(calc(var(--hue) + 190), 58%, 79%, 1);
+	--blue: hsla(calc(var(--hue) + 210), 66%, 77%, 1);
+	--purple: hsla(calc(var(--hue) + 320), 46%, 74%, 1);
+
+	--paper: white;
+	--ink: var(--black);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font-family: system-ui, sans-serif; }
+
+/* Demo stage: a fake page */
+.fake-page { min-height: 100vh; display: grid; align-content: center; justify-items: start; gap: 1rem; max-width: 40rem; margin: 0 auto; padding: 2rem; }
+.label { margin: 0; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.page-title { margin: 0; font-size: clamp(2.5rem, 8vw, 4.5rem); line-height: 1; }
+.lede { margin: 0; max-width: 32ch; }
+.go { font: inherit; font-weight: 600; padding: 0.7rem 1.2rem; border: 3px solid var(--ink); background: var(--yellow); color: var(--ink); cursor: pointer; }
+.go:disabled { opacity: 0.5; cursor: default; }
+.credit { position: fixed; left: 0; right: 0; bottom: 0.75rem; margin: 0; text-align: center; font-size: 0.8rem; opacity: 0.6; }
+
+/* The loader (styles/pe-site/site.css) */
+.page-loader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99999999;
+  height: 100vh;
+  width: 0px;
+  overflow: hidden; /* demo: keeps the offscreen stripes from adding a scrollbar */
+  opacity: 1;
+  display: grid;
+}
+.page-loader div {
+  border-top: 5px solid var(--ink);
+  border-bottom: 5px solid var(--ink);
+}
+@media (min-width: 900px) {
+  .page-loader div {
+    border-top: 10px solid var(--ink);
+    border-bottom: 10px solid var(--ink);
+  }
+}
+
+.page-loader .red { background-color: var(--red); }
+.page-loader .orange { background-color: var(--orange); }
+.page-loader .yellow { background-color: var(--yellow); }
+.page-loader .green { background-color: var(--green); }
+.page-loader .blue { background-color: var(--blue); }
+.page-loader .cyan { background-color: var(--cyan); }
+.page-loader .purple { background-color: var(--purple); }
