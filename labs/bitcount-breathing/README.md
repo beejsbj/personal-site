@@ -1,5 +1,7 @@
 # Bitcount breathing
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a71-bec3-7d8a-862a-81f865caf6a3>
+
 A big headline in Bitcount Prop Single Ink whose pixel dots grow and shrink slowly: one `@keyframes` on `font-variation-settings`, ELXP 0 to 100 and back over 10 seconds.
 
 ## Origin
