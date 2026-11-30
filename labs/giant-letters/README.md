@@ -1,5 +1,7 @@
 # Giant B and J with links clipped inside
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a6d-2093-796e-b208-8697440e8834>
+
 Two oversized SVG letters, B and J, bleed off the page edges. The link GOALS is clipped inside the B
 (a `clipPath` built from the letter's own outline) and is the same colour as the letter, so it appears
 only when the B is hovered and turns dark. Hovering the J makes the word "webdev" go bold and change
