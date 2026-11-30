@@ -1,0 +1,5 @@
+{
+  "title": "Blob hover: two ghost circles (The ball, part 1 of 7)",
+  "description": "Part 1 of The ball, 2022-2026. Two ::before/::after circles behind a round link rotate and skew at 15s and 25s in opposite directions, so the circle wobbles into a blob on hover. Hand-made CSS from Burooj's site menu, September 2022. A second row runs it 20x faster so you can see it.",
+  "tags": ["css", "keyframes", "hover", "blob", "the-ball"]
+}

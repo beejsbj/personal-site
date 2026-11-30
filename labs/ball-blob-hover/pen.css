@@ -1,0 +1,85 @@
+/* Blob hover. Burooj Rashid, personal-site, September 2022. */
+:root {
+  --hue: 3;
+  --paper: hsl(calc(var(--hue) + 44) 11% 85%);
+  --ink: hsl(0 0% 10%);
+  --color: hsl(var(--hue) 60% 31%);
+  --highlight: hsl(calc(var(--hue) + 27) 60% 71%);
+  --speed: 1;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+.stage { max-width: 760px; margin: 0 auto; padding: 48px 24px 32px; }
+.series { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--color); }
+h1 { margin: 4px 0 8px; font-family: Georgia, serif; font-size: 40px; }
+h2 { margin: 40px 0 2px; font-size: 16px; }
+.lede { max-width: 56ch; }
+.note { margin: 0; font-size: 14px; opacity: .7; }
+code { font-size: .9em; }
+footer { margin-top: 56px; font-size: 13px; opacity: .65; }
+
+/* The slice */
+@keyframes blob {
+  0% { transform: rotate(0deg) skew(5deg); }
+  50% { transform: rotate(360deg) skew(10deg) scale(1.13); }
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 28px;
+  padding: 48px 24px 24px;
+  align-items: center;
+}
+.menu a {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: var(--highlight);
+  color: var(--ink);
+  text-decoration: none;
+  text-align: center;
+  line-height: 1.1;
+  padding: 12px;
+  transition: 0.2s;
+}
+.menu a.small { transform: scale(0.85); }
+.menu a.big { transform: scale(1.2); }
+
+.menu a::after,
+.menu a::before {
+  content: "";
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  border-radius: 50%;
+  z-index: -10;
+  transition: 0.2s;
+}
+.menu a:hover { background-color: var(--color); color: var(--highlight); outline: 5px solid var(--highlight); }
+.menu a:hover::after {
+  background-color: var(--color);
+  animation: blob infinite calc(15s / var(--speed)) ease-in-out alternate-reverse;
+}
+.menu a:hover::before {
+  background-color: var(--color);
+  animation: blob infinite calc(25s / var(--speed)) linear alternate;
+}
+.menu.fast { --speed: 20; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu a:hover::after,
+  .menu a:hover::before { animation: none; transform: skew(8deg) scale(1.1); }
+}
