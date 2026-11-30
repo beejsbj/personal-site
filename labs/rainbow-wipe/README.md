@@ -1,5 +1,7 @@
 # Rainbow stripe wipe page transition
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a6d-d909-7f42-8ece-11ee38f08cc8>
+
 Fourteen pastel bands (the seven rainbow colours, twice) with ink borders fill a fixed full-screen
 `display: grid` loader. On a click, the loader widens to 100vw, every band starts one screen to the
 right, then slides in with a GSAP stagger `from: "end"` (0.5s each, 0.05s apart, `circ.out` on the
