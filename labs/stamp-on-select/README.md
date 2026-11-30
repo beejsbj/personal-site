@@ -1,5 +1,7 @@
 # Stamp on select
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a6a-8852-7ece-a9d0-6925b9721af6>
+
 An experiment: radio choices that shake in place (`pickmeBounce`) until one is picked. Hover tilts a choice
 by -4deg and scales it 1.5x. Picking one plays a black SELECTED stamp (`:checked + label::after`, keyframe
 `stamp`: from `translateY(-100%) scale(4) rotate(30deg)` at opacity 0 to `scale(0.9)` at 50%) slamming over the
