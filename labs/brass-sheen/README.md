@@ -1,5 +1,7 @@
 # Brass: gradient, screen-blend sheen and glow
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a66-e1b9-7e2d-980c-0df9026fda16>
+
 An experiment: the brass finish from EmotiTone's design system, shown on a key, a button and a dial.
 The fill is a 160° gradient with seven stops. The sheen is a 110° band of warm light on an `::after`
 layer, blended with `mix-blend-mode: screen` and swept by animating `background-position` from -60% to
