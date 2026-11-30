@@ -1,5 +1,7 @@
 # Solfège hue wobble with @property
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a74-229f-7a29-bc7c-aa5e90867882>
+
 An experiment: seven solfège swatches (Do to Ti) whose hue breathes. A registered custom property,
 `@property --music-animated-hue` (`syntax: '<angle>'`), is what lets a keyframe animation interpolate a hue.
 Each note's keyframes swing the hue 15deg either side of its note hue (centres of seven equal slices of the wheel).
