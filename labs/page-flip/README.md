@@ -1,5 +1,7 @@
 # Page flip: a book whose leaves turn like paper
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a78-2b3c-7e58-b2b8-208769805af6>
+
 An experiment: an exercise book lying open on a desk under a lamp, whose leaves turn like paper bound
 at one edge. As a leaf turns, it lifts about the spine and its corner curls over along a fold and stands up
 off the page. Its back shows, and it throws shadows, all seen in perspective from above. Then it
