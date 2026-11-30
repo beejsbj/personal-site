@@ -1,5 +1,7 @@
 # Offset outline button
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a74-9874-7dbe-ba9b-e552f5ed9d95>
+
 A gradient button with a second outlined box peeking out, tilted -2deg and offset by 3px. Hover or focus snaps the outline flush over the button. CSS only.
 
 ## Origin
