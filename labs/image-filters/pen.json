@@ -1,0 +1,6 @@
+{
+  "title": "Image filters from burooj.dev: three inks, print, woven",
+  "description": "One photo, three treatments from burooj.dev side by side. Calling Card: an SVG filter posterises it to black, blood red and paper white, with a jagged cut-out. Hion: greyed and multiplied into cyan or magenta on black paper, and a 4x4 Bayer dither into woven thread. Choose a sample or drop in your own image; it stays in your browser.",
+  "tags": ["svg-filter", "image-filter", "dither", "mix-blend-mode", "file-upload"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Aboreto&family=Literata:ital,wght@0,400..800;1,400..600&display=swap"]
+}
