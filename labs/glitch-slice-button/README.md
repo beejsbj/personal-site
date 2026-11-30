@@ -11,11 +11,9 @@ Built by Burooj in July 2022 for the e4p "57 Exercises" project (repo `beejsbj/p
 `projects/e4p/css/style.css` button rules at `a110483`, `animation.css` `@keyframes glitch` at `693f7fb`;
 the `--slice-N` variables arrived in `f904dbb`, 2022-07-24). It was part of the working project.
 
-**Builds on someone else's idea.** The slice-variable glitch (`--slice-1` to `--slice-5`, yellow `#F8F005` and
-cyan `#00E6F6` text-shadow, `clip-path: var(--slice-N)` stepped in keyframes) is the widely copied "Cyberpunk 2077
-glitch button" CodePen pattern. The commits are Burooj's, but the technique looks adapted from public code. I
-could not confirm that pattern's original author, so the credit line names the pattern without a person.
-Worth adding a name if you remember where you found it.
+**Inspiration.** Burooj (2026-11-29): inspired by Persona 5 (Atlus, 2016), combining various glitch code ideas he
+had seen. One of them is the widely shared slice-variable glitch (`--slice-1` to `--slice-5`, yellow `#F8F005` and
+cyan `#00E6F6` text-shadow, `clip-path: var(--slice-N)` stepped in keyframes). No single source to name.
 
 ## Files
 
