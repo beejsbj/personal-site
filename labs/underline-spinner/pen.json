@@ -1,0 +1,5 @@
+{
+  "title": "One pseudo-element: underline, gradient, spinner",
+  "description": "A button's ::before is a half-width 1px underline, widens to full width with a gradient on hover, and in [data-loading] becomes a 20px two-border circle that drops below the button and spins. Pure CSS; a toggle sets data-loading. From a client's ecosystem site, 2023.",
+  "tags": ["css", "button", "pseudo-element", "spinner", "micro-interaction"]
+}
