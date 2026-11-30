@@ -1,5 +1,7 @@
 # Pill and circle swap toggle
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a6b-f320-793a-aa38-c8d34c885721>
+
 A two-language switch in pure CSS. Two pseudo-elements (`::before` and `::after`) of one `<label>` trade
 size and position when the hidden checkbox is `:checked`: a 54px circle grows into a 140x70 pill while the
 pill shrinks to a circle at the other end. A 0.5s transition runs on `top`, `left`, `right`, `width` and
