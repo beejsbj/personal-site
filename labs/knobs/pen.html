@@ -1,0 +1,169 @@
+<!--
+  Knobs, 2025–2026 (EmotiTone), by Burooj Rashid. Every knob in EmotiTone's lineage, oldest first,
+  from emotitone-solfrege:
+  - June 2025, hand-made: src/components/Knob.vue at f966e23f. An SVG arc with vertical drag.
+  - July 2025, hand-made: src/components/knobs/ at 0d2b9157. Range, toggle, options and button on one
+    circle drawn by GSAP's DrawSVGPlugin.
+  - September 2026, made by his agents: faces for the 2026 Knob. Paper Pie and Chicken Head (76ec00a7) and
+    Knurled Dial (39810e25) from the Primitives lab on design/lab-primitives, never merged; LED Collar as
+    adopted into production in 1754ab33.
+  Vue and Tailwind became plain markup, CSS and JS. The July 2025 and 2026 knobs share one drag (KnobGesture
+  in the JS), as the originals share its code.
+-->
+<main class="page">
+  <header class="intro">
+    <p class="eyebrow">EmotiTone · June 2025 to September 2026</p>
+    <h1>Knobs</h1>
+    <p class="lede">
+      Every knob EmotiTone has had, oldest first: the first SVG arc, the ring-knob family drawn with GSAP,
+      and four faces for the 2026 Knob. Each keeps its own look and numbers. Burooj made the 2025 knobs by
+      hand; his agents made the 2026 faces under his direction.
+    </p>
+    <p class="hint">Drag any knob up or down. Tap a toggle, an options knob or the button.</p>
+  </header>
+
+  <!-- ─── June 2025 ─────────────────────────────────────────────────────── -->
+  <section class="era era--june" aria-labelledby="june-title">
+    <header class="era__head">
+      <p class="era__date"><time datetime="2025-06-26">June 2025</time></p>
+      <div class="era__text">
+        <h2 id="june-title">The first knob</h2>
+        <p class="era__how"><span class="made made--hand">Hand-made</span> by Burooj · <code>Knob.vue</code> at <code>f966e23f</code></p>
+        <p>
+          A 48px SVG: a 2px grey arc from −137° to 137°, and a 6px arc inside it that grows with the value,
+          written as SVG path arcs. Its green deepens from 20% to full as the value rises. Drag up or down and
+          the value follows your distance from where you pressed. A knob that runs 0 to 1 is a toggle: tap it.
+        </p>
+      </div>
+    </header>
+    <div class="era__stages">
+      <figure class="stage">
+        <div class="player" id="june-player"></div>
+        <figcaption>At 2× · Tempo and Octave from the pattern player</figcaption>
+      </figure>
+      <figure class="stage">
+        <div class="config" aria-label="Config">
+          <p class="config__head">Config</p>
+          <p class="config__section">Blobs</p>
+          <div class="config__grid" id="june-config"></div>
+        </div>
+        <figcaption>Actual size · the 2025 config panel, which made a knob for every setting</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ─── July 2025 ─────────────────────────────────────────────────────── -->
+  <section class="era era--july" aria-labelledby="july-title">
+    <header class="era__head">
+      <p class="era__date"><time datetime="2025-07-03">July 2025</time></p>
+      <div class="era__text">
+        <h2 id="july-title">Ring knobs</h2>
+        <p class="era__how"><span class="made made--hand">Hand-made</span> by Burooj · <code>knobs/</code> at <code>0d2b9157</code> · GSAP DrawSVG</p>
+        <p>
+          Four kinds of knob, each drawn on one SVG circle. The range arc eases to its value. The toggle fills
+          or empties the arc. The options knob turns a pair of opposite segments one step, and keeps turning the
+          same way when it wraps from the last option to the first. The button spins an arc while it runs. The
+          drag gained a tap threshold, a step accumulator and a little velocity.
+        </p>
+      </div>
+    </header>
+    <div class="era__stages era__stages--stack">
+      <figure class="stage">
+        <div class="ring-panel"><div class="ring-row" id="ring-big"></div></div>
+        <figcaption>At 2× · tap <b>Color</b> past Gold: the segments carry on clockwise instead of spinning back</figcaption>
+      </figure>
+      <figure class="stage">
+        <div class="ring-bar"><div class="ring-row ring-row--bar" id="ring-bar"></div></div>
+        <figcaption>Actual size · 48px, on the 2025 control bar</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ─── September 2026 ────────────────────────────────────────────────── -->
+  <section class="era era--2026" aria-labelledby="faces-title">
+    <header class="era__head">
+      <p class="era__date"><time datetime="2026-09">September 2026</time></p>
+      <div class="era__text">
+        <h2 id="faces-title">Faces for the 2026 Knob</h2>
+        <p class="era__how"><span class="made made--agent">Made by his agents</span> under Burooj's direction · the Primitives lab</p>
+        <p>
+          By 2026 the Knob had one drag, the July 2025 code with a horizontal-scroll check, and the lab tried new
+          faces on it. Every face paints from the same state: role, tone, value, display, unit, active, option.
+          Each is shown in range, boolean and options mode, in brass and in ivory.
+        </p>
+      </div>
+    </header>
+
+    <article class="face" aria-labelledby="pie-title">
+      <header class="face__label">
+        <h3 id="pie-title">Paper Pie</h3>
+        <p class="face__meta">26 September 2026 · Otto, lab direction A · cut the next day, never merged</p>
+        <p>
+          The value is a solid wedge of paper. <code>--lab-pie-sweep</code> is registered with
+          <code>@property</code> as an <code>&lt;angle&gt;</code>, so the wedge's <code>conic-gradient</code> eases
+          from one angle to the next with a plain CSS transition. A 1.5px hard shadow and a −0.8° tilt make it cut paper.
+        </p>
+      </header>
+      <div class="cells">
+        <figure class="cell"><div class="face-row" data-face="pie" data-set="brass"></div><figcaption>Brass · range, boolean, seven modes</figcaption></figure>
+        <figure class="cell"><div class="face-row" data-face="pie" data-set="ivory"></div><figcaption>Ivory · range with a unit, boolean off, three options</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="face" aria-labelledby="chicken-title">
+      <header class="face__label">
+        <h3 id="chicken-title">Chicken Head</h3>
+        <p class="face__meta">26 September 2026 · Otto, lab direction B · never merged</p>
+        <p>
+          A jazz-club amp knob: a printed skirt with a tick scale and a tapered pointer cut from the tone's stock.
+          The value reads against the scale; the number sits in the open gap at the bottom. Options print their
+          names round the skirt, and a boolean prints OFF and ON.
+        </p>
+      </header>
+      <div class="cells">
+        <figure class="cell"><div class="face-row" data-face="chicken" data-set="brass"></div><figcaption>Brass · range, boolean, seven modes</figcaption></figure>
+        <figure class="cell"><div class="face-row" data-face="chicken" data-set="ivory"></div><figcaption>Ivory · range with a unit, boolean off, three options</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="face" aria-labelledby="dial-title">
+      <header class="face__label">
+        <h3 id="dial-title">Knurled Dial</h3>
+        <p class="face__meta">27 September 2026 · Otto, lab direction A after Paper Pie was cut · never merged</p>
+        <p>
+          A machined dial: a grip of 44 knurls that turns with the value, around an ink cap with an engraved
+          index. Brass knobs get a brass grip, the metal you hold. The readout stays still in the cap while the
+          grip turns.
+        </p>
+      </header>
+      <div class="cells">
+        <figure class="cell"><div class="face-row" data-face="dial" data-set="brass"></div><figcaption>Brass · range, boolean, seven modes</figcaption></figure>
+        <figure class="cell"><div class="face-row" data-face="dial" data-set="ivory"></div><figcaption>Ivory · range with a unit, boolean off, three options</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="face" aria-labelledby="collar-title">
+      <header class="face__label">
+        <h3 id="collar-title">LED Collar</h3>
+        <p class="face__meta">Otto, lab direction C, 26 September 2026 · adopted into the production Knob by Burooj, 29 September 2026</p>
+        <p>
+          Fifteen chads on a 270° sweep round a dark dome, each 6.4 units square with its own small tilt. Each
+          one's <code>transition-delay</code> is 14ms more than the last, so the light chases round the collar.
+          Lit chads glow with a <code>currentColor</code> drop-shadow. The one that shipped.
+        </p>
+      </header>
+      <div class="cells">
+        <figure class="cell"><div class="face-row" data-face="collar" data-set="brass"></div><figcaption>Brass · range, boolean, seven modes</figcaption></figure>
+        <figure class="cell"><div class="face-row" data-face="collar" data-set="ivory"></div><figcaption>Ivory · range with a unit, boolean off, three options</figcaption></figure>
+      </div>
+    </article>
+  </section>
+
+  <footer class="credit">
+    By Burooj Rashid, from EmotiTone, June 2025 to September 2026. The 2025 knobs are hand-made; the 2026
+    faces were made by his agents under his direction. The ring knobs are animated with
+    <a href="https://gsap.com/docs/v3/Plugins/DrawSVGPlugin/">GSAP and DrawSVGPlugin</a>. Icons from
+    <a href="https://lucide.dev">Lucide</a> (ISC). Oswald by Vernon Adams (OFL), via
+    <a href="https://fontsource.org/fonts/oswald">Fontsource</a>.
+  </footer>
+</main>
