@@ -11,11 +11,10 @@ Built by Burooj for the API3 OEV Network site in June 2024, as `OEVHeroCurvesDec
 `7a85ec8` (19 June 2024) and finished by `3ee6683` (24 June 2024), all by beejsbj). It shipped in
 the OEV hero. The desktop variant is ported; the 30-path mobile variant is dropped.
 
-**Not all of it is his.** The path data and gradient stops are a Figma export (the ids are
-`paint0_linear_800_8916` and so on), most likely drawn by API3's design team. The GSAP timelines,
-the dash trick and the stagger are Burooj's. The curves are decoration, not a logo, so they are
-kept as the look of the slice, and the credit line on the demo says so. Check with API3 or swap in
-generated paths before treating the artwork itself as his to publish.
+**Who made what.** Burooj (2026-11-29): he copied the curves from API3's Figma and re-exported them
+through Affinity for cleaner ids, then animated them. So the curve shapes are API3's design; the GSAP
+timelines, the dash trick and the stagger are his. The credit line on the demo says so. His earlier,
+fully hand-made hero decoration (a fan of lines, May 2023) is the `lines-hero` pen.
 
 ## Files
 
