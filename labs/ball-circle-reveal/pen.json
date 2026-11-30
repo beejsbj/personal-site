@@ -1,0 +1,6 @@
+{
+  "title": "The ball, part 4: circle reveal from the click point",
+  "description": "Part 4 of The ball, 2022–2026: the ball stops being a thing on the page and becomes the page. Click a button and the next panel opens as a clip-path circle growing out of that button's centre. From Burooj's 2024 site, swup removed.",
+  "tags": ["clip-path", "page-transition", "css-variables", "the-ball", "circle"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Lato:wght@400;700&display=swap"]
+}
