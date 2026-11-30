@@ -1,5 +1,7 @@
 # Stepped diagonal shadows
 
+Published: <https://codepen.io/editor/beejsbj/pen/01a22a75-08dc-7dd0-b764-65317bd8b9c2>
+
 Three box-shadow tokens: five magenta steps fading out diagonally to the right, the mirror to the left, and a stacked paper-and-colour line shadow that looks like layered sheets. CSS only.
 
 ## Origin
