@@ -1,0 +1,143 @@
+/* Gradient hairline borders. Burooj Rashid, from a client's ecosystem site, September 2023.
+   The tokens and the .border-gradient-* / .background-radial-* rules are his; the stage is for the demo. */
+:root {
+  --hue: 166;
+  --black: #030303;
+  --white: #f3f3f3;
+  --paper: var(--black);
+  --ink: var(--white);
+  --corners: 0.5rem;
+  --line-width: 1px;
+  --gradient-direction: 180deg;
+
+  --gradient-green: linear-gradient(
+    var(--gradient-direction),
+    hsla(var(--hue), 100%, 68%, 0.4) 0%,
+    hsla(0, 0%, 1%, 0) 86.97%
+  );
+  --gradient-violet: linear-gradient(
+    var(--gradient-direction),
+    hsla(calc(90 + var(--hue)), 90%, 55%, 0.4) 0%,
+    hsla(0, 0%, 1%, 0) 100%
+  );
+  --gradient-blue: linear-gradient(
+    var(--gradient-direction),
+    hsla(calc(60 + var(--hue)), 100%, 66%, 0.4) 0%,
+    hsla(0, 0%, 1%, 0) 86.97%
+  );
+
+  --gradient-radial-green: radial-gradient(
+      90% 55% at 50% 0%,
+      hsla(var(--hue), 100%, 50%, 0.15),
+      hsla(0, 0%, 0%, 0) 81.77%,
+      hsla(0, 0%, 35%, 0.05) 99.48%
+    ),
+    #040606;
+  --gradient-radial-green-hover: radial-gradient(
+      208.44% 148.88% at 50% 0%,
+      hsla(var(--hue), 100%, 50%, 0.25) 0%,
+      hsla(0, 0%, 0%, 0) 45.83%,
+      hsla(0, 0%, 96%, 0.1) 100%
+    ),
+    #040606;
+  --gradient-radial-blue: radial-gradient(
+      90% 50% at 50% 0%,
+      hsla(calc(60 + var(--hue)), 100%, 50%, 0.2) 0%,
+      hsla(0, 0%, 0%, 0) 82.81%,
+      hsla(0, 0%, 35%, 0.08) 100%
+    ),
+    #040606;
+  --gradient-radial-blue-hover: radial-gradient(
+      208.44% 148.88% at 50% 0%,
+      hsla(calc(60 + var(--hue)), 100%, 50%, 0.25) 0%,
+      hsla(0, 0%, 0%, 0) 45.83%,
+      hsla(0, 0%, 96%, 0.1) 100%
+    ),
+    #040606;
+  --gradient-radial-violet: radial-gradient(
+      90% 65% at 50% 0%,
+      hsla(calc(90 + var(--hue)), 90%, 70%, 0.25) 0%,
+      hsla(0, 0%, 0%, 0) 83.33%,
+      hsla(0, 0%, 35%, 0.08) 100%
+    ),
+    #040606;
+  --gradient-radial-violet-hover: radial-gradient(
+      208.44% 148.88% at 50% 0%,
+      hsla(calc(90 + var(--hue)), 90%, 70%, 0.25) 0%,
+      hsla(0, 0%, 0%, 0) 45.83%,
+      hsla(0, 0%, 96%, 0.1) 100%
+    ),
+    #040606;
+}
+
+/* ---- the slice (assets/styles/components.css:99-185) ---- */
+:is(.background-radial-green, .background-radial-blue, .background-radial-violet) {
+  background: var(--background-gradient);
+}
+:is(.background-radial-green, .background-radial-blue, .background-radial-violet):hover {
+  background: var(--background-gradient-hover);
+}
+.background-radial-green {
+  --background-gradient: var(--gradient-radial-green);
+  --background-gradient-hover: var(--gradient-radial-green-hover);
+}
+.background-radial-blue {
+  --background-gradient: var(--gradient-radial-blue);
+  --background-gradient-hover: var(--gradient-radial-blue-hover);
+}
+.background-radial-violet {
+  --background-gradient: var(--gradient-radial-violet);
+  --background-gradient-hover: var(--gradient-radial-violet-hover);
+}
+
+.border-gradient-green,
+.border-gradient-blue,
+.border-gradient-violet {
+  position: relative;
+  background-color: var(--paper);
+  border-radius: var(--corners);
+}
+:is(.border-gradient-green, .border-gradient-blue, .border-gradient-violet)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--line-width));
+  background: var(--border-gradient-color);
+  transition: 0.2s;
+  border-radius: inherit;
+}
+.border-gradient-green { --border-gradient-color: var(--gradient-green); }
+.border-gradient-blue { --border-gradient-color: var(--gradient-blue); }
+.border-gradient-violet { --border-gradient-color: var(--gradient-violet); }
+
+/* ---- the stage (demo only) ---- */
+* { box-sizing: border-box; }
+html { background: #0b0d0d; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  isolation: isolate; /* keeps the z-index:-1 rims inside the page, above the html background */
+}
+.stage { max-width: 1040px; margin: 0 auto; padding: 56px 28px 40px; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.55; }
+h1 { margin: 6px 0 12px; font-size: clamp(30px, 5vw, 46px); font-weight: 700; letter-spacing: -0.02em; }
+.lede { max-width: 66ch; opacity: 0.8; margin: 0 0 8px; }
+code { font: 12px/1.4 ui-monospace, monospace; opacity: 0.7; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; margin: 44px 0 56px; }
+.card { padding: 28px 24px 26px; min-height: 260px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; outline: none; }
+.card h2 { margin: 0 0 4px; font-size: 26px; }
+.card p { margin: 0 0 auto; opacity: 0.75; font-size: 15px; }
+.card:focus-visible { box-shadow: 0 0 0 2px #fff6; }
+.how h2 { font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+pre { margin: 10px 0 0; padding: 18px 20px; background: #ffffff0d; border-radius: 8px; overflow-x: auto; font: 12.5px/1.6 ui-monospace, monospace; color: #cfe; }
+footer { margin-top: 44px; font-size: 13px; opacity: 0.55; }
+
+@media (hover: none) {
+  /* touch screens have no hover; show the hovered wash on the middle card so it is still visible */
+  .card.border-gradient-blue { background: var(--gradient-radial-blue-hover); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.border-gradient-green, .border-gradient-blue, .border-gradient-violet)::after { transition: none; }
+}
