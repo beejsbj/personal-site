@@ -168,12 +168,6 @@ journey:
       layout: "strip"
       media:
         - type: "image"
-          src: "/images/projects/koffee-kahwa/r3-01-first-floor-plan.webp"
-          alt: "The first floor plan on the real 18'8\" x 15'3\" room: counter, window bench, column ledge, communal table."
-          caption: "The first floor plan on the real room: 15–17 seats."
-          width: 1600
-          height: 900
-        - type: "image"
           src: "/images/projects/koffee-kahwa/r3-02-front-before.webp"
           alt: "The shop front as found: two yellow shutter bays on a bare plinth."
           caption: "Before: the shop front as found in September."
@@ -186,21 +180,9 @@ journey:
           width: 1456
           height: 1088
         - type: "image"
-          src: "/images/projects/koffee-kahwa/r3-04-lantern-on-the-road-ai.webp"
-          alt: "Dusk storefront, Canva AI render on the site photo: glass across the front, the kangri cluster glowing."
-          caption: "A lantern on the road: Canva AI render at dusk."
-          width: 1600
-          height: 900
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/r3-05-same-windows-new-room-ai.webp"
-          alt: "Before/after slider at its midpoint: the empty room today, and a Canva AI render of the same windows."
-          caption: "Same windows, new room: site photo beside a Canva AI render."
-          width: 1600
-          height: 900
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/r3-06-papier-mache-counter-ai.webp"
-          alt: "Before/after slider: the raw back wall and column, then the AI-rendered lapis papier-mâché counter."
-          caption: "The bar is a papier-mâché box: photo and Canva AI render."
+          src: "/images/projects/koffee-kahwa/r3-01-first-floor-plan.webp"
+          alt: "The first floor plan on the real 18'8\" x 15'3\" room: counter, window bench, column ledge, communal table."
+          caption: "The first floor plan on the real room: 15–17 seats."
           width: 1600
           height: 900
         - type: "image"
@@ -223,12 +205,6 @@ journey:
       line: "Round 4: old soul, new crowd"
       layout: "strip"
       media:
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/r4-01-old-soul-new-crowd-ai.webp"
-          alt: "Round 4 title over an AI image of young people at a booth, kangri lamps and books behind."
-          caption: "Round 4, old soul, new crowd. AI image."
-          width: 1600
-          height: 900
         - type: "image"
           src: "/images/projects/koffee-kahwa/r4-02-two-ks-one-leaf.webp"
           alt: "The mark: a reversed K and a K back to back form a chinar leaf, with its construction notes."
@@ -259,30 +235,6 @@ journey:
           caption: "A real front, a real sign: site photo and AI render."
           width: 1600
           height: 900
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/r4-07-room-by-day-ai.webp"
-          alt: "Before/after slider: the raw room by day, then lime plaster, oak floor and a book column (AI)."
-          caption: "Concrete out: the room by day, photo and AI render."
-          width: 1600
-          height: 900
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/r4-08-room-by-night-ai.webp"
-          alt: "Before/after slider: the same room at night as an AI render, open mic, booth full."
-          caption: "Kath Sessions: the room by night, photo and AI render."
-          width: 1600
-          height: 900
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/r4-09-the-nook-ai.webp"
-          alt: "AI image of a reading nook: floor-to-ceiling shelves, a rattan swing chair, poster portraits."
-          caption: "Stay longer: the reading nook, an AI image."
-          width: 1600
-          height: 900
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/r4-10-quote-portraits-ai.webp"
-          alt: "Quote portraits as posters: Lal Ded and Habba Khatoon (AI placeholders), a type poster, a house-line poster."
-          caption: "Our poets as posters. Portraits are AI placeholders."
-          width: 1600
-          height: 900
       quotes:
         - text: "this is where we upgrade the kashmiri side of things to modernity."
           when: "29 Sep 2026"
@@ -301,51 +253,15 @@ journey:
           width: 1088
           height: 1456
         - type: "image"
-          src: "/images/projects/koffee-kahwa/render-r3-02-night-ai.webp"
-          alt: "Canva AI render: the room at night, kangri cluster over a long table, samovar, lattice column."
-          caption: "Round 3, Canva AI: the room at night."
-          width: 1088
-          height: 1456
-        - type: "image"
           src: "/images/projects/koffee-kahwa/render-r6-01-kahwa-ai.webp"
           alt: "AI mood image: saffron kahwa in a glass on a hammered copper saucer."
           caption: "Round 6, AI mood image: kahwa on copper."
           width: 1376
           height: 768
         - type: "image"
-          src: "/images/projects/koffee-kahwa/render-r6-02-bakes-ai.webp"
-          alt: "AI mood image: apple pie, walnut tart and saffron cake on a copper trami."
-          caption: "Round 6, AI mood image: bakes on a trami."
-          width: 1376
-          height: 768
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/ai-kangri-one-handle-rejected.webp"
-          alt: "AI render of a kangri lamp that reads as having one handle."
-          caption: "Round 6, AI attempt 1, rejected: one handle. A real kangri has two."
-          width: 1376
-          height: 768
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/ai-kangri-two-arches-kept.webp"
-          alt: "AI render of a kangri lamp with two woven arches and a filament bulb in the clay pot."
-          caption: "Round 6, AI attempt 3, kept: two handles."
-          width: 1376
-          height: 768
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/render-r7-01-from-above-ai.webp"
-          alt: "AI render from above at dusk: the full deck, three umbrellas, the glowing front, poplars and hills."
-          caption: "Round 7, AI on the 3D model: the café from above."
-          width: 1600
-          height: 900
-        - type: "image"
           src: "/images/projects/koffee-kahwa/render-r7-02-front-dusk-ai.webp"
           alt: "AI render: the front three-quarter at dusk, made on a drawn view of the 3D model."
           caption: "Round 7, AI on the 3D model: the front at dusk."
-          width: 1600
-          height: 900
-        - type: "image"
-          src: "/images/projects/koffee-kahwa/render-r7-03-room-corner-ai.webp"
-          alt: "AI render: the whole room from the back corner, lapis counter, window bar, deck beyond."
-          caption: "Round 7, AI on the 3D model: the whole room."
           width: 1600
           height: 900
       quotes:
@@ -432,12 +348,6 @@ journey:
       layout: "strip"
       media:
         - type: "image"
-          src: "/images/projects/koffee-kahwa/deck-01-title-ai.webp"
-          alt: "The definitive deck's title over the Round 7 AI dusk render: \"Kashmir, for a crowd that rolls its eyes at tradition.\""
-          caption: "The one definitive deck. Title over an AI render."
-          width: 1600
-          height: 900
-        - type: "image"
           src: "/images/projects/koffee-kahwa/deck-02-warm-base-rare-accents.webp"
           alt: "Colour ratio bar and the three type roles, as the deck shows them."
           caption: "Warm base, rare accents: colour in ratio."
@@ -450,15 +360,15 @@ journey:
           width: 1600
           height: 900
         - type: "image"
-          src: "/images/projects/koffee-kahwa/deck-05-one-cafe-in-and-out-ai.webp"
-          alt: "Round 7 AI render from above at dusk with the drawn roof-off view inset."
-          caption: "One café, in and out: AI render, drawn plan inset."
-          width: 1600
-          height: 900
-        - type: "image"
           src: "/images/projects/koffee-kahwa/deck-06-the-plan.webp"
           alt: "The plan G-A + F-A: 15 seats inside, 24 on the deck, 39 in all, with a legend."
           caption: "All together: 15 inside, 24 on the deck."
+          width: 1600
+          height: 900
+        - type: "image"
+          src: "/images/projects/koffee-kahwa/deck-01-title-ai.webp"
+          alt: "The definitive deck's title over the Round 7 AI dusk render: \"Kashmir, for a crowd that rolls its eyes at tradition.\""
+          caption: "The one definitive deck. Title over an AI render."
           width: 1600
           height: 900
       quotes:
