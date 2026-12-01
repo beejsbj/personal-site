@@ -1,5 +1,7 @@
 # Surface: sky (ten moments of a day, blended in OKLab)
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a2302f-9e5a-74ed-a649-4ef4f17756b5>
+
 Part of Surfaces, a series of procedural, deterministic textures and materials from Burooj's projects.
 
 Day Shaper's sky. A day is ten hand-picked moments: midnight, predawn, dawn, sunrise, morning, noon,
