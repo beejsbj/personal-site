@@ -1,5 +1,7 @@
 # Surface: lottery paper
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23030-3d2a-7ac8-ae2a-3ab7a28d8ffb>
+
 Part of Surfaces.
 
 Flat-colour cards that read as printed paper: a fibre texture multiplied into the ink (`background-blend-mode: multiply`), a hard offset shadow, a torn black tape bar, and a rules card that flips on the Y axis. Two controls: turn the multiply off to see what the blend does, and slide the fibre scale.
