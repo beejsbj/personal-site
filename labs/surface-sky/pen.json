@@ -1,0 +1,5 @@
+{
+  "title": "Surface: sky (ten moments of a day, blended in OKLab)",
+  "description": "Part of Surfaces. A day as ten hand-picked atmospheres (gradient, misty ridges, haze, stars, clouds, the real moon), pinned to sunrise and sunset and smoothstepped in OKLab so dusk passes through violet and rose, not grey. Text on the sky picks an ink that clears 3:1. Scrub the hour, play the day or jump to a moment. From Day Shaper, 2026.",
+  "tags": ["oklab", "gradient", "sky", "css-property", "procedural"]
+}

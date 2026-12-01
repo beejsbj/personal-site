@@ -1,0 +1,59 @@
+<main class="page">
+  <header class="head">
+    <p class="eyebrow">Surfaces · natural · stone</p>
+    <h1>Black marble from two noise layers</h1>
+    <p class="lede">The marbled board of a composition book, drawn as one 360px SVG tile. Fractal noise is cut into bands with a discrete alpha table: a slow, stretched layer gives the veins and a fine one gives the speckle. Both are tinted ivory over near-black, and <code>stitchTiles</code> lets the tile repeat.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Marble controls">
+    <label>vein seed <input type="range" id="seed-a" min="1" max="40" value="6" /> <output id="seed-a-out">6</output></label>
+    <label>speck seed <input type="range" id="seed-b" min="1" max="40" value="2" /> <output id="seed-b-out">2</output></label>
+    <label class="check"><input type="checkbox" id="edges" /> mark tile edges</label>
+    <button type="button" id="reset">back to 6 and 2</button>
+  </div>
+
+  <section class="at-size">
+    <figure class="sample">
+      <div class="cover">
+        <div class="flow">
+          <div class="label">
+            <p class="label__school">Composition Book</p>
+            <p class="label__title" aria-hidden="true"><span class="blue">Writ</span><span class="red">ings</span></p>
+            <p class="label__field"><span>Name</span><b>Burooj Rashid</b></p>
+            <p class="label__field"><span>Subject</span><b>essays</b></p>
+            <p class="label__field"><span>Class</span><b>late nights</b></p>
+          </div>
+          <p class="cover-print" aria-hidden="true">100 sheets</p>
+        </div>
+      </div>
+      <figcaption>The cover at the size it was made for: a 533 × 740 page on a 1280 × 800 screen, the tile at 1:1. Cloth tape down the spine, a printed label, and a soft light from the top left.</figcaption>
+    </figure>
+    <div class="aside">
+      <h2>Where the veins read</h2>
+      <p>At 360px a tile is about two thirds of the cover's width. Each vein is a band of noise values: alpha table <code>0 0 1 1 0 0 0 1 0 0 0</code> turns the slow layer on in two places, a wide pale band and a thin one. The fine layer only lights up at <code>0 0 0 0 0 0 1 0 0</code>, which leaves the pale flecks.</p>
+      <figure class="sample">
+        <div class="boards"><i></i></div>
+        <figcaption>The boards round the open book, in the lamp's shadow: the same tile under 55% black, with the spine tape.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>The two layers</h2>
+    <div class="layers">
+      <figure class="sample"><div class="tile" id="layer-a"></div><figcaption><b>Veins.</b> baseFrequency 0.035 0.05, 6 octaves</figcaption></figure>
+      <figure class="sample"><div class="tile" id="layer-b"></div><figcaption><b>Speckle.</b> baseFrequency 0.12, 2 octaves</figcaption></figure>
+      <figure class="sample"><div class="tile both"></div><figcaption><b>Both</b>, as the cover uses them</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>A larger swatch</h2>
+    <figure class="sample">
+      <div class="swatch"></div>
+      <figcaption>The tile repeated over a wide board. Turn on <em>mark tile edges</em> to see where it repeats.</figcaption>
+    </figure>
+  </section>
+
+  <p class="credit">By Burooj Rashid, from the Back Page lens of his personal site, October 2026. Part of Surfaces.</p>
+</main>
