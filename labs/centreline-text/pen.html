@@ -1,0 +1,76 @@
+<!--
+  Centre line, by Burooj Rashid. From the Hion lens of his personal site, October 2026
+  (src/prism/shells/hion/trace.ts and spun.ts, main at 87b5138).
+  A word is drawn on a canvas, read back as a bitmap, thinned to its centre line
+  (Zhang-Suen), pruned of short spurs, and written by one thread.
+-->
+<main class="page">
+  <header class="intro">
+    <p class="eyebrow">canvas · Zhang-Suen thinning · spur pruning · one thread</p>
+    <h1>Centre line</h1>
+    <p class="lede">
+      Type a word. Its letters are drawn on a canvas and read back as a bitmap, then thinned to their
+      centre lines, one pixel wide. Thinning leaves short spurs at corners; those shorter than the slider
+      come off. Then one thread writes the word along what is left: each letter in one stroke, up from a
+      line under their feet and back down to it.
+    </p>
+  </header>
+
+  <form class="controls" id="controls" autocomplete="off">
+    <label class="field field--word">
+      <span class="field__label">Word</span>
+      <input id="word" name="word" type="text" value="Hion" maxlength="24" spellcheck="false" />
+    </label>
+    <div class="samples" role="group" aria-label="Sample words">
+      <button type="button" class="chip" data-word="Hion">Hion</button>
+      <button type="button" class="chip" data-word="Résumé">Résumé</button>
+      <button type="button" class="chip" data-word="Hello!">Hello!</button>
+      <button type="button" class="chip" data-word="Zhang-Suen">Zhang-Suen</button>
+    </div>
+    <label class="field field--spur">
+      <span class="field__label">Spurs off under <output id="spur-out" for="spur">8</output> px</span>
+      <input id="spur" name="spur" type="range" min="0" max="30" step="1" value="8" />
+    </label>
+    <button type="button" class="btn btn--ghost" id="spur-auto">Auto</button>
+    <button type="button" class="btn" id="write">Write it</button>
+  </form>
+
+  <p class="readout" id="readout" aria-live="polite"></p>
+
+  <section class="stages" aria-label="Stages">
+    <figure class="stage">
+      <figcaption class="stage__label">
+        <h2>1 · Ink</h2>
+        <p>fillText, read back. Alpha over 128 is ink.</p>
+      </figcaption>
+      <div class="stage__plate"><canvas id="p-ink" role="img"></canvas></div>
+    </figure>
+    <figure class="stage">
+      <figcaption class="stage__label">
+        <h2>2 · Thinned</h2>
+        <p>Zhang-Suen, pass after pass, until nothing changes: one pixel wide.</p>
+      </figcaption>
+      <div class="stage__plate"><canvas id="p-thin" role="img"></canvas></div>
+    </figure>
+    <figure class="stage">
+      <figcaption class="stage__label">
+        <h2>3 · Spurs off</h2>
+        <p>Runs from an end to a junction, shorter than the slider. <span class="m">Magenta</span> comes off.</p>
+      </figcaption>
+      <div class="stage__plate"><canvas id="p-pruned" role="img"></canvas></div>
+    </figure>
+    <figure class="stage">
+      <figcaption class="stage__label">
+        <h2>4 · One thread</h2>
+        <p>Each letter in one stroke along its centre line, depth first, up from the line and back down.</p>
+      </figcaption>
+      <div class="stage__plate"><canvas id="p-thread" role="img"></canvas></div>
+    </figure>
+  </section>
+
+  <footer class="credit">
+    By Burooj Rashid, from the Hion lens of his personal site, October 2026.
+    Builds on <a href="https://doi.org/10.1145/357994.358023">Zhang and Suen's thinning algorithm</a> (1984).
+    Set in <a href="https://github.com/domija/Aboreto">Aboreto</a> (The Aboreto Project Authors, OFL).
+  </footer>
+</main>
