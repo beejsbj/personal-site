@@ -1,5 +1,7 @@
 # Surface: Y2K chrome plates
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23031-fbb5-75d1-bbc7-af696bf785b5>
+
 Part of Surfaces.
 
 Seven plates from one button file: classic bevel, chrome, hot pink, matrix, cyber, holographic foil and glass. The material is made of three things: a three-stop gradient, a 1px white highlight and a 1px dark inset-shadow bevel, and a light "scan" band that sweeps across on hover. A checkbox flips the warm-grey scale from dark (bronze-gunmetal) to light (brushed silver), as the original theme does ("dark mode just inverts the lightness values").
