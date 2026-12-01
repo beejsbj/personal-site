@@ -1,5 +1,7 @@
 # Surface: punch card
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23031-6070-75be-a1c4-e22657c28ca1>
+
 Part of Surfaces.
 
 Card stock on a desk, with one hole per set. The next hole is printed in type; tap it and it is punched through (the desk colour shows in an inset-shadow hole) and a tilted handwritten number lands in it. Sets under the target are written in red pencil. Tap a punched hole to take it off. Below it, a receipt slip cut with a conic-gradient tooth mask.
