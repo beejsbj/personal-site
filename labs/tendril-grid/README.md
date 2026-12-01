@@ -1,5 +1,7 @@
 # Tendrils from LEDs, with a mainframe grid mode
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23023-61d7-78bb-b291-a33992e0398e>
+
 An experiment: click a glowing LED and GSAP-drawn SVG tendrils crawl out of it, with branches. Each
 tendril is a path whose `stroke-dashoffset` tweens to 0, over a primary-to-secondary gradient (20% primary,
 80% secondary) and a Gaussian-blur glow. Two options shape the paths:
