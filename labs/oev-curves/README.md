@@ -1,5 +1,7 @@
 # Hero curves: draw-on, then float
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23029-d8e2-79a9-ac71-99219e6336b2>
+
 Thirty hairline mint curves draw themselves across a dark ground with a GSAP `strokeDashoffset`
 tween, then every path floats up and down on a phase-shifted yoyo. Each stroke has its own
 linear gradient that fades to near-black at both ends, so the bundle reads as a ribbon of light.
