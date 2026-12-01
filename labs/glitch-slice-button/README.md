@@ -1,5 +1,7 @@
 # Glitch slice button
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23021-5695-7865-b158-f7846d1b65dd>
+
 An experiment: a big monospace PUSH ME button. On hover, a ghost copy of the label (`:after`) jitters through
 sliced `clip-path: inset()` windows with a yellow and cyan split `text-shadow`, while a black plate under the
 button (`:before`) slides from bottom-right to top-left and glitches through the same keyframes. Pressing
