@@ -1,5 +1,7 @@
 # Surface: sand and gypsum (speckle and matte grain)
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a2302d-f960-7522-8ae5-3bff015b909b>
+
 Part of Surfaces, a series of procedural, deterministic textures and materials from Burooj's projects.
 
 The texture layer of a pattern engine, used on its own: a matte mineral finish that goes over any flat colour.
