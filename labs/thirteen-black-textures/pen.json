@@ -1,0 +1,7 @@
+{
+  "title": "13 Black: the constant grain (textures)",
+  "description": "A swatch board of the 13 Black texture system: crushed SVG noise under a contrast filter, dot-grid tokens, a radial-masked halftone, 4px pattern tiles and ambient blur blobs. Pure CSS, no images.",
+  "tags": ["css", "texture", "svg-noise", "halftone", "design-system"],
+  "styles": [],
+  "module": false
+}
