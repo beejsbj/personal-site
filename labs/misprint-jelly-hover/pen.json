@@ -1,0 +1,6 @@
+{
+  "title": "Misprint jelly hover (e4p, 2022)",
+  "description": "Hover a list entry: the label tilts and bounces (alternating 7 degrees) while a red and cyan polygon pair jolts in behind it and jelly-wobbles like a risograph misprint. Plain CSS, hand-written in 2022, inspired by the UI of Persona 5 (Atlus, 2016).",
+  "tags": ["css", "hover", "mix-blend-mode", "keyframes", "persona-5"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Bungee&display=swap"]
+}
