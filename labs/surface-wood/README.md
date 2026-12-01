@@ -1,5 +1,7 @@
 # Surface: wood (tileable walnut grain on canvas)
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a2302a-c2af-74ca-ac65-c9aa0b652934>
+
 Part of Surfaces, a series of procedural, deterministic textures and materials from Burooj's projects.
 
 A wood texture painted pixel by pixel into one 512px canvas. A seeded generator picks the phases of four
