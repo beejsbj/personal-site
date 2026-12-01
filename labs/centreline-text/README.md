@@ -1,5 +1,7 @@
 # Centre line: a word thinned and written by one thread
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23027-ed36-7386-86d9-cd6be3eeb877>
+
 An experiment: type a word and watch it reduced to its centre line, then written by one thread. The
 word is drawn on a canvas with `fillText` and read back as a bitmap (alpha over 128 is ink). Zhang-Suen
 thinning strips it pass after pass to a skeleton one pixel wide. Thinning leaves short spurs at corners
