@@ -1,5 +1,7 @@
 # Surface: casino felt
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23030-cf74-7af2-b5b5-b8a02c354470>
+
 Part of Surfaces.
 
 A dark felt table made of three CSS gradients and no images: two crossed `repeating-linear-gradient`s for the woven nap (45 and -45 degrees, 1px lines every 5px), a soft radial light from above, and an inset box-shadow rail with a blue outer glow. Click a tile to drop a glowing chip (ridged dashed edge, lit face, stacked shadow). A hue slider recolours the cloth and a checkbox turns the weave off.
