@@ -1,5 +1,7 @@
 # Surface: terrazzo (seeded chips in an SVG pattern)
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a2302d-2883-7458-8684-25c4f4e8ff79>
+
 Part of Surfaces, a series of procedural, deterministic textures and materials from Burooj's projects.
 
 Saffron terrazzo as a 120 × 120 SVG `<pattern>`: a cream ground (`#F1E8D8`) and 90 chips. A one-line linear
