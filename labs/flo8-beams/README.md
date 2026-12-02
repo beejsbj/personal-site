@@ -1,5 +1,7 @@
 # Beams between node ports
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23691-eb58-7dc0-9c18-fbd0c18c8bb1>
+
 An experiment: gradient beams travelling between the ports of hand-placed nodes. Each port declares its target with `data-to`; the beams are discovered from the DOM, measured, and redrawn when the stage resizes.
 
 ## Origin
