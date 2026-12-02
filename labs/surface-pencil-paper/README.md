@@ -1,5 +1,7 @@
 # Surface: pencil on grain paper
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23691-39f4-7ea9-87bf-4fd374a80219>
+
 Part of Surfaces.
 
 Cream paper from 2,600 seeded specks that never move, and a graphite line drawn in two jittered passes (a hard one and a soft, thinner one), reseeded eight times a second so the line boils while the paper stays still. Sliders set the wobble and the grain strength. Canvas 2D, no libraries.
