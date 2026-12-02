@@ -1,5 +1,7 @@
 # One pseudo-element: underline, gradient, spinner
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23695-c7ec-7e85-8c44-cf7c5d9e67a8>
+
 Pen: not published yet (a separate publisher owns that step).
 
 A button whose `::before` carries three states. At rest it is a 1px, half-width underline. On hover or focus it widens to 100% with a gradient. When an ancestor has `[data-loading]` it becomes a 20px circle with two borders (left and top), drops to `bottom: -30px` and spins. Width, height and border-radius all change on that one element. A checkbox sets `data-loading` in the demo.
