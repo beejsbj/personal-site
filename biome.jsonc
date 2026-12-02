@@ -46,12 +46,14 @@
   "overrides": [
     {
       // Biome reads only an .astro file's frontmatter, so an import used in the template
-      // looks unused (249 false positives at baseline). These two rules stay off there.
+      // looks unused (249 false positives at baseline). These two rules stay off there,
+      // and so does useImportType: a component used only in the template reads as a type
+      // and its autofix breaks the build.
       "includes": ["**/*.astro"],
       "linter": {
         "rules": {
           "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" },
-          "style": { "noNonNullAssertion": "off" }
+          "style": { "noNonNullAssertion": "off", "useImportType": "off" }
         }
       }
     }
