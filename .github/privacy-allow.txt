@@ -23,3 +23,10 @@ derived src/content.config.ts
 derived src/content/pages/home.md
 derived src/content/site/config.json
 derived src/prism/fixtures.ts
+derived scripts/tests/lab-contract.test.mjs
+derived scripts/tests/labbook-notebook.test.mjs
+derived scripts/tests/labbook-rules.test.mjs
+derived scripts/tests/labbook.test.mjs
+derived src/content/fixture-updates/notebook-half-said.md
+derived src/content/fixture-updates/notebook-kept-back.md
+derived src/prism/labbook-fixture.ts
