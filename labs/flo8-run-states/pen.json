@@ -1,0 +1,5 @@
+{
+  "title": "Run states on a node graph: spinning border, ants, draw-on edge, failed ping",
+  "description": "Workflow node run states from a client project, ported from React Flow to hand-placed SVG nodes. Running nodes get a spinning @property --angle conic-gradient border; running edges march dashed ants; completed edges draw solid green from getTotalLength fed into --edge-length; a failed node pings red.",
+  "tags": ["css", "property", "svg", "workflow", "animation"]
+}

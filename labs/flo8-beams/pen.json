@@ -1,0 +1,5 @@
+{
+  "title": "Animated beams between node ports (Magic UI AnimatedBeam, port-driven)",
+  "description": "Gradient beams travelling between ports of hand-placed nodes. Each port declares its target with data-to and the beams are discovered from the DOM, measured with getBoundingClientRect, redrawn by a ResizeObserver, and swept with an easeOutExpo SMIL gradient. Builds on Magic UI's AnimatedBeam.",
+  "tags": ["svg", "gradient", "animation", "workflow", "magic-ui"]
+}

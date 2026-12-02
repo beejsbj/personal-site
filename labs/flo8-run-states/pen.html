@@ -1,0 +1,49 @@
+<main class="page">
+  <header class="head">
+    <h1>Run states on a node graph</h1>
+    <button id="run" class="run" type="button">Run</button>
+  </header>
+
+  <div class="graph" id="graph">
+    <svg class="edges" id="edges" viewBox="0 0 720 340" preserveAspectRatio="none" aria-hidden="true">
+      <!-- each edge: a base path (idle / running / failed) and a green path drawn on top once the source completes -->
+      <g data-from="trigger" data-to="fetch">
+        <path class="animate-edge base" d="M 160 170 C 215 170, 215 70, 270 70" />
+        <path class="animate-edge completed hidden" d="M 160 170 C 215 170, 215 70, 270 70" stroke-linecap="round" />
+      </g>
+      <g data-from="trigger" data-to="parse">
+        <path class="animate-edge base" d="M 160 170 C 215 170, 215 270, 270 270" />
+        <path class="animate-edge completed hidden" d="M 160 170 C 215 170, 215 270, 270 270" stroke-linecap="round" />
+      </g>
+      <g data-from="fetch" data-to="notify">
+        <path class="animate-edge base" d="M 410 70 C 485 70, 485 170, 560 170" />
+        <path class="animate-edge completed hidden" d="M 410 70 C 485 70, 485 170, 560 170" stroke-linecap="round" />
+      </g>
+      <g data-from="parse" data-to="notify">
+        <path class="animate-edge base" d="M 410 270 C 485 270, 485 170, 560 170" />
+        <path class="animate-edge completed hidden" d="M 410 270 C 485 270, 485 170, 560 170" stroke-linecap="round" />
+      </g>
+    </svg>
+
+    <div class="node animate-node-border" id="trigger" style="left:20px;top:130px">
+      <span class="dot"></span><h3>Webhook</h3><p class="state">idle</p>
+    </div>
+    <div class="node animate-node-border" id="fetch" style="left:270px;top:30px">
+      <span class="dot"></span><h3>Fetch records</h3><p class="state">idle</p>
+    </div>
+    <div class="node animate-node-border" id="parse" style="left:270px;top:230px">
+      <span class="dot"></span><h3>Parse payload</h3><p class="state">idle</p>
+    </div>
+    <div class="node animate-node-border" id="notify" style="left:560px;top:130px">
+      <span class="dot"></span><h3>Send summary</h3><p class="state">idle</p>
+    </div>
+  </div>
+
+  <ul class="legend">
+    <li><i class="k run"></i>running: spinning border, marching ants</li>
+    <li><i class="k ok"></i>completed: solid green edge, drawn with getTotalLength</li>
+    <li><i class="k bad"></i>failed: red ping, stuttering dashes</li>
+  </ul>
+
+  <p class="credit">By Burooj Rashid, from a workflow-builder client project, February 2025.</p>
+</main>
