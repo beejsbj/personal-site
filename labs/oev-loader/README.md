@@ -1,5 +1,7 @@
 # Logo-assembly loader (GSAP timeline)
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23694-b46c-7f79-a198-e93d31b09727>
+
 Pen: not published yet (a separate publisher owns that step).
 
 Two letters rise with `back.out(1.7)` on a stagger, three bars drop in with `elastic.out(1,0.6)`, tilt to -20deg and snap straight with `back.out(4)`, a caption fades in, and the overlay fades out. All overlaps are negative offsets on a single timeline. A Replay button restarts it.
