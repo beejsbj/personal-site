@@ -1,5 +1,7 @@
 # Gradient hairline borders with radial-wash hover
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23694-2cb5-7a63-ad73-a91ce4bcc7ff>
+
 Pen: not published yet (a separate publisher owns that step).
 
 A 1px gradient "border" made without `border`: an `::after` pushed out by `inset: -1px`, sent behind the card with `z-index: -1`, and hidden everywhere except the rim by the card's own `--paper` background. A second layer, a radial wash from the top edge, swells and brightens on `:hover`. Green, blue and violet variants come from custom properties alone. No script.
