@@ -1,0 +1,6 @@
+{
+  "title": "Surface: lottery paper (multiply-blended cards)",
+  "description": "Part of Surfaces. Flat-colour cards that read as printed paper: a generated fibre texture multiplied into the ink, a hard offset shadow, a torn black tape bar, and a rules card that flips over. Pure CSS plus one SVG noise.",
+  "tags": ["css", "paper", "texture", "mix-blend-mode", "svg-filter"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap"]
+}
