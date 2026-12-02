@@ -20,7 +20,7 @@
  * for them (`site.blocks`). */
 import "../../../lib/block-stage";
 import { quoteDateLabel, type Block, type BlockOf, type TreeNode } from "../../../lib/blocks";
-import { blockRef, markPart, part, type Part } from "../../parts";
+import { blockRef, markPart, type part, type Part } from "../../parts";
 import { blocks as bodyBlocks, inline } from "../rich";
 import type { SiteContent } from "../types";
 import { h, link, svg } from "./dom";
