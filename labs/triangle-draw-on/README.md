@@ -1,5 +1,7 @@
 # Nested-triangle stroke draw-on (GSAP)
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23695-48d6-7f98-93be-1a4c85f0afc9>
+
 Pen: not published yet (a separate publisher owns that step).
 
 A loading-screen effect: one triangle cut into 31 nested paths. Each path has `stroke-dasharray: 888` and its `stroke-dashoffset` tweens 888 to 0 over 3s with `power2.in`, staggered 0.05s, so the hairlines spiral in toward the centre. Replay button and a stroke-width toggle.
