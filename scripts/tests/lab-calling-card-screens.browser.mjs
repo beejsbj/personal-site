@@ -55,6 +55,8 @@ const TURNER = `(el) => {
   }
   return document.scrollingElement;
 }`;
+/** The board's turner, evaluated in the page (as an expression, not through eval). */
+const BOARD = `(${TURNER})(document.querySelector("#lens-shell .cc-requests__sheet"))`;
 
 const beats = (updates, phrase) =>
   updates.map((update, i) => {
@@ -117,10 +119,8 @@ test(
           `${size}: each place fills the board as its own screen, on its own ground`,
           async () => {
             const { context, page, errors } = await open(size, KINDS);
-            const screens = await page.evaluate((TURNER) => {
-              const board = eval(TURNER)(
-                document.querySelector("#lens-shell .cc-requests__sheet"),
-              );
+            const boardHandle = await page.evaluateHandle(BOARD);
+            const screens = await page.evaluate((board) => {
               return [
                 ...document.querySelectorAll(
                   "#lens-shell [data-lab-place], #lens-shell [data-cc-labbook]",
@@ -132,7 +132,7 @@ test(
                 board: board.clientHeight,
                 ground: getComputedStyle(place).backgroundImage,
               }));
-            }, TURNER);
+            }, boardHandle);
             assert.deepEqual(
               screens.map(({ place, kind }) => [place, kind]),
               [
@@ -330,11 +330,9 @@ test(
             // stays in view, and marks that day.
             const { month, updates } = months[1];
             const update = updates[Math.min(1, updates.length - 1)];
+            const readBoard = await page.evaluateHandle(BOARD);
             const read = await page.evaluate(
-              async ({ month, id, TURNER }) => {
-                const board = eval(TURNER)(
-                  document.querySelector("#lens-shell .cc-requests__sheet"),
-                );
+              async ({ month, id, board }) => {
                 const entry = document.getElementById(`u-${id}`);
                 const strip = document.querySelector(
                   `#lens-shell [data-cc-month='${month}'] .cc-month__page`,
@@ -357,7 +355,7 @@ test(
                   })),
                 };
               },
-              { month, id: update.id, TURNER },
+              { month, id: update.id, board: readBoard },
             );
             assert.ok(
               read.stripTop >= -1 && read.stripBottom <= read.board * 0.5,
