@@ -1,5 +1,7 @@
 # Hero line decoration: a line of lines, top right (GSAP)
 
+Pen: <https://codepen.io/editor/beejsbj/pen/01a23696-7f14-7e9f-b0e2-84e3c1c41860>
+
 Pen: not published yet (a separate publisher owns that step).
 
 The hero landing's decoration before the curves existed: nine parallel diagonal lines in the top-right corner. On load each line scales up from the bottom-right, in random order, 0.1s apart with `power4.out`. Hovering a line changes its colour. This pen ports the whole May 2023 hero load timeline (title, paragraph, hairline frame, cards, then the lines) around stand-in copy.
