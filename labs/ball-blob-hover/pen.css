@@ -1,4 +1,4 @@
-/* Blob hover. Burooj Rashid, personal-site, September 2022. */
+/* Blob hover. Burooj, personal-site, September 2022. */
 :root {
   --hue: 3;
   --paper: hsl(calc(var(--hue) + 44) 11% 85%);

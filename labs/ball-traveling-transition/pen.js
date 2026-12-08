@@ -1,4 +1,4 @@
-// Traveling ball transition. Burooj Rashid, personal-site, April 2023.
+// Traveling ball transition. Burooj, personal-site, April 2023.
 // Ported from versions/v1:scripts/default/pageTransition.js (bbda917, 2d8ddf8).
 // Barba is dropped: leaveAnimation and enterAnimation are as written, and a click handler
 // runs them one after the other, swapping two panels in place of the fetched page.
