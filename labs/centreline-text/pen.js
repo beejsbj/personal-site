@@ -1,5 +1,5 @@
 // Centre line: a word thinned to its centre line, then written by one thread.
-// By Burooj Rashid, from the Hion lens of his personal site, October 2026
+// By Burooj, from the Hion lens of his personal site, October 2026
 // (personal-site, src/prism/shells/hion, main at 87b5138).
 //
 // In order: trace.ts whole, with its types stripped and joinLines left out (the
