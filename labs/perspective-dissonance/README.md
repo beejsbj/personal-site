@@ -14,7 +14,7 @@ glare. The picture goes grey and clear, then slides back out on release.
 
 ## Origin
 
-Made with Gemini at Burooj Rashid's direction, May 2026. Gemini wrote the shader and he shares it as an
+Made with Gemini at Burooj's direction, May 2026. Gemini wrote the shader and he shares it as an
 exploration. Source: the Gemini chat "Let's do it. Built the first prototype" (`gemini:apps-f610bec22a004687`,
 8 May 2026), which has one HTML document with everything inline. It has not been in a repo. No one else's code is under it.
 
