@@ -1,4 +1,4 @@
-/* Underline to spinner. Burooj Rashid, from a client's ecosystem site, July 2023 (a990120).
+/* Underline to spinner. Burooj, from a client's ecosystem site, July 2023 (a990120).
    The .button rules and the [data-loading] block are his; the stage and the toggle are for the demo. */
 :root {
   --black: hsla(0, 0%, 1%, 1);

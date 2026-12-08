@@ -1,4 +1,4 @@
-/* Gradient hairline borders. Burooj Rashid, from a client's ecosystem site, September 2023.
+/* Gradient hairline borders. Burooj, from a client's ecosystem site, September 2023.
    The tokens and the .border-gradient-* / .background-radial-* rules are his; the stage is for the demo. */
 :root {
   --hue: 166;
