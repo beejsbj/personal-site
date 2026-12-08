@@ -1,5 +1,5 @@
 /* ROULETTE neon sign: flicker-in, then two random letters on their own loops.
-   Burooj Rashid, qrng-roulette, be62143 (March 2023). */
+   Burooj, qrng-roulette, be62143 (March 2023). */
 
 :root {
   --green: hsla(144, 100%, 41%, 1);
