@@ -10,7 +10,7 @@ How it differs from the existing pens: Brass sheen is a metal gradient and 13 Bl
 
 ## Origin
 
-By Burooj Rashid, in `beejsbj/qrng-lottery` (a fork of Ashar2shahid/qrng-lottery), `origin/main` at `6e60cb2`, `frontend/src/styles/lottery.css:30-140` (the paper cards were polished in `a8d87c2` and `e632c15`, June 2026, by beejsbj with his agents). Not a public pen before. Nobody else's work is under the slice.
+By Burooj, in `beejsbj/qrng-lottery` (a fork of Ashar2shahid/qrng-lottery), `origin/main` at `6e60cb2`, `frontend/src/styles/lottery.css:30-140` (the paper cards were polished in `a8d87c2` and `e632c15`, June 2026, by beejsbj with his agents). Not a public pen before. Nobody else's work is under the slice.
 
 ## Files
 

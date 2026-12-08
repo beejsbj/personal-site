@@ -10,7 +10,7 @@ How it differs from the existing pens: Brass sheen is a metal gradient, 13 Black
 
 ## Origin
 
-By Burooj Rashid with his agents, in `beejsbj/qrng-roulette`, branch `origin/design/neon-atmosphere` at `e5f5d5c`, `frontend/src/styles/numbers-grid.css` (felt block and the checked chip), commits `3899225` and `a59d7bb` (14 June 2026, beejsbj). The glow recipe and hue tokens are from the same branch's `settings.css`. The branch had not merged when read. Nobody else's work is under the slice.
+By Burooj with his agents, in `beejsbj/qrng-roulette`, branch `origin/design/neon-atmosphere` at `e5f5d5c`, `frontend/src/styles/numbers-grid.css` (felt block and the checked chip), commits `3899225` and `a59d7bb` (14 June 2026, beejsbj). The glow recipe and hue tokens are from the same branch's `settings.css`. The branch had not merged when read. Nobody else's work is under the slice.
 
 ## Files
 

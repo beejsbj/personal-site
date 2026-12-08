@@ -1,4 +1,4 @@
-/* Lottery paper. Burooj Rashid, qrng-lottery, June 2026. */
+/* Lottery paper. Burooj, qrng-lottery, June 2026. */
 :root {
   --shade: hsla(0, 88%, 30%, 1);
   --paper: none; /* set by pen.js: a generated fibre texture, in place of paper.jpg */

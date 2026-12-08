@@ -10,7 +10,7 @@ How it differs from the existing pens: Brass sheen is a gold gradient with a scr
 
 ## Origin
 
-By Burooj Rashid, in the xPay2 frontend, branches `implement-frontend` and `design-lab/project-workbench`, `src/app/components/ui/button.tsx:7-160` at `54f7dbe` (28 September 2025; first `602e4d5`, 27 September), with the scale from `src/app/styles/theme.css`. Written with AI assistance. xPay2 is a client-facing project forked from a team repo; the button file and theme are Burooj's commits. Not on `main` when read.
+By Burooj, in the xPay2 frontend, branches `implement-frontend` and `design-lab/project-workbench`, `src/app/components/ui/button.tsx:7-160` at `54f7dbe` (28 September 2025; first `602e4d5`, 27 September), with the scale from `src/app/styles/theme.css`. Written with AI assistance. xPay2 is a client-facing project forked from a team repo; the button file and theme are Burooj's commits. Not on `main` when read.
 
 ## Files
 
