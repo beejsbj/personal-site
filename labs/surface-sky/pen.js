@@ -1,6 +1,6 @@
 // Ten skies, mixed in OKLab. Day Shaper (beejsbj/dayshaper, master 63d988d):
 // src/color.js, src/sky.js and src/moon.js as written (ES module syntax removed),
-// and the sky half of src/scene.js. By Burooj Rashid with his agents, September 2026.
+// and the sky half of src/scene.js. By Burooj with his agents, September 2026.
 
 /* ---- src/engine.js: the ring of 24 hours ---- */
 const DAY = 24;

@@ -1,5 +1,5 @@
 // Tileable wood, from Dotfight's src/textures.ts (woodTexture, deskTexture,
-// sheetShadow) at commit 0316d38. By Burooj Rashid, September 2026.
+// sheetShadow) at commit 0316d38. By Burooj, September 2026.
 
 /** mulberry32 (Tommy Ettinger, public domain): a small seeded generator, as in Dotfight src/geom.ts. */
 function rng(seed) {

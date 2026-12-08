@@ -1,4 +1,4 @@
-/* Ten skies. Burooj Rashid, Day Shaper (styles/tokens.css and styles/app.css), September 2026. Part of Surfaces. */
+/* Ten skies. Burooj, Day Shaper (styles/tokens.css and styles/app.css), September 2026. Part of Surfaces. */
 
 /* registered, so the browser can crossfade them (tokens.css) */
 @property --sky-top { syntax: "<color>"; inherits: true; initial-value: #b3cce8; }
