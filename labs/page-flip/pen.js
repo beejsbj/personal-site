@@ -1,5 +1,5 @@
 // Page flip: a bound book whose leaves turn like paper.
-// By Burooj Rashid, from Dotfight's rulebook (dotfight.vercel.app/rules), September 2026.
+// By Burooj, from Dotfight's rulebook (dotfight.vercel.app/rules), September 2026.
 // Ported from beejsbj/dotfight@0316d38: src/rulebook/book.ts (the maths, unchanged but for
 // the types), src/rulebook/flip.ts (the turning) and the desk and paper textures.
 //
