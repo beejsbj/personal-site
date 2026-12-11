@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Blob hover: two ghost circles (The ball, part 1 of 7)</title>
   <style>
-    /* Blob hover. Burooj, personal-site, September 2022. */
+    /* Blob hover. September 2022. */
     :root {
       --hue: 3;
       --paper: hsl(calc(var(--hue) + 44) 11% 85%);
@@ -32,7 +32,7 @@
     code { font-size: .9em; }
     footer { margin-top: 56px; font-size: 13px; opacity: .65; }
 
-    /* The slice */
+    /* blob keyframes */
     @keyframes blob {
       0% { transform: rotate(0deg) skew(5deg); }
       50% { transform: rotate(360deg) skew(10deg) scale(1.13); }
@@ -102,7 +102,7 @@
     </header>
 
     <section>
-      <h2>As written: 15s and 25s</h2>
+      <h2>15s and 25s</h2>
       <p class="note">Slow on purpose. Keep the pointer on one for a few seconds.</p>
       <nav class="menu">
         <a href="#" data-n="1">home</a>
@@ -123,7 +123,7 @@
       </nav>
     </section>
 
-    <footer>By Burooj, from personal-site, September 2022 (commits eea2ad9, 7f38c91, e76393b).</footer>
+    <footer>By Burooj, from personal-site, September 2022.</footer>
   </main>
   <script>
     // Part 1 is CSS only. There is no script.

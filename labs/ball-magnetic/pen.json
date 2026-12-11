@@ -1,6 +1,6 @@
 {
   "title": "Magnetic circles: parallax at two depths (The ball, part 2 of 7)",
-  "description": "Part 2 of The ball, 2022-2026. Add a .magnetic class and a circle leans toward the cursor, its inner label moving at a different depth, squishes on enter and springs back with elastic.out. Hand-made GSAP from Burooj's site, March 2023.",
+  "description": "Part 2 of The ball, 2022-2026. Add a .magnetic class and a circle leans toward the cursor, its inner label moving at a different depth, squishes on enter and springs back with elastic.out. Hand-made GSAP from a personal site, March 2023.",
   "tags": ["gsap", "magnetic", "parallax", "elastic", "the-ball"],
   "scripts": ["https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"],
   "styles": []

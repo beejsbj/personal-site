@@ -1,4 +1,4 @@
-/* Blob hover. Burooj, personal-site, September 2022. */
+/* Blob hover. September 2022. */
 :root {
   --hue: 3;
   --paper: hsl(calc(var(--hue) + 44) 11% 85%);
@@ -24,7 +24,7 @@ h2 { margin: 40px 0 2px; font-size: 16px; }
 code { font-size: .9em; }
 footer { margin-top: 56px; font-size: 13px; opacity: .65; }
 
-/* The slice */
+/* blob keyframes */
 @keyframes blob {
   0% { transform: rotate(0deg) skew(5deg); }
   50% { transform: rotate(360deg) skew(10deg) scale(1.13); }

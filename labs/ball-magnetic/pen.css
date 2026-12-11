@@ -1,4 +1,4 @@
-/* Magnetic circles. Burooj, personal-site, March 2023. */
+/* Magnetic circles. March 2023. */
 :root {
   --hue: 3;
   --paper: hsl(calc(var(--hue) + 44) 11% 85%);

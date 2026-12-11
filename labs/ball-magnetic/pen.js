@@ -1,5 +1,4 @@
-// Magnetic circles. Burooj, personal-site, March 2023.
-// Ported from versions/v1:scripts/default/animateMagnet.js (b4ac8e3, 7afdce3).
+// Magnetic circles. March 2023.
 
 function animateMagnet() {
   let magnets = document.querySelectorAll(".magnetic:not(:has(.magnetic))");

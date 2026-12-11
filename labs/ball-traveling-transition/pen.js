@@ -1,7 +1,6 @@
-// Traveling ball transition. Burooj, personal-site, April 2023.
-// Ported from versions/v1:scripts/default/pageTransition.js (bbda917, 2d8ddf8).
-// Barba is dropped: leaveAnimation and enterAnimation are as written, and a click handler
-// runs them one after the other, swapping two panels in place of the fetched page.
+// Traveling ball transition. April 2023.
+// A click handler runs leaveAnimation and enterAnimation one after the other,
+// swapping two panels in place of a fetched page.
 
 gsap.registerPlugin(MotionPathPlugin);
 
@@ -90,7 +89,7 @@ function enterAnimation(data) {
       display: "none",
       duration: 0.01,
       onComplete: function () {
-        // Demo: show the next panel where the original swapped in the fetched page.
+        // demo only: show the next panel in place of a fetched page
         data.current.container.hidden = true;
         data.next.container.hidden = false;
         data.next.container.style.display = "";
@@ -122,7 +121,7 @@ document.querySelectorAll(".menu a").forEach((link) => {
       current.hidden = true;
       next.hidden = false;
     } else {
-      // Barba runs leave, then enter.
+      // leave, then enter
       await leaveAnimation(data);
       await enterAnimation(data);
     }
