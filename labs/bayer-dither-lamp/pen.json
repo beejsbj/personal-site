@@ -1,5 +1,5 @@
 {
   "title": "Two colours, no grey: Bayer dither lamp (Tasting Kitchen)",
-  "description": "A lamp drifts past a row of posts. Its light falls off through a 4x4 Bayer ordered dither of 3px cells, so every pixel is exactly ink or paper. Plain canvas putImageData, a pure function of time.",
+  "description": "A lamp drifts past a row of posts. Its light falls off through a 4x4 Bayer ordered dither of 3px cells, so every pixel is exactly ink or paper. Plain canvas putImageData, a pure function of time. Made with AI agents for Tasting Kitchen, 2026.",
   "tags": ["canvas", "dither", "bayer", "pixel-art", "generative"]
 }
