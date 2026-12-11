@@ -1,6 +1,6 @@
 {
   "title": "Glitch slice button (e4p, 2022)",
-  "description": "A big monospace PUSH ME button. On hover a ghost label jitters through sliced clip-path windows with a cyan and yellow split text-shadow, and a black plate glitches from bottom-right to top-left. Pressing snaps the plate flat. Plain CSS, inspired by Persona 5.",
+  "description": "A big monospace PUSH ME button. On hover a ghost label jitters through sliced clip-path windows with a cyan and yellow split text-shadow, and a black plate glitches from bottom-right to top-left. Pressing snaps the plate flat. Plain CSS, made in 2022 for the e4p 57 Exercises project, inspired by Persona 5 and the slice-variable glitch buttons going around.",
   "tags": [
     "css",
     "glitch",
