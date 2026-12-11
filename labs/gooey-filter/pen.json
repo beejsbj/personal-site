@@ -1,0 +1,5 @@
+{
+  "title": "Gooey filter: blur, alpha threshold, atop (Day Shaper)",
+  "description": "The SVG gooey filter from Day Shaper: feGaussianBlur, an alpha-threshold feColorMatrix (0 0 0 20 -9), then feComposite atop so the clay keeps its own colours. Drag the blobs together and they melt. Made for Day Shaper, 2026. Gooey filter recipe by Lucas Bebber.",
+  "tags": ["svg", "svg-filters", "gooey", "drag", "clay"]
+}
