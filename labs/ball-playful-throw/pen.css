@@ -19,7 +19,7 @@ body {
 .stage { padding: 12vh 0 0 12vw; }
 .credit { position: fixed; left: 12vw; bottom: 3vh; margin: 0; max-width: 60ch; font-size: 0.75rem; pointer-events: none; }
 
-/* DecorativeBlobs.astro */
+/* decorative blobs */
 .decorative-blobs {
   position: relative;
   width: min(20rem, 70vw);

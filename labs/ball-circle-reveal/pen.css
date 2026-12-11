@@ -15,7 +15,7 @@ body {
   font-family: var(--font2);
 }
 
-/* the original animation.css (swup removed) */
+/* reveal animation */
 html {
   --origin-x: calc(var(--click-x, 0.5) * 1px);
   --origin-y: calc(var(--click-y, 0.5) * 1px);

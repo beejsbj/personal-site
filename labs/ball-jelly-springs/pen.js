@@ -1,4 +1,4 @@
-// ball-life.ts, trimmed to lean, jostle, press and bounce. Only the painted
+// Lean, jostle, press and bounce. Only the painted
 // face moves (through --face-x/-y/-sx/-sy); the link's own hit area never does.
 const MOTION = "(prefers-reduced-motion: no-preference)";
 const FINE = "(hover: hover) and (pointer: fine)";

@@ -24,7 +24,7 @@
       font-family: var(--font2);
     }
 
-    /* the original animation.css (swup removed) */
+    /* reveal animation */
     html {
       --origin-x: calc(var(--click-x, 0.5) * 1px);
       --origin-y: calc(var(--click-y, 0.5) * 1px);
@@ -111,11 +111,11 @@
       <button class="go" type="button" style="left: 20%; top: 28%">or back from here</button>
       <button class="go" type="button" style="left: 48%; top: 56%">or the middle</button>
     </section>
-    <p class="credit">By Burooj, from his personal site (v2), May 2024. Part 4 of The ball, 2022–2026: the ball becomes the page, a circle that opens from the click. Builds on the clip-path reveal in <a href="https://swup.js.org/">Swup</a>'s docs examples.</p>
+    <p class="credit">By Burooj, from the personal site (v2), May 2024. Part 4 of The ball, 2022–2026: the ball becomes the page, a circle that opens from the click. Builds on the clip-path reveal in <a href="https://swup.js.org/">Swup</a>'s docs examples.</p>
   </main>
   <script>
-    // The original's visit:start hook set --click-x/--click-y to the clicked
-    // element's centre; swup's class lifecycle is done by hand here.
+    // --click-x/--click-y are set to the clicked element's centre,
+    // and the class lifecycle is handled by hand.
     const root = document.documentElement;
     const stage = document.getElementById("stage");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");

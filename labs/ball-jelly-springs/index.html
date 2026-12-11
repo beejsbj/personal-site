@@ -47,12 +47,12 @@
     .stage { display: grid; place-items: center; min-height: 100vh; padding: 4rem 1rem 6rem; }
     .credit { position: fixed; left: 1.5rem; bottom: 1.5rem; margin: 0; max-width: 60ch; font-size: 0.75rem; }
 
-    /* BallNav.astro, cluster form */
+    /* ball nav, cluster form */
     .ball-nav { width: var(--ball-cluster-width); }
     ul { display: block; position: relative; aspect-ratio: 300 / 336; margin: 0; padding: 0; list-style: none; }
     li { position: absolute; top: var(--y); left: var(--x); width: var(--d); display: grid; }
 
-    /* Link.astro, ball treatment */
+    /* ball link */
     .ds-link--ball {
       --face-x: 0;
       --face-y: 0;
@@ -141,10 +141,10 @@
         <li style="--x:10%;--y:67.262%;--d:36%"><a class="ds-link--ball" href="#" data-ball draggable="false"><span class="ball-face" aria-hidden="true"></span><span class="ds-link__body">Say hello</span></a></li>
       </ul>
     </nav>
-    <p class="credit">Hover to lean, press to squash, let go to bounce.<br>By Burooj, with his agents, from his personal site, October 2026. Part 7 of The ball, 2022–2026: the ball gets a body.</p>
+    <p class="credit">Hover to lean, press to squash, let go to bounce.<br>By Burooj, with AI agents, from the personal site, October 2026. Part 7 of The ball, 2022–2026: the ball gets a body.</p>
   </main>
   <script>
-    // ball-life.ts, trimmed to lean, jostle, press and bounce. Only the painted
+    // Lean, jostle, press and bounce. Only the painted
     // face moves (through --face-x/-y/-sx/-sy); the link's own hit area never does.
     const MOTION = "(prefers-reduced-motion: no-preference)";
     const FINE = "(hover: hover) and (pointer: fine)";

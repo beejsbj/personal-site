@@ -1,5 +1,5 @@
-// The original's visit:start hook set --click-x/--click-y to the clicked
-// element's centre; swup's class lifecycle is done by hand here.
+// --click-x/--click-y are set to the clicked element's centre,
+// and the class lifecycle is handled by hand.
 const root = document.documentElement;
 const stage = document.getElementById("stage");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");

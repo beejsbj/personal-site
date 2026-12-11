@@ -28,7 +28,7 @@
     .stage { padding: 12vh 0 0 12vw; }
     .credit { position: fixed; left: 12vw; bottom: 3vh; margin: 0; max-width: 60ch; font-size: 0.75rem; pointer-events: none; }
 
-    /* DecorativeBlobs.astro */
+    /* decorative blobs */
     .decorative-blobs {
       position: relative;
       width: min(20rem, 70vw);
@@ -83,10 +83,10 @@
       <button class="decorative-blob decorative-blob--peach-three" data-playful-blob type="button" aria-label="Large peach ball" data-dragging="false" disabled></button>
       <button class="decorative-blobs__reset" data-playful-blobs-reset type="button">Return balls</button>
     </div>
-    <p class="credit">Drag a ball with a mouse and let go to throw it. Move the cursor close and they shy away.<br>By Burooj, with his agents, from his personal site, September 2026. Part 6 of The ball, 2022–2026: the ball gets physics.</p>
+    <p class="credit">Drag a ball with a mouse and let go to throw it. Move the cursor close and they shy away.<br>By Burooj, with AI agents, from the personal site, September 2026. Part 6 of The ball, 2022–2026: the ball gets physics.</p>
   </main>
   <script>
-    // playful-blobs.ts, as plain JS. The step function is unchanged.
+    // Drag, throw and bounce.
     const MOTION_QUERY =
       "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
     const EPSILON = 0.08;

@@ -1,4 +1,4 @@
-// playful-blobs.ts, as plain JS. The step function is unchanged.
+// Drag, throw and bounce.
 const MOTION_QUERY =
   "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 const EPSILON = 0.08;
