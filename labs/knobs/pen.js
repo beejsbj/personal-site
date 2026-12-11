@@ -1,7 +1,5 @@
 // Knobs, 2025–2026 (EmotiTone). Every knob in the lineage, oldest first.
-// June 2025: Knob.vue at f966e23f. July 2025: knobs/ at 0d2b9157. September 2026: the Primitives lab faces
-// (76ec00a7, 39810e25) and the production LED Collar (1754ab33). The July 2025 and 2026 knobs share one
-// drag, KnobGesture, because the 2026 Knob still carries the code Burooj wrote in July 2025.
+// The July 2025 and 2026 knobs share one drag, KnobGesture.
 
 gsap.registerPlugin(DrawSVGPlugin);
 
@@ -20,8 +18,8 @@ function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
   return { x: centerX + radius * Math.cos(angleInRadians), y: centerY + radius * Math.sin(angleInRadians) };
 }
 
-// ═══ June 2025 · Knob.vue (f966e23f) ═════════════════════════════════════════
-// The first knob: two SVG path arcs and a drag that maps distance to value. Its own gesture, as in 2025.
+// ═══ June 2025 ═══════════════════════════════════════════════════════════════
+// The first knob: two SVG path arcs and a drag that maps distance to value. Its own gesture.
 
 const knobRadius = 18;
 const knobStrokeWidth = 6;
@@ -158,8 +156,7 @@ function ArcKnob(host, config) {
 }
 
 // ═══ The drag, July 2025 to 2026 ═════════════════════════════════════════════
-// Knob.vue at 0d2b9157 (hand-made) and the production Knob's index.vue at 1754ab33 share this code,
-// comments and all. 2026 adds a horizontal-scroll check, counts steps from min, focuses the knob and drops
+// The July 2025 and 2026 knobs share this code. 2026 adds a horizontal-scroll check, counts steps from min, focuses the knob and drops
 // the touch tap's 200ms limit; `year` picks between them where they differ.
 
 function KnobGesture(el, knob, setValue, { year, onHold, onStep = () => {} }) {
@@ -323,8 +320,8 @@ function KnobGesture(el, knob, setValue, { year, onHold, onStep = () => {} }) {
   return { tap: handleTap, optionIndex };
 }
 
-// ═══ July 2025 · knobs/ (0d2b9157) ═══════════════════════════════════════════
-// KnobCircles.vue draws every knob type on one circle; Knob.vue owns the gesture. Constants unchanged.
+// ═══ July 2025 ═══════════════════════════════════════════════════════════════
+// One circle draws every knob type; the gesture is separate.
 
 const CONSTANTS = {
   // Arc positions (percentage around circle)
@@ -395,7 +392,7 @@ function KnobCircles(host, type, { strokeWidth = 8, backgroundStrokeWidth = 2, b
     }
   }
 
-  // The arc changes when its inputs do (Vue's watch on the computed arc).
+  // The arc changes when its inputs do.
   function drawArc(arc, state) {
     if (type === "button" && state.isActive) {
       gsap.set(value, { drawSVG: `${arc.start}% ${arc.end}%` });
@@ -491,7 +488,7 @@ function RingKnob(host, config) {
   host.append(wrapper);
   const circles = KnobCircles(face, props.type);
 
-  // The centre of each knob type (RangeKnob, BooleanKnob, OptionsKnob, ButtonKnob).
+  // The centre of each knob type (range, boolean, options, button).
   const parts = {};
   if (props.type === "range") {
     face.insertAdjacentHTML("beforeend", `<span class="ring-knob__number"></span><span class="ring-knob__unit"></span>`);
@@ -566,7 +563,7 @@ function RingKnob(host, config) {
     gsap.to(wrapper, { scale: held ? 1.15 : 1, duration: duration(0.6), ease: "elastic.out(1, 0.3)" });
   }
 
-  // The 2025 knob buzzed on each step; the pulse it ran alongside is kept, the vibration is not.
+  // 2025 buzzed on each step; here the pulse is kept and the vibration is not.
   let lastHapticTrigger = 0;
   function triggerSmartHaptic() {
     const now = Date.now();
@@ -583,7 +580,7 @@ function RingKnob(host, config) {
 
 // ═══ September 2026 · the Knob and its faces ═════════════════════════════════
 
-// Display helpers (displayValue.ts and LabKnob.vue).
+// Display helpers.
 const NUMERIC_DISPLAY = /^(\s*±?)([+-]?(?:\d+\.?\d*|\.\d+))(\s*[A-Za-z%°].*|\s*)$/;
 
 /** Keep a formatter's output while hiding floating-point noise. */
@@ -597,7 +594,7 @@ function formatKnobDisplayValue(value) {
   return `${match[1]}${explicitPlus}${Number(numericValue.toFixed(2)).toString()}${match[3]}`;
 }
 
-/** The state every face paints from: LabKnob's faceProps. */
+/** The state every face paints from. */
 function faceState(knob) {
   const formatted = knob.type === "range" ? formatKnobDisplayValue(knob.formatValue(knob.value)) : "";
   const [, number = formatted, unit = ""] = formatted.match(/^([+-]?(?:\d+\.?\d*|\.\d+))(.*)$/) ?? [];
@@ -838,7 +835,7 @@ function LedCollarFace(host) {
     return rect;
   });
 
-  // The centre belongs to the role: RangeKnob's number and unit, BooleanKnob's ball, OptionsKnob's label.
+  // The centre belongs to the role: a range's number and unit, a boolean's ball, an options knob's label.
   host.insertAdjacentHTML(
     "beforeend",
     `<div class="knob-range-value"><span class="knob-range-value__number"></span><span class="knob-range-value__unit"></span></div>
@@ -853,7 +850,7 @@ function LedCollarFace(host) {
   const optionValue = host.querySelector(".knob-options__value");
 
   return (s) => {
-    // The production default colours: brass, or a light grey for ivory; a boolean that is off is darker.
+    // Default colours: brass, or a light grey for ivory; a boolean that is off is darker.
     const theme = s.tone === "brass" ? "var(--brass)" : "hsla(0, 0%, 82%, 1)";
     const color = s.role === "boolean" && !s.active ? "hsla(0, 0%, 38%, 1)" : theme;
     face.className = `knob-face knob-face--ring knob-face--${s.role} knob-face--${s.tone}${s.active ? " knob-face--active" : ""}`;
@@ -899,7 +896,7 @@ function FaceKnob(host, faceKind, config) {
     ...config,
   };
 
-  // Booleans are buttons; options are sliders with arrow keys; range had no keyboard path at this commit.
+  // Booleans are buttons; options are sliders with arrow keys; range has no keyboard path.
   const el = document.createElement(knob.type === "boolean" ? "button" : "div");
   el.className = "knob";
   el.dataset.type = knob.type;
@@ -961,8 +958,7 @@ function FaceKnob(host, faceKind, config) {
 
 // ═══ The samples: real knobs from each era ═══════════════════════════════════
 
-// June 2025: PatternPlayer.vue's Tempo and Octave, and AutoDebugPanel.vue's blob settings
-// (useVisualConfig.ts defaults, the panel's min, max and step).
+// June 2025: Tempo and Octave from the pattern player, and the blob settings from the config panel.
 const fmt = (value) => `${value}`;
 const JUNE_PLAYER = [
   { paramName: "Tempo", value: 120, min: 60, max: 180, step: 10, formatValue: fmt },
@@ -990,13 +986,9 @@ const ICONS = {
 };
 
 const JULY = [
-  // SequencerControls.vue
   { type: "range", label: "Tempo", value: 120, min: 60, max: 180, formatValue: (v) => `${v}`, themeColor: "hsla(43, 96%, 56%, 1)" },
-  // visual-config-metadata.ts, fadeOutDuration
   { type: "range", label: "Fade Out", value: 1.5, min: 0.1, max: 5, step: 0.1, formatValue: (v) => `${v}s` },
-  // SequencerPlayback.vue
   { type: "boolean", label: "Sound", value: true, themeColor: "hsla(200, 70%, 50%, 1)", iconTrue: ICONS.volume2, iconFalse: ICONS.volumeX },
-  // SequencerProperties.vue, colorOptions
   {
     type: "options",
     label: "Color",
@@ -1011,7 +1003,7 @@ const JULY = [
       { value: "gold", label: "Gold", color: "hsla(43, 96%, 56%, 1)" },
     ],
   },
-  // SequencerPlayback.vue, the Play button
+  // The Play button
   {
     type: "button",
     label: "Play",
@@ -1023,7 +1015,7 @@ const JULY = [
   },
 ];
 
-// September 2026: KnobBench.vue's knobs, the same for every face.
+// September 2026: the same knobs for every face.
 const MODES = ["Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian"];
 const SHAPES = ["Sine", "Tri", "Saw"];
 const BENCH = {

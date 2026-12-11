@@ -7,9 +7,9 @@
   <title>Brass: gradient, screen-blend sheen and glow (EmotiTone, 2026)</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/700.css" />
   <style>
-    /* Brass. EmotiTone design system, September 2026, with Melograph's hover variant. */
+    /* Brass. EmotiTone design system, September 2026, with a hover variant. */
 
-    /* The tokens, as in emotitone-design-system.css (143a807b). */
+    /* The tokens. */
     :root {
       --brass:      #e0a93a;     /* base: vivid trumpet gold */
       --brass-hi:   #f5d278;     /* warm highlight */
@@ -37,7 +37,7 @@
       --ease-sheen: cubic-bezier(.55, .05, .45, .95); /* brass sheen sweep: slow in, slow out */
       --dur-sheen:  6.5s;                             /* ambient, off the gesture ladder */
 
-      /* Melograph's interactive additions (styles.css at c9910be). */
+      /* Interactive additions. */
       --brass-wash: color-mix(in srgb, var(--brass) 8%, transparent);
       --shadow-brass-rest:
         inset 0 1px 0 rgba(255,255,255,.55),
@@ -87,7 +87,7 @@
     /* EmotiTone: the sheen is always sweeping. */
     .brass--ambient::after { animation: brass-sheen var(--dur-sheen) var(--ease-sheen) infinite; }
 
-    /* Melograph: the sheen is hidden until a fine pointer hovers. */
+    /* Hover variant: the sheen is hidden until a fine pointer hovers. */
     .brass--hover::after { opacity: 0; }
     @media (hover: hover) and (pointer: fine) {
       .brass--hover:hover:not(:disabled)::after,
@@ -130,7 +130,7 @@
       transition: transform var(--dur-brass-lift) var(--ease), box-shadow var(--dur-brass-lift) var(--ease);
     }
 
-    /* Melograph's .button.button--brass. */
+    /* The brass button. */
     .button {
       min-height: 34px;
       display: inline-flex;
@@ -147,7 +147,7 @@
       transition: transform var(--dur-brass-lift) var(--ease), box-shadow var(--dur-brass-lift) var(--ease);
     }
 
-    /* Melograph's record button: a 132px disc with a dashed orbit. */
+    /* The record button: a 132px disc with a dashed orbit. */
     .dial {
       position: relative;
       width: 132px;
@@ -281,9 +281,8 @@
 </head>
 <body>
   <!--
-    Brass: a gradient, a screen-blend sheen and a glow, by Burooj.
-    From EmotiTone's design system (emotitone-solfrege, tokens and .brass utility at 143a807b, September 2026)
-    and its port to Melograph (beejsbj/melograph, hover sheen and lift at c9910be, September 2026).
+    Brass: a gradient, a screen-blend sheen and a glow.
+    From EmotiTone's design system and its Melograph port, September 2026.
     Add .brass to an element for the finish; .brass--hover waits for the pointer, .brass--ambient sweeps on its own.
   -->
   <main class="page">
@@ -300,7 +299,7 @@
     <section class="row" aria-labelledby="row-hover">
       <header class="row__label">
         <h2 id="row-hover">On hover</h2>
-        <p>Melograph. The sheen and a 9px glow ring wait for the pointer, and the face lifts. Hover a control.</p>
+        <p>The sheen and a 9px glow ring wait for the pointer, and the face lifts. Hover a control.</p>
       </header>
       <div class="samples">
         <figure class="sample">
@@ -328,7 +327,7 @@
     <section class="row" aria-labelledby="row-ambient">
       <header class="row__label">
         <h2 id="row-ambient">Always</h2>
-        <p>EmotiTone's <code>.brass</code> utility. The sheen sweeps every 6.5s, whether or not anyone is looking.</p>
+        <p>EmotiTone's <code>.brass</code> utility. The sheen sweeps every 6.5s, on its own.</p>
       </header>
       <div class="samples">
         <figure class="sample">

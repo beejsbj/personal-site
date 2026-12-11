@@ -1,6 +1,6 @@
 /* Harmony Joystick. EmotiTone, September 2026. */
 
-/* Design-system tokens (emotitone-design-system.css, instrumentControl.css). */
+/* Design-system tokens. */
 :root {
   --ink:        #0A0908;
   --ink-2:      #141210;
@@ -66,7 +66,7 @@
   opacity: 0.8;
 }
 
-/* ─── (B) The production joystick (index.vue at 683fc18b) ─────────────── */
+/* ─── (B) The joystick ─────────────────────────────────────────── */
 
 .joystick { color: var(--ivory); user-select: none; }
 .joystick__face { display: grid; place-items: center; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
@@ -82,7 +82,7 @@
 .joystick[data-active] .joystick__stick { transition: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; pointer-events: none; }
 
-/* The face's status line, standing in for the floating readout. */
+/* The face's status line, a fixed readout. */
 .joystick__status {
   margin-top: 6px;
   min-height: 1.4em;
@@ -109,12 +109,12 @@
   .joystick__plate:focus-within { outline-color: Highlight; }
 }
 
-/* With the gate face, the plate keeps its radios and focus ring but loses its paint (LabJoystick.vue). */
+/* With the gate face, the plate keeps its radios and focus ring but loses its paint. */
 .joystick--gate .joystick__plate { position: absolute; inset: 8%; inline-size: auto; background: none; box-shadow: none; }
 .joystick--gate .joystick__plate::before,
 .joystick--gate .joystick__plate::after { display: none; }
 
-/* ─── (A) Direction A · Gate Plate (GateFace.vue at d3b2faff) ─────────── */
+/* ─── (A) Gate plate ───────────────────────────────────────────── */
 
 .gate { position: absolute; inset: 0; pointer-events: none; }
 

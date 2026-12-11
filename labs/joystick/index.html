@@ -10,7 +10,7 @@
   <style>
     /* Harmony Joystick. EmotiTone, September 2026. */
 
-    /* Design-system tokens (emotitone-design-system.css, instrumentControl.css). */
+    /* Design-system tokens. */
     :root {
       --ink:        #0A0908;
       --ink-2:      #141210;
@@ -76,7 +76,7 @@
       opacity: 0.8;
     }
 
-    /* ─── (B) The production joystick (index.vue at 683fc18b) ─────────────── */
+    /* ─── (B) The joystick ─────────────────────────────────────────── */
 
     .joystick { color: var(--ivory); user-select: none; }
     .joystick__face { display: grid; place-items: center; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
@@ -92,7 +92,7 @@
     .joystick[data-active] .joystick__stick { transition: none; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; pointer-events: none; }
 
-    /* The face's status line, standing in for the floating readout. */
+    /* The face's status line, a fixed readout. */
     .joystick__status {
       margin-top: 6px;
       min-height: 1.4em;
@@ -119,12 +119,12 @@
       .joystick__plate:focus-within { outline-color: Highlight; }
     }
 
-    /* With the gate face, the plate keeps its radios and focus ring but loses its paint (LabJoystick.vue). */
+    /* With the gate face, the plate keeps its radios and focus ring but loses its paint. */
     .joystick--gate .joystick__plate { position: absolute; inset: 8%; inline-size: auto; background: none; box-shadow: none; }
     .joystick--gate .joystick__plate::before,
     .joystick--gate .joystick__plate::after { display: none; }
 
-    /* ─── (A) Direction A · Gate Plate (GateFace.vue at d3b2faff) ─────────── */
+    /* ─── (A) Gate plate ───────────────────────────────────────────── */
 
     .gate { position: absolute; inset: 0; pointer-events: none; }
 
@@ -285,13 +285,12 @@
 </head>
 <body>
   <!--
-    Harmony Joystick: the gate plate and the stick, by Burooj.
-    From EmotiTone (emotitone-solfrege), September 2026.
-    (a) The gate plate: GateFace.vue on design/lab-uniques (d3b2faff), an eight-slot shifter gate cut into a brass
-        plate with one data-URI SVG mask, used for the well and for its machined lip.
-    (b) The stick: the production Harmony Joystick (src/components/uniques/Joystick/, 683fc18b): drag, and the
-        nearest of eight octants (or the centre) is chosen; lamps light for it.
-    (c) Both: the gate painted over the production stick, as the lab did.
+    Harmony Joystick: the gate plate and the stick.
+    From EmotiTone, September 2026.
+    (a) The gate plate: an eight-slot shifter gate cut into a brass plate with one data-URI SVG mask, used for the
+        well and for its machined lip.
+    (b) The stick: drag, and the nearest of eight octants (or the centre) is chosen; lamps light for it.
+    (c) Both: the gate painted over the stick.
   -->
   <main class="page">
     <header class="intro">
@@ -299,7 +298,7 @@
       <h1>Joystick</h1>
       <p class="lede">
         EmotiTone's Harmony Joystick picks a chord character. The centre is Automatic; the eight directions
-        around it each alter the chord. Below, the lab's engraved gate plate on its own, the production stick
+        around it each alter the chord. Below, the engraved gate plate on its own, the stick
         on its own, and then the two together.
       </p>
     </header>
@@ -339,7 +338,7 @@
         <p class="part__tag">A + B</p>
         <h2 id="both-title">Together</h2>
         <p>
-          The gate painted over the production stick. The stick now rides the slot of the chosen direction:
+          The gate painted over the stick. The stick now rides the slot of the chosen direction:
           the distance comes from your drag, the angle from the gate. The trace lights while you hold it.
         </p>
       </header>
@@ -353,12 +352,10 @@
   </main>
   <script>
     // Harmony Joystick. EmotiTone, September 2026.
-    // joystickOptions.ts and the production Joystick (index.vue at 683fc18b), plus the lab's GateFace.vue
-    // (design/lab-uniques, d3b2faff), ported from Vue to plain JS.
 
     const SVG_NS = "http://www.w3.org/2000/svg";
 
-    // ─── joystickOptions.ts ──────────────────────────────────────────────────────
+    // ─── options ─────────────────────────────────────────────────────────────────
 
     /** HiChord default-mode directions, with centre reserved for EmotiTone Auto. */
     const JOYSTICK_OPTIONS = [
@@ -389,11 +386,11 @@
       return { x: x / length, y: y / length };
     }
 
-    // ─── (A) Gate Plate face (GateFace.vue) ──────────────────────────────────────
+    // ─── (A) Gate plate face ─────────────────────────────────────────────────────
     // The dark well is cut into the brass plate as an eight-slot shifter gate, so the choices are
     // physical channels. The stick rides the slot of the effective direction; each slot end has a lamp.
 
-    const TRAVEL = 27; // Production's stick travel, % of the face.
+    const TRAVEL = 27; // Stick travel, % of the face.
     const SLOT_END = 31;
     const slots = JOYSTICK_OPTIONS.filter((option) => option.value !== "auto").map((option) => {
       const { x, y } = vectorFromDirection(option.value);
@@ -450,7 +447,7 @@
       };
     }
 
-    // ─── (B) The production joystick (index.vue) ─────────────────────────────────
+    // ─── (B) The joystick ────────────────────────────────────────────────────────
 
     function Joystick(host, { face = "plate", label = "Harmony", holdThreshold = 260, onChange = () => {} } = {}) {
       const root = document.createElement("div");
@@ -602,7 +599,7 @@
       function movePointer(event) {
         if (event.pointerId !== state.pointerId) return;
         event.preventDefault();
-        // Knob's 5px activation threshold applies radially: both axes belong to the stick.
+        // The 5px activation threshold applies radially: both axes belong to the stick.
         if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) state.dragging = true;
         if (!state.dragging) return;
         updateVector(event);
@@ -685,7 +682,7 @@
 
     // ─── The demo ────────────────────────────────────────────────────────────────
 
-    // (A) The gate plate alone, in JoystickBench's three states.
+    // (A) The gate plate alone, in three states.
     const gates = document.getElementById("gates");
     for (const [value, caption] of [
       ["auto", "Automatic"],
@@ -701,7 +698,7 @@
       GateFace(figure.querySelector(".instrument-control__face"))({ x, y, effective: value, latched: value, active: false });
     }
 
-    // (B) The production stick, with a map of the nine directions beside it.
+    // (B) The stick, with a map of the nine directions beside it.
     const compass = document.getElementById("compass");
     const cells = new Map(
       JOYSTICK_OPTIONS.map((option) => {
@@ -720,7 +717,7 @@
       },
     });
 
-    // (A + B) The gate over the production stick.
+    // (A + B) The gate over the stick.
     Joystick(document.getElementById("both"), { face: "gate" }).select("dominant7");
   </script>
 </body>

@@ -11,8 +11,8 @@
   <style>
     /* Knobs, 2025–2026 (EmotiTone). Each era keeps its own CSS; only the page around them is new. */
 
-    /* ═══ June 2025 · Knob.vue (f966e23f) ═══════════════════════════════════════
-       The original's scoped CSS, with its class names prefixed. --s scales the 48px knob for the 2× row. */
+    /* ═══ June 2025 ═════════════════════════════════════════════════════════════
+       --s scales the 48px knob for the 2× row. */
 
     .arc-knob {
       text-align: center;
@@ -81,7 +81,7 @@
       .arc-knob__value { transition: none !important; }
     }
 
-    /* The stages: PatternPlayer.vue's panel (Tailwind) and AutoDebugPanel.vue's config panel. */
+    /* The stages: the pattern player's panel and the config panel. */
     .player {
       --s: 2;
       display: grid;
@@ -127,8 +127,8 @@
       padding: 10px 15px 20px;
     }
 
-    /* ═══ July 2025 · knobs/ (0d2b9157) ═════════════════════════════════════════
-       The original sizes are Tailwind's at a 48px knob (max-w-12); --u is one of those pixels, so the same
+    /* ═══ July 2025 ═════════════════════════════════════════════════════════════
+       The sizes are set for a 48px knob; --u is one of those pixels, so the same
        numbers scale with --knob-size. */
 
     .ring-knob {
@@ -233,7 +233,7 @@
       opacity: .8;
     }
 
-    /* The stages, in Tailwind's grays as the 2025 app used them. */
+    /* The stages, in greys. */
     .era--july {
       --gray-950: #030712;
       --gray-900: #111827;
@@ -247,7 +247,7 @@
     .ring-row { display: flex; flex-wrap: wrap; gap: 40px 56px; justify-content: center; }
     .ring-row .ring-knob { --knob-size: 96px; margin: 0; }
 
-    /* The 2025 control bar: bg-gray-900/95, border-t border-white/20, p-2 gap-4. */
+    /* The 2025 control bar. */
     .ring-bar {
       display: flex;
       justify-content: center;
@@ -260,7 +260,7 @@
 
     /* ═══ September 2026 · the Knob and its faces ══════════════════════════════ */
 
-    /* The design-system tokens the faces read (emotitone-design-system.css at 1754ab33, instrumentControl.css). */
+    /* The design-system tokens the faces read (EmotiTone design system). */
     :root {
       --ink:        #0A0908;
       --ink-2:      #141210;
@@ -347,7 +347,7 @@
 
     .knob__face { position: relative; inline-size: 100%; aspect-ratio: 1; }
 
-    /* LabKnob's paint slot: a face fills the knob. */
+    /* Paint slot: a face fills the knob. */
     .knob__paint { inline-size: 100%; block-size: 100%; }
 
     .knob__label {
@@ -361,7 +361,7 @@
       opacity: 0.8;
     }
 
-    /* ─── Direction A · Paper Pie (PaperPieFace.vue, 76ec00a7) ────────────── */
+    /* ─── Direction A · Paper Pie ──────────────────────────────────────── */
 
     @property --lab-pie-sweep {
       syntax: "<angle>";
@@ -440,7 +440,7 @@
       .pie { transition: none; }
     }
 
-    /* ─── Direction B · Chicken Head (ChickenHeadFace.vue, 76ec00a7) ───────── */
+    /* ─── Direction B · Chicken Head ───────────────────────────────────── */
 
     .chicken {
       --stock: var(--ivory);
@@ -498,7 +498,7 @@
       .chicken__tick { transition: none; }
     }
 
-    /* ─── Direction A, second round · Knurled Dial (KnurledDialFace.vue, 39810e25) */
+    /* ─── Direction A, second round · Knurled Dial ───────────────────────────────────── */
 
     .dial {
       --grip: var(--ink-5);
@@ -560,7 +560,7 @@
       .dial__grip { transition: none; }
     }
 
-    /* ─── Direction C, adopted · LED Collar (KnobFace.vue at 1754ab33) ───────── */
+    /* ─── Direction C, adopted · LED Collar ─────────────────────────────────────── */
 
     .knob-face {
       position: relative;
@@ -605,7 +605,7 @@
       filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 75%, transparent));
     }
 
-    /* The centre of each role (RangeKnob, BooleanKnob, OptionsKnob). */
+    /* The centre of each role (range, boolean, options). */
     .knob-range-value__number,
     .knob-range-value__unit {
       position: absolute;
@@ -694,7 +694,7 @@
       .knob-boolean__ball.brass::after { display: none; }
     }
 
-    /* The stages: the lab's cells. */
+    /* The stages: the cells. */
     .face { margin-top: 40px; }
     .face__label { display: grid; grid-template-columns: 200px 1fr; gap: 4px 24px; margin-bottom: 20px; }
     .face__label h3 { grid-row: span 2; margin: 0; font: 600 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--brass); }
@@ -710,7 +710,7 @@
       padding: 32px 20px 20px;
       border: 1px solid var(--hairline);
       border-radius: 14px;
-      background: var(--ink); /* LabCell.vue's stage */
+      background: var(--ink); /* the cell's stage */
     }
     .face-row { display: flex; justify-content: space-around; align-items: start; gap: 24px; }
 
@@ -804,16 +804,12 @@
 </head>
 <body>
   <!--
-    Knobs, 2025–2026 (EmotiTone), by Burooj. Every knob in EmotiTone's lineage, oldest first,
-    from emotitone-solfrege:
-    - June 2025, hand-made: src/components/Knob.vue at f966e23f. An SVG arc with vertical drag.
-    - July 2025, hand-made: src/components/knobs/ at 0d2b9157. Range, toggle, options and button on one
-      circle drawn by GSAP's DrawSVGPlugin.
-    - September 2026, made by his agents: faces for the 2026 Knob. Paper Pie and Chicken Head (76ec00a7) and
-      Knurled Dial (39810e25) from the Primitives lab on design/lab-primitives, never merged; LED Collar as
-      adopted into production in 1754ab33.
-    Vue and Tailwind became plain markup, CSS and JS. The July 2025 and 2026 knobs share one drag (KnobGesture
-    in the JS), as the originals share its code.
+    Knobs, 2025–2026 (EmotiTone). Every knob in EmotiTone's lineage, oldest first.
+    - June 2025, hand-made: an SVG arc with vertical drag.
+    - July 2025, hand-made: range, toggle, options and button on one circle drawn by GSAP's DrawSVGPlugin.
+    - September 2026, made with AI agents: faces for the 2026 Knob (Paper Pie, Chicken Head, Knurled Dial and
+      LED Collar).
+    The July 2025 and 2026 knobs share one drag (KnobGesture in the JS).
   -->
   <main class="page">
     <header class="intro">
@@ -821,8 +817,8 @@
       <h1>Knobs</h1>
       <p class="lede">
         Every knob EmotiTone has had, oldest first: the first SVG arc, the ring-knob family drawn with GSAP,
-        and four faces for the 2026 Knob. Each keeps its own look and numbers. Burooj made the 2025 knobs by
-        hand; his agents made the 2026 faces under his direction.
+        and four faces for the 2026 Knob. Each keeps its own look and numbers. The 2025 knobs are
+        hand-made; the 2026 faces were made with AI agents.
       </p>
       <p class="hint">Drag any knob up or down. Tap a toggle, an options knob or the button.</p>
     </header>
@@ -833,7 +829,7 @@
         <p class="era__date"><time datetime="2025-06-26">June 2025</time></p>
         <div class="era__text">
           <h2 id="june-title">The first knob</h2>
-          <p class="era__how"><span class="made made--hand">Hand-made</span> by Burooj · <code>Knob.vue</code> at <code>f966e23f</code></p>
+          <p class="era__how"><span class="made made--hand">Hand-made</span></p>
           <p>
             A 48px SVG: a 2px grey arc from −137° to 137°, and a 6px arc inside it that grows with the value,
             written as SVG path arcs. Its green deepens from 20% to full as the value rises. Drag up or down and
@@ -863,7 +859,7 @@
         <p class="era__date"><time datetime="2025-07-03">July 2025</time></p>
         <div class="era__text">
           <h2 id="july-title">Ring knobs</h2>
-          <p class="era__how"><span class="made made--hand">Hand-made</span> by Burooj · <code>knobs/</code> at <code>0d2b9157</code> · GSAP DrawSVG</p>
+          <p class="era__how"><span class="made made--hand">Hand-made</span> · GSAP DrawSVG</p>
           <p>
             Four kinds of knob, each drawn on one SVG circle. The range arc eases to its value. The toggle fills
             or empties the arc. The options knob turns a pair of opposite segments one step, and keeps turning the
@@ -890,7 +886,7 @@
         <p class="era__date"><time datetime="2026-09">September 2026</time></p>
         <div class="era__text">
           <h2 id="faces-title">Faces for the 2026 Knob</h2>
-          <p class="era__how"><span class="made made--agent">Made by his agents</span> under Burooj's direction · the Primitives lab</p>
+          <p class="era__how"><span class="made made--agent">Made with AI agents</span> · the Primitives lab</p>
           <p>
             By 2026 the Knob had one drag, the July 2025 code with a horizontal-scroll check, and the lab tried new
             faces on it. Every face paints from the same state: role, tone, value, display, unit, active, option.
@@ -902,7 +898,7 @@
       <article class="face" aria-labelledby="pie-title">
         <header class="face__label">
           <h3 id="pie-title">Paper Pie</h3>
-          <p class="face__meta">26 September 2026 · Otto, lab direction A · cut the next day, never merged</p>
+          <p class="face__meta">26 September 2026 · lab direction A · cut the next day</p>
           <p>
             The value is a solid wedge of paper. <code>--lab-pie-sweep</code> is registered with
             <code>@property</code> as an <code>&lt;angle&gt;</code>, so the wedge's <code>conic-gradient</code> eases
@@ -918,7 +914,7 @@
       <article class="face" aria-labelledby="chicken-title">
         <header class="face__label">
           <h3 id="chicken-title">Chicken Head</h3>
-          <p class="face__meta">26 September 2026 · Otto, lab direction B · never merged</p>
+          <p class="face__meta">26 September 2026 · lab direction B</p>
           <p>
             A jazz-club amp knob: a printed skirt with a tick scale and a tapered pointer cut from the tone's stock.
             The value reads against the scale; the number sits in the open gap at the bottom. Options print their
@@ -934,7 +930,7 @@
       <article class="face" aria-labelledby="dial-title">
         <header class="face__label">
           <h3 id="dial-title">Knurled Dial</h3>
-          <p class="face__meta">27 September 2026 · Otto, lab direction A after Paper Pie was cut · never merged</p>
+          <p class="face__meta">27 September 2026 · lab direction A, after Paper Pie was cut</p>
           <p>
             A machined dial: a grip of 44 knurls that turns with the value, around an ink cap with an engraved
             index. Brass knobs get a brass grip, the metal you hold. The readout stays still in the cap while the
@@ -950,7 +946,7 @@
       <article class="face" aria-labelledby="collar-title">
         <header class="face__label">
           <h3 id="collar-title">LED Collar</h3>
-          <p class="face__meta">Otto, lab direction C, 26 September 2026 · adopted into the production Knob by Burooj, 29 September 2026</p>
+          <p class="face__meta">26 September 2026 · lab direction C · adopted into the Knob, 29 September 2026</p>
           <p>
             Fifteen chads on a 270° sweep round a dark dome, each 6.4 units square with its own small tilt. Each
             one's <code>transition-delay</code> is 14ms more than the last, so the light chases round the collar.
@@ -966,7 +962,7 @@
 
     <footer class="credit">
       By Burooj, from EmotiTone, June 2025 to September 2026. The 2025 knobs are hand-made; the 2026
-      faces were made by his agents under his direction. The ring knobs are animated with
+      faces were made with AI agents. The ring knobs are animated with
       <a href="https://gsap.com/docs/v3/Plugins/DrawSVGPlugin/">GSAP and DrawSVGPlugin</a>. Icons from
       <a href="https://lucide.dev">Lucide</a> (ISC). Oswald by Vernon Adams (OFL), via
       <a href="https://fontsource.org/fonts/oswald">Fontsource</a>.
@@ -976,9 +972,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
   <script>
     // Knobs, 2025–2026 (EmotiTone). Every knob in the lineage, oldest first.
-    // June 2025: Knob.vue at f966e23f. July 2025: knobs/ at 0d2b9157. September 2026: the Primitives lab faces
-    // (76ec00a7, 39810e25) and the production LED Collar (1754ab33). The July 2025 and 2026 knobs share one
-    // drag, KnobGesture, because the 2026 Knob still carries the code Burooj wrote in July 2025.
+    // The July 2025 and 2026 knobs share one drag, KnobGesture.
 
     gsap.registerPlugin(DrawSVGPlugin);
 
@@ -997,8 +991,8 @@
       return { x: centerX + radius * Math.cos(angleInRadians), y: centerY + radius * Math.sin(angleInRadians) };
     }
 
-    // ═══ June 2025 · Knob.vue (f966e23f) ═════════════════════════════════════════
-    // The first knob: two SVG path arcs and a drag that maps distance to value. Its own gesture, as in 2025.
+    // ═══ June 2025 ═══════════════════════════════════════════════════════════════
+    // The first knob: two SVG path arcs and a drag that maps distance to value. Its own gesture.
 
     const knobRadius = 18;
     const knobStrokeWidth = 6;
@@ -1135,8 +1129,7 @@
     }
 
     // ═══ The drag, July 2025 to 2026 ═════════════════════════════════════════════
-    // Knob.vue at 0d2b9157 (hand-made) and the production Knob's index.vue at 1754ab33 share this code,
-    // comments and all. 2026 adds a horizontal-scroll check, counts steps from min, focuses the knob and drops
+    // The July 2025 and 2026 knobs share this code. 2026 adds a horizontal-scroll check, counts steps from min, focuses the knob and drops
     // the touch tap's 200ms limit; `year` picks between them where they differ.
 
     function KnobGesture(el, knob, setValue, { year, onHold, onStep = () => {} }) {
@@ -1300,8 +1293,8 @@
       return { tap: handleTap, optionIndex };
     }
 
-    // ═══ July 2025 · knobs/ (0d2b9157) ═══════════════════════════════════════════
-    // KnobCircles.vue draws every knob type on one circle; Knob.vue owns the gesture. Constants unchanged.
+    // ═══ July 2025 ═══════════════════════════════════════════════════════════════
+    // One circle draws every knob type; the gesture is separate.
 
     const CONSTANTS = {
       // Arc positions (percentage around circle)
@@ -1372,7 +1365,7 @@
         }
       }
 
-      // The arc changes when its inputs do (Vue's watch on the computed arc).
+      // The arc changes when its inputs do.
       function drawArc(arc, state) {
         if (type === "button" && state.isActive) {
           gsap.set(value, { drawSVG: `${arc.start}% ${arc.end}%` });
@@ -1468,7 +1461,7 @@
       host.append(wrapper);
       const circles = KnobCircles(face, props.type);
 
-      // The centre of each knob type (RangeKnob, BooleanKnob, OptionsKnob, ButtonKnob).
+      // The centre of each knob type (range, boolean, options, button).
       const parts = {};
       if (props.type === "range") {
         face.insertAdjacentHTML("beforeend", `<span class="ring-knob__number"></span><span class="ring-knob__unit"></span>`);
@@ -1543,7 +1536,7 @@
         gsap.to(wrapper, { scale: held ? 1.15 : 1, duration: duration(0.6), ease: "elastic.out(1, 0.3)" });
       }
 
-      // The 2025 knob buzzed on each step; the pulse it ran alongside is kept, the vibration is not.
+      // 2025 buzzed on each step; here the pulse is kept and the vibration is not.
       let lastHapticTrigger = 0;
       function triggerSmartHaptic() {
         const now = Date.now();
@@ -1560,7 +1553,7 @@
 
     // ═══ September 2026 · the Knob and its faces ═════════════════════════════════
 
-    // Display helpers (displayValue.ts and LabKnob.vue).
+    // Display helpers.
     const NUMERIC_DISPLAY = /^(\s*±?)([+-]?(?:\d+\.?\d*|\.\d+))(\s*[A-Za-z%°].*|\s*)$/;
 
     /** Keep a formatter's output while hiding floating-point noise. */
@@ -1574,7 +1567,7 @@
       return `${match[1]}${explicitPlus}${Number(numericValue.toFixed(2)).toString()}${match[3]}`;
     }
 
-    /** The state every face paints from: LabKnob's faceProps. */
+    /** The state every face paints from. */
     function faceState(knob) {
       const formatted = knob.type === "range" ? formatKnobDisplayValue(knob.formatValue(knob.value)) : "";
       const [, number = formatted, unit = ""] = formatted.match(/^([+-]?(?:\d+\.?\d*|\.\d+))(.*)$/) ?? [];
@@ -1815,7 +1808,7 @@
         return rect;
       });
 
-      // The centre belongs to the role: RangeKnob's number and unit, BooleanKnob's ball, OptionsKnob's label.
+      // The centre belongs to the role: a range's number and unit, a boolean's ball, an options knob's label.
       host.insertAdjacentHTML(
         "beforeend",
         `<div class="knob-range-value"><span class="knob-range-value__number"></span><span class="knob-range-value__unit"></span></div>
@@ -1830,7 +1823,7 @@
       const optionValue = host.querySelector(".knob-options__value");
 
       return (s) => {
-        // The production default colours: brass, or a light grey for ivory; a boolean that is off is darker.
+        // Default colours: brass, or a light grey for ivory; a boolean that is off is darker.
         const theme = s.tone === "brass" ? "var(--brass)" : "hsla(0, 0%, 82%, 1)";
         const color = s.role === "boolean" && !s.active ? "hsla(0, 0%, 38%, 1)" : theme;
         face.className = `knob-face knob-face--ring knob-face--${s.role} knob-face--${s.tone}${s.active ? " knob-face--active" : ""}`;
@@ -1876,7 +1869,7 @@
         ...config,
       };
 
-      // Booleans are buttons; options are sliders with arrow keys; range had no keyboard path at this commit.
+      // Booleans are buttons; options are sliders with arrow keys; range has no keyboard path.
       const el = document.createElement(knob.type === "boolean" ? "button" : "div");
       el.className = "knob";
       el.dataset.type = knob.type;
@@ -1938,8 +1931,7 @@
 
     // ═══ The samples: real knobs from each era ═══════════════════════════════════
 
-    // June 2025: PatternPlayer.vue's Tempo and Octave, and AutoDebugPanel.vue's blob settings
-    // (useVisualConfig.ts defaults, the panel's min, max and step).
+    // June 2025: Tempo and Octave from the pattern player, and the blob settings from the config panel.
     const fmt = (value) => `${value}`;
     const JUNE_PLAYER = [
       { paramName: "Tempo", value: 120, min: 60, max: 180, step: 10, formatValue: fmt },
@@ -1967,13 +1959,9 @@
     };
 
     const JULY = [
-      // SequencerControls.vue
       { type: "range", label: "Tempo", value: 120, min: 60, max: 180, formatValue: (v) => `${v}`, themeColor: "hsla(43, 96%, 56%, 1)" },
-      // visual-config-metadata.ts, fadeOutDuration
       { type: "range", label: "Fade Out", value: 1.5, min: 0.1, max: 5, step: 0.1, formatValue: (v) => `${v}s` },
-      // SequencerPlayback.vue
       { type: "boolean", label: "Sound", value: true, themeColor: "hsla(200, 70%, 50%, 1)", iconTrue: ICONS.volume2, iconFalse: ICONS.volumeX },
-      // SequencerProperties.vue, colorOptions
       {
         type: "options",
         label: "Color",
@@ -1988,7 +1976,7 @@
           { value: "gold", label: "Gold", color: "hsla(43, 96%, 56%, 1)" },
         ],
       },
-      // SequencerPlayback.vue, the Play button
+      // The Play button
       {
         type: "button",
         label: "Play",
@@ -2000,7 +1988,7 @@
       },
     ];
 
-    // September 2026: KnobBench.vue's knobs, the same for every face.
+    // September 2026: the same knobs for every face.
     const MODES = ["Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian"];
     const SHAPES = ["Sine", "Tri", "Saw"];
     const BENCH = {

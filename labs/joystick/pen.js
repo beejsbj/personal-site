@@ -1,10 +1,8 @@
 // Harmony Joystick. EmotiTone, September 2026.
-// joystickOptions.ts and the production Joystick (index.vue at 683fc18b), plus the lab's GateFace.vue
-// (design/lab-uniques, d3b2faff), ported from Vue to plain JS.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// ─── joystickOptions.ts ──────────────────────────────────────────────────────
+// ─── options ─────────────────────────────────────────────────────────────────
 
 /** HiChord default-mode directions, with centre reserved for EmotiTone Auto. */
 const JOYSTICK_OPTIONS = [
@@ -35,11 +33,11 @@ function vectorFromDirection(value) {
   return { x: x / length, y: y / length };
 }
 
-// ─── (A) Gate Plate face (GateFace.vue) ──────────────────────────────────────
+// ─── (A) Gate plate face ─────────────────────────────────────────────────────
 // The dark well is cut into the brass plate as an eight-slot shifter gate, so the choices are
 // physical channels. The stick rides the slot of the effective direction; each slot end has a lamp.
 
-const TRAVEL = 27; // Production's stick travel, % of the face.
+const TRAVEL = 27; // Stick travel, % of the face.
 const SLOT_END = 31;
 const slots = JOYSTICK_OPTIONS.filter((option) => option.value !== "auto").map((option) => {
   const { x, y } = vectorFromDirection(option.value);
@@ -96,7 +94,7 @@ function GateFace(host) {
   };
 }
 
-// ─── (B) The production joystick (index.vue) ─────────────────────────────────
+// ─── (B) The joystick ────────────────────────────────────────────────────────
 
 function Joystick(host, { face = "plate", label = "Harmony", holdThreshold = 260, onChange = () => {} } = {}) {
   const root = document.createElement("div");
@@ -248,7 +246,7 @@ function Joystick(host, { face = "plate", label = "Harmony", holdThreshold = 260
   function movePointer(event) {
     if (event.pointerId !== state.pointerId) return;
     event.preventDefault();
-    // Knob's 5px activation threshold applies radially: both axes belong to the stick.
+    // The 5px activation threshold applies radially: both axes belong to the stick.
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) state.dragging = true;
     if (!state.dragging) return;
     updateVector(event);
@@ -331,7 +329,7 @@ function Joystick(host, { face = "plate", label = "Harmony", holdThreshold = 260
 
 // ─── The demo ────────────────────────────────────────────────────────────────
 
-// (A) The gate plate alone, in JoystickBench's three states.
+// (A) The gate plate alone, in three states.
 const gates = document.getElementById("gates");
 for (const [value, caption] of [
   ["auto", "Automatic"],
@@ -347,7 +345,7 @@ for (const [value, caption] of [
   GateFace(figure.querySelector(".instrument-control__face"))({ x, y, effective: value, latched: value, active: false });
 }
 
-// (B) The production stick, with a map of the nine directions beside it.
+// (B) The stick, with a map of the nine directions beside it.
 const compass = document.getElementById("compass");
 const cells = new Map(
   JOYSTICK_OPTIONS.map((option) => {
@@ -366,5 +364,5 @@ Joystick(document.getElementById("stick"), {
   },
 });
 
-// (A + B) The gate over the production stick.
+// (A + B) The gate over the stick.
 Joystick(document.getElementById("both"), { face: "gate" }).select("dominant7");
