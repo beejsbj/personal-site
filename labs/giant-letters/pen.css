@@ -1,4 +1,4 @@
-/* Tokens from the site's common-style.css (the "old format" set) */
+/* Tokens (the "old format" set) */
 html {
 	--paper: rgba(217, 215, 208, 1);
 	--head1: rgba(124, 38, 33, 1);
@@ -80,7 +80,7 @@ svg { pointer-events: none; }
 	.j-svg #j-letter { stroke: var(--highlight); stroke-width: 0px; fill-opacity: 1; }
 }
 
-/* Letter placement (css/style.css) */
+/* Letter placement */
 .b-svg { left: -500px; top: -50px; height: 1200px; }
 .j-svg { right: -175px; top: 0; height: 1000px; }
 

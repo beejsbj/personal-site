@@ -29,7 +29,7 @@ function swapPage() {
   $page.querySelector(".page-title").textContent = titles[next - 1];
 }
 
-// Original leaveAnimation + enterAnimation from pageTransition.js (16159f2)
+// Leave and enter animations
 function leaveAnimation() {
   const leaveTimeline = gsap.timeline();
   return leaveTimeline

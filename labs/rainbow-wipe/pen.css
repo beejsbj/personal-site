@@ -1,4 +1,4 @@
-/* Tokens from styles/pe-site/settings.css (v1), hue knob at 0 */
+/* Tokens, hue knob at 0 */
 html {
 	--black: hsla(0, 0%, 7%, 1);
 	--white: hsla(0, 0%, 100%, 1);
@@ -28,7 +28,7 @@ html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(-
 .go:disabled { opacity: 0.5; cursor: default; }
 .credit { position: fixed; left: 0; right: 0; bottom: 0.75rem; margin: 0; text-align: center; font-size: 0.8rem; opacity: 0.6; }
 
-/* The loader (styles/pe-site/site.css) */
+/* The loader */
 .page-loader {
   position: fixed;
   top: 0;

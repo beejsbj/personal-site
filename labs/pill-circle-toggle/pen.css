@@ -6,7 +6,7 @@ figure { margin: 0; display: grid; justify-items: center; gap: 1.5rem; }
 figcaption { opacity: 0.6; max-width: 22ch; text-align: center; }
 .credit { position: absolute; left: 0; right: 0; bottom: 1.25rem; margin: 0; text-align: center; opacity: 0.6; }
 
-/* The toggle (styles/components.css, ddeeec0) */
+/* The toggle */
 toggle-switch {
 	display: block;
 	width: 140px;

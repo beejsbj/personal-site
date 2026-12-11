@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Rainbow stripe wipe page transition (GSAP, 2023)</title>
   <style>
-    /* Tokens from styles/pe-site/settings.css (v1), hue knob at 0 */
+    /* Tokens, hue knob at 0 */
     html {
     	--black: hsla(0, 0%, 7%, 1);
     	--white: hsla(0, 0%, 100%, 1);
@@ -36,7 +36,7 @@
     .go:disabled { opacity: 0.5; cursor: default; }
     .credit { position: fixed; left: 0; right: 0; bottom: 0.75rem; margin: 0; text-align: center; font-size: 0.8rem; opacity: 0.6; }
 
-    /* The loader (styles/pe-site/site.css) */
+    /* The loader */
     .page-loader {
       position: fixed;
       top: 0;
@@ -78,7 +78,7 @@
   	<button class="go" type="button">Go to the next page</button>
   </main>
 
-  <p class="credit">By Burooj, from his PE theme personal site, April 2023.</p>
+  <p class="credit">By Burooj, from the PE theme personal site, April 2023.</p>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script>
     const $pageLoader = document.querySelector(".page-loader");
@@ -112,7 +112,7 @@
       $page.querySelector(".page-title").textContent = titles[next - 1];
     }
 
-    // Original leaveAnimation + enterAnimation from pageTransition.js (16159f2)
+    // Leave and enter animations
     function leaveAnimation() {
       const leaveTimeline = gsap.timeline();
       return leaveTimeline
