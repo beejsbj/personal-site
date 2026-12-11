@@ -1,5 +1,5 @@
 {
   "title": "Surface: lime plaster (one feTurbulence, one colour matrix)",
-  "description": "Part of Surfaces. Hand-trowelled lime plaster in two SVG primitives: low-frequency fractal noise, turned by a colour matrix into a warm brown whose alpha follows the noise. Limewash at half strength, and the same pair stretched along one axis into oiled walnut. A material board, a shopfront wall and wide swatches, with seed and frequency sliders. From a 2026 café concept deck.",
+  "description": "Part of Surfaces. Hand-trowelled lime plaster in two SVG primitives: low-frequency fractal noise, turned by a colour matrix into a warm brown whose alpha follows the noise. Limewash at half strength, and the same pair stretched along one axis into oiled walnut. A material board, a shopfront wall and wide swatches, with seed and frequency sliders. From a 2026 café concept deck, made with AI agents.",
   "tags": ["svg-filter", "feturbulence", "texture", "plaster", "fecolormatrix"]
 }
