@@ -1,0 +1,6 @@
+{
+  "title": "Punch-card dials: blend-mode slashes (qrng-lottery)",
+  "description": "A board of numbered tiles that skew-wobble at rest, jolt and jelly on hover with two blend-mode slashes (screen, color-burn, difference), and punch when checked. Plain CSS, no JS. Made for qrng-lottery, 2022, inspired by Persona 5.",
+  "tags": ["css", "mix-blend-mode", "keyframes", "checkbox", "persona-5"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Archivo+Black&family=Luckiest+Guy&display=swap"]
+}
