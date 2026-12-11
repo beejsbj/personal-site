@@ -1,16 +1,13 @@
 // Centre line: a word thinned to its centre line, then written by one thread.
-// By Burooj, from the Hion lens of his personal site, October 2026
-// (personal-site, src/prism/shells/hion, main at 87b5138).
+// From the Hion lens of the personal site, October 2026.
 //
-// In order: trace.ts whole, with its types stripped and joinLines left out (the
-// pen writes one line); smooth() from wind.ts; the thread's colour, width,
-// material and pace from pastel.ts and skein.ts; the bitmap read and the
-// own-canvas writer from spun.ts; then the demo.
+// In order: tracing, the smooth curve, the thread's colour, width, material and
+// pace, the bitmap read and the own-canvas writer, then the demo.
 //
 // Builds on T. Y. Zhang and C. Y. Suen, "A fast parallel algorithm for thinning
 // digital patterns", Communications of the ACM 27(3), 1984.
 
-/* ---------- trace.ts ---------- */
+/* ---------- tracing ---------- */
 
 /** Trace: a word's letters as one thread's way.
  *
@@ -33,10 +30,6 @@
  * single line there is an I); a colon two rings; a mark hung clear of the
  * line (an apostrophe, a hyphen) is tied to the nearest letter and drawn
  * out from it and back.
- *
- * A heading of several lines is one thread as a weft goes (`joinLines`):
- * every other line is traced mirrored, so it runs back right to left, and
- * each line turns down into the next at the side, beyond both.
  *
  * Everything is in the bitmap's pixels; the caller scales and places the
  * way on the page. */
@@ -736,7 +729,7 @@ function teardrop(x, top, tip, r) {
  * nearest letter and drawn out from it and back.
  *
  * `spur` (added for this pen, from the slider): the longest spur taken
- * off, bitmap px. Left out, it is the original rule. */
+ * off, bitmap px. Left out, the default rule applies. */
 function traceWord(mask, w, h, lead, tail, thread = 0, spur) {
   let ink = 0;
   for (let i = 0; i < mask.length; i++) ink += mask[i];
@@ -871,7 +864,7 @@ function traceWord(mask, w, h, lead, tail, thread = 0, spur) {
   return { way: pts, width, line };
 }
 
-/* ---------- wind.ts ---------- */
+/* ---------- smooth curve ---------- */
 
 /** A smooth curve through points (Catmull-Rom), resampled every `step` px. */
 function smooth(points, step = 4) {
@@ -917,7 +910,7 @@ function smooth(points, step = 4) {
   return out;
 }
 
-/* ---------- pastel.ts and skein.ts: the one thread ---------- */
+/* ---------- the one thread ---------- */
 
 /** The two hion colours and the light at their heart. */
 const RGB = {
@@ -979,7 +972,7 @@ const material = {
   pace: (spun, total) => ({ w: THREAD, ...writing(spun, total) }),
 };
 
-/* ---------- spun.ts: the word read off as a bitmap, and written ---------- */
+/* ---------- the word read off as a bitmap, and written ---------- */
 
 /** How long the face may take (ms). */
 const FONT_WAIT = 2500;

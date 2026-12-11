@@ -1,6 +1,6 @@
 {
   "title": "Centre line: a word thinned and written by one thread (Hion, 2026)",
-  "description": "Type a word: its letters are drawn on a canvas, read back as a bitmap, thinned to a one-pixel centre line (Zhang-Suen), pruned of short spurs with a slider, then written by one thread, each letter in one stroke. From the Hion lens of Burooj's personal site, October 2026. Canvas 2D, no libraries.",
+  "description": "Type a word: its letters are drawn on a canvas, read back as a bitmap, thinned to a one-pixel centre line (Zhang-Suen), pruned of short spurs with a slider, then written by one thread, each letter in one stroke. From the Hion lens of the personal site, October 2026. Canvas 2D, no libraries.",
   "tags": ["canvas", "zhang-suen", "skeletonization", "typography", "lettering"],
   "styles": ["https://cdn.jsdelivr.net/npm/@fontsource/aboreto@5.3.0/index.css"]
 }
