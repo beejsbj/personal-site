@@ -1,0 +1,118 @@
+/* Y2K chrome plates. From xPay2, September 2025. */
+:root {
+  --base-h: 26; --base-s: 24%;
+  --base-100: hsl(var(--base-h) var(--base-s) 10%);
+  --base-200: hsl(var(--base-h) var(--base-s) 20%);
+  --base-300: hsl(var(--base-h) var(--base-s) 30%);
+  --base-400: hsl(var(--base-h) var(--base-s) 40%);
+  --base-500: hsl(var(--base-h) var(--base-s) 50%);
+  --base-800: hsl(var(--base-h) var(--base-s) 80%);
+  --bg: hsl(var(--base-h) var(--base-s) 7%);
+  --page-ink: hsl(var(--base-h) var(--base-s) 85%);
+}
+/* the light scale: the lightness values inverted */
+:root.light {
+  --base-100: hsl(var(--base-h) var(--base-s) 90%);
+  --base-200: hsl(var(--base-h) var(--base-s) 80%);
+  --base-300: hsl(var(--base-h) var(--base-s) 70%);
+  --base-400: hsl(var(--base-h) var(--base-s) 60%);
+  --base-500: hsl(var(--base-h) var(--base-s) 50%);
+  --base-800: hsl(var(--base-h) var(--base-s) 20%);
+  --bg: hsl(var(--base-h) var(--base-s) 90%);
+  --page-ink: hsl(var(--base-h) var(--base-s) 15%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--page-ink); font: 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
+.page { max-width: 640px; margin: 0 auto; padding: 28px 20px 48px; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+h1 { margin: 4px 0 14px; font-size: 30px; }
+.controls { font-size: 12px; margin-bottom: 24px; }
+.controls label { display: flex; gap: 8px; align-items: center; }
+.credit { margin: 32px 0 0; font-size: 12px; opacity: .8; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 26px 18px; }
+figure { margin: 0; display: grid; gap: 8px; justify-items: stretch; }
+figcaption { font-size: 11px; opacity: .7; text-align: center; }
+.on-photo { background: radial-gradient(circle at 30% 30%, #f472b6, transparent 55%), linear-gradient(135deg, #3b82f6, #9333ea); padding: 18px 12px 8px; border-radius: 6px; }
+.on-photo figcaption { color: #fff; }
+
+/* ---- plate buttons ---- */
+.plate {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 56px; padding: 16px 32px;
+  white-space: nowrap; font: 700 18px/1 inherit; font-family: inherit;
+  position: relative; overflow: hidden; cursor: pointer; user-select: none;
+  transition: all .15s; transform: translateZ(0);
+  border-radius: 0; /* --base-radius: 0rem */
+}
+.plate:active { transform: scale(0.95); }
+/* the scan: a light band that sweeps across on hover */
+.plate::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transform: translateX(-100%); transition: transform 1s;
+}
+.plate:hover::before { transform: translateX(100%); }
+
+/* gradients run from, last via, to */
+.default {
+  background: linear-gradient(to bottom, var(--base-200), var(--base-100), var(--base-300));
+  border: 2px solid var(--base-400); color: var(--base-800);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.8), inset -1px -1px 0 rgba(0,0,0,.3);
+}
+.default:hover { background: linear-gradient(to bottom, var(--base-300), var(--base-200), var(--base-400)); }
+.default:active { box-shadow: inset 2px 2px 4px rgba(0,0,0,.3); background: linear-gradient(to bottom, var(--base-300), var(--base-200)); }
+
+.chrome {
+  background: linear-gradient(to bottom, var(--base-300), var(--base-200), var(--base-500));
+  border: 2px solid var(--base-400); color: var(--base-800); font-weight: 900;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.8), inset -1px -1px 0 rgba(0,0,0,.3);
+}
+.chrome:hover { background: linear-gradient(to bottom, var(--base-200), var(--base-100), var(--base-400)); }
+.chrome:active { box-shadow: inset 2px 2px 4px rgba(0,0,0,.4); }
+
+.retro {
+  background: linear-gradient(to bottom, #f9a8d4, #f472b6, #db2777);
+  border: 2px solid #fbcfe8; color: #fff; font-weight: 900;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.6), inset -1px -1px 0 rgba(0,0,0,.3);
+}
+.retro:hover { background: linear-gradient(to bottom, #fbcfe8, #f9a8d4, #db2777); box-shadow: 0 0 15px rgba(255,20,147,.6); }
+.retro:active { box-shadow: inset 2px 2px 4px rgba(0,0,0,.3); }
+
+.matrix {
+  background: linear-gradient(to bottom, #86efac, #4ade80, #16a34a);
+  border: 2px solid #bbf7d0; color: #000; font-weight: 900;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.6), 0 0 10px rgba(0,255,0,.3);
+}
+.matrix:hover { background: linear-gradient(to bottom, #bbf7d0, #86efac, #16a34a); box-shadow: 0 0 20px rgba(0,255,0,.6); }
+.matrix:active { box-shadow: inset 2px 2px 4px rgba(0,0,0,.3); }
+
+.cyber {
+  background: linear-gradient(to right, #22d3ee, #3b82f6, #9333ea);
+  border: 2px solid #67e8f9; color: #fff; font-weight: 900;
+  box-shadow: 0 0 10px rgba(0,255,255,.5), inset 1px 1px 0 rgba(255,255,255,.3);
+}
+.cyber:hover { background: linear-gradient(to right, #67e8f9, #60a5fa, #a855f7); box-shadow: 0 0 20px rgba(0,255,255,.8), inset 1px 1px 0 rgba(255,255,255,.3); }
+.cyber:active { box-shadow: inset 2px 2px 4px rgba(0,0,0,.4); }
+
+.holo {
+  background: linear-gradient(to right, #c084fc, #22d3ee, #c084fc);
+  background-size: 200% 200%; animation: gradient 3s ease infinite;
+  border: 2px solid #fff; color: #fff; font-weight: 900;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.4), 0 0 15px rgba(255,255,255,.3);
+}
+.holo:hover { box-shadow: 0 0 25px rgba(255,255,255,.6); }
+
+.glass {
+  background: linear-gradient(to bottom, rgba(255,255,255,.3), rgba(255,255,255,.1));
+  border: 2px solid rgba(255,255,255,.4); color: #fff; backdrop-filter: blur(4px);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.6);
+}
+.glass:hover { background: linear-gradient(to bottom, rgba(255,255,255,.4), rgba(255,255,255,.2)); border-color: rgba(255,255,255,.6); }
+.glass:active { box-shadow: inset 2px 2px 4px rgba(0,0,0,.2); }
+
+@keyframes gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .holo { animation: none; background-position: 50% 50%; }
+  .plate::before { transition: none; }
+}
