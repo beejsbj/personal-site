@@ -1,122 +1,6 @@
-/* Knobs, 2025–2026 (EmotiTone). Each era keeps its own CSS; only the page around them is new. */
+/* Knobs (EmotiTone). Each era keeps its own CSS; only the page around the knobs is new. */
 
-/* ═══ June 2025 ═════════════════════════════════════════════════════════════
-   --s scales the 48px knob for the 2× row. */
-
-.arc-knob {
-  text-align: center;
-  user-select: none;
-  transition: opacity 0.3s ease;
-}
-
-.arc-knob__wrapper {
-  display: inline-block;
-  cursor: ns-resize;
-  touch-action: none; /* Prevent scrolling on touch */
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform;
-}
-
-.arc-knob__wrapper:hover {
-  cursor: pointer;
-  transform: scale(1.1);
-}
-
-.arc-knob__title {
-  color: #ccc;
-  font-size: calc(10px * var(--s, 1));
-  user-select: none;
-  text-transform: capitalize;
-  margin-top: calc(4px * var(--s, 1));
-  display: block;
-  word-wrap: break-word;
-  max-width: calc(80px * var(--s, 1));
-  margin-inline: auto;
-  line-height: 1.2;
-  transition: opacity 0.2s ease;
-}
-
-.arc-knob__svg {
-  width: calc(48px * var(--s, 1));
-  height: calc(48px * var(--s, 1));
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  transform: scale(1);
-  display: block;
-  will-change: transform;
-}
-
-.arc-knob__wrapper:active .arc-knob__svg,
-.arc-knob__wrapper:active {
-  transform: scale(1.2);
-}
-
-/* Inside the 48-unit viewBox, so it scales with the knob. */
-.arc-knob__value {
-  fill: #fff;
-  font-size: 9px;
-  font-weight: bold;
-  font-family: monospace;
-  pointer-events: none;
-  transition: font-size 0.2s ease;
-}
-
-.arc-knob__wrapper:active .arc-knob__value {
-  font-size: 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .arc-knob__wrapper,
-  .arc-knob__svg,
-  .arc-knob__value { transition: none !important; }
-}
-
-/* The stages: the pattern player's panel and the config panel. */
-.player {
-  --s: 2;
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-  justify-content: center;
-  gap: 16px 48px;
-  padding: 24px 32px;
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 2px;
-  background: rgb(255 255 255 / 10%);
-  color: #fff;
-}
-
-.config {
-  width: 320px;
-  border: 1px solid #333;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.9);
-  color: white;
-  font-family: monospace;
-  font-size: 12px;
-  overflow: hidden;
-}
-.config__head {
-  margin: 0;
-  padding: 10px 15px;
-  border-bottom: 1px solid #333;
-  background: rgba(0, 0, 0, 0.95);
-  font-size: 14px;
-  font-weight: bold;
-  color: #00ff88;
-}
-.config__section {
-  margin: 15px 15px 10px;
-  font-size: 13px;
-  font-weight: bold;
-  color: #ffd93d;
-}
-.config__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: 15px;
-  padding: 10px 15px 20px;
-}
-
-/* ═══ July 2025 ═════════════════════════════════════════════════════════════
+/* ═══ Ring knob, 2025 ═══════════════════════════════════════════════════════
    The sizes are set for a 48px knob; --u is one of those pixels, so the same
    numbers scale with --knob-size. */
 
@@ -126,10 +10,12 @@
   width: var(--knob-size);
   margin-inline: auto;
   user-select: none;
+  -webkit-user-select: none;
   touch-action: none;
-  cursor: ns-resize;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-display);
+  font-variant-caps: small-caps;
 }
-.ring-knob[data-type="boolean"], .ring-knob[data-type="button"] { cursor: pointer; }
 
 .ring-knob__face { position: relative; }
 
@@ -141,7 +27,6 @@
   transform: rotate(-90deg);
 }
 
-/* Range: the number, and its unit under it. */
 .ring-knob__number,
 .ring-knob__unit,
 .ring-knob__ball,
@@ -152,6 +37,8 @@
   pointer-events: none;
   text-align: center;
 }
+
+/* Range: the number, and its unit under it. */
 .ring-knob__number {
   top: 50%;
   transform: translate(-50%, -50%);
@@ -174,7 +61,6 @@
   width: calc(var(--u) * 20);
   height: calc(var(--u) * 20);
   border-radius: 50%;
-  transform: translate(-50%, -50%) scale(.2);
 }
 .ring-knob__icon {
   top: 50%;
@@ -222,34 +108,28 @@
   opacity: .8;
 }
 
-/* The stages, in greys. */
-.era--july {
-  --gray-950: #030712;
-  --gray-900: #111827;
-}
+/* The stages: the sequencer panel and the keyboard bar. */
 .ring-panel {
   padding: 32px 28px;
   border: 1px solid rgb(255 255 255 / 12%);
   border-radius: 14px;
-  background: var(--gray-900);
+  background: #111827;
 }
 .ring-row { display: flex; flex-wrap: wrap; gap: 40px 56px; justify-content: center; }
 .ring-row .ring-knob { --knob-size: 96px; margin: 0; }
 
-/* The 2025 control bar. */
 .ring-bar {
-  display: flex;
-  justify-content: center;
-  padding: 8px;
-  border-top: 1px solid rgb(255 255 255 / 20%);
-  background: rgb(17 24 39 / 95%);
+  max-width: 420px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(0 0 0 / 80%);
 }
-.ring-row--bar { gap: 16px; }
+.ring-row--bar { flex-wrap: nowrap; justify-content: space-between; gap: 8px; }
 .ring-row--bar .ring-knob { --knob-size: 48px; }
 
-/* ═══ September 2026 · the Knob and its faces ══════════════════════════════ */
+/* ═══ The 2026 Knob ═════════════════════════════════════════════════════════ */
 
-/* The design-system tokens the faces read (EmotiTone design system). */
+/* Design-system tokens the Knob reads. */
 :root {
   --ink:        #0A0908;
   --ink-2:      #141210;
@@ -263,24 +143,29 @@
   --brass:      #e0a93a;
   --brass-hi:   #f5d278;
   --brass-lo:   #c89230;
-  --brass-edge: #2a1c08;
   --brass-fill:
       linear-gradient(160deg, #d6a03e 0%, #e0aa42 22%, #efbf50 42%, #f5d278 50%, #ebb947 60%, #d6a03e 82%, #e3ac42 100%);
   --brass-sheen:
       linear-gradient(110deg, transparent 0%, transparent 40%, rgba(255,228,166,.30) 47%, rgba(255,238,194,.50) 50%,
         rgba(255,228,166,.30) 53%, transparent 60%, transparent 100%);
+  --led-off: color-mix(in srgb, var(--ivory-3) 55%, var(--ivory-4));
   --shadow-glow-brass: 0 0 14px rgba(224,169,58,.45);
   --hairline: color-mix(in srgb, var(--ivory) 10%, transparent);
-  --ease-swing: cubic-bezier(.7, -0.2, .3, 1.2);   /* tabs, knobs, drawer-in */
+  --hit-min: 44px;
+  --r-xs: 4px;
   --ease-stab:  cubic-bezier(.2, .9, .3, 1);       /* press, play, hit */
-  --ease-brush: cubic-bezier(.4, 0, .2, 1);        /* reveal, fade, drift */
+  --ease-bend:  cubic-bezier(.85, 0, .15, 1);      /* pitch, mode change */
   --ease-sheen: cubic-bezier(.55, .05, .45, .95);
   --ease-bounce: linear(0 0%, .646 5%, 1.25 10%, 1.354 15%, 1.125 20%, .912 25%, .875 30%, .956 35%, 1.031 40%, 1.044 45%, 1.016 50%, .989 55%, .984 60%, .994 65%, 1.004 70%, 1.006 75%, 1.002 80%, .999 85%, .998 90%, .999 95%, 1 100%);
   --dur-tap:    90ms;
-  --dur-ui:    220ms;
+  --dur-panel: 360ms;
   --dur-bounce: 600ms;
   --dur-sheen:  6.5s;
-  --font-display: "Oswald", system-ui, sans-serif;  /* Lets Jazz first in the app; Oswald is its fallback */
+  --dur-rip-mode: var(--dur-panel);
+  --ease-rip-mode: var(--ease-bend);
+  --font-display: "Oswald", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --instrument-control-size-default: clamp(3rem, 12vw, 4.5rem);
   --instrument-control-dark-well:
     radial-gradient(circle at 42% 34%, rgb(255 255 255 / 10%), transparent 28%),
     radial-gradient(circle at 50% 42%, #252525 0%, #111 61%, #070707 100%);
@@ -290,7 +175,7 @@
     0 3cqi 7.5cqi rgb(0 0 0 / 55%);
 }
 
-/* The brass utility, for the LED Collar's lit brass ball. */
+/* The brass utility, for a brass ball that is on. */
 .brass { position: relative; background: var(--brass-fill); isolation: isolate; overflow: hidden; }
 .brass::after {
   content: "";
@@ -310,246 +195,91 @@
   100% { background-position: 160% 0; }
 }
 
-/* ─── The knob shell (instrument-control) ─────────────────────────────── */
-
-.knob {
-  --size: 112px;
-  display: grid;
-  justify-items: center;
-  inline-size: var(--size);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ivory);
-  font: inherit;
-  font-family: var(--font-display);
-  container-type: inline-size;
-  user-select: none;
-  touch-action: none;
-  cursor: ns-resize;
-  -webkit-tap-highlight-color: transparent;
-  transition: scale var(--dur-bounce) var(--ease-bounce);
+/* rip-mode: the old options label tears up while the next slides in. */
+@keyframes rip-mode-out {
+  0%       { opacity: 1; transform: translateY(0) skew(0deg); }
+  45%, 100%{ opacity: 0; transform: translateY(-12px) skew(-10deg); }
 }
-.knob[data-type="boolean"] { cursor: pointer; }
-.knob.is-held { scale: 1.15; }
-.knob:focus-visible { outline: 2px solid var(--ivory); outline-offset: 4px; border-radius: 50%; }
+@keyframes rip-mode-in {
+  0%, 45% { opacity: 0; transform: translateY(12px) skew(8deg); }
+  46%     { opacity: 0; transform: translateY(12px) skew(8deg); }
+  100%    { opacity: 1; transform: translateY(0) skew(0deg); }
+}
 
-.knob__face { position: relative; inline-size: 100%; aspect-ratio: 1; }
+/* ─── Instrument control frame ─────────────────────────────────────────── */
 
-/* Paint slot: a face fills the knob. */
-.knob__paint { inline-size: 100%; block-size: 100%; }
-
-.knob__label {
+.instrument-control {
+  --instrument-control-size: var(--instrument-control-size-default);
+  display: grid;
+  inline-size: min(100%, var(--instrument-control-size));
+  max-inline-size: 100%;
+  margin-inline: auto;
+  justify-items: center;
+  container-type: inline-size;
+}
+.instrument-control__face { inline-size: 100%; min-inline-size: 0; aspect-ratio: 1; }
+.instrument-control__label {
   display: block;
   max-inline-size: 100%;
   margin-block-start: 3cqi;
+  overflow: hidden;
+  color: currentColor;
   font-size: clamp(0.625rem, 18cqi, 0.75rem);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1;
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   opacity: 0.8;
 }
 
-/* ─── Direction A · Paper Pie ──────────────────────────────────────── */
+/* ─── Knob ─────────────────────────────────────────────────────────────── */
 
-@property --lab-pie-sweep {
-  syntax: "<angle>";
-  inherits: true;
-  initial-value: 0deg;
-}
-
-.pie {
-  --paper: var(--ivory);
-  --paper-ink: var(--ink);
+.knob-wrapper {
+  --instrument-control-size: var(--knob-size, var(--instrument-control-size-default));
   position: relative;
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  transition: --lab-pie-sweep var(--dur-ui) var(--ease-swing);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.pie--brass { --paper: var(--brass); --paper-ink: var(--brass-edge); }
-
-.pie__plate,
-.pie__slot,
-.pie__wedge,
-.pie__cap {
+/* A Knob drawn smaller than the touch floor still takes a --hit-min touch. */
+.knob-wrapper::before {
+  content: "";
   position: absolute;
-  border-radius: 50%;
+  inset-block: min(0px, (100% - var(--hit-min)) / 2);
+  inset-inline: min(0px, (var(--instrument-control-size) - var(--hit-min)) / 2);
 }
 
-.pie__plate { inset: 6%; background: var(--ink-3); }
-
-/* The empty cut-out the wedge can fill: range sweep or option slices. */
-.pie__slot {
-  inset: 10%;
-  background: conic-gradient(from 225deg, var(--ink-4) 0 270deg, transparent 270deg);
+/* added for this pen: a knob focused by a press skips the ring until a key is pressed */
+.knob-wrapper.is-pointer-focus:focus-visible { outline: none; }
+.knob-wrapper[role="slider"]:focus-visible:not(.is-pointer-focus) {
+  outline: 2px solid var(--ivory);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  /* added for this pen: a knob focused by a press skips the ring until a key is pressed */
+.knob-wrapper.is-pointer-focus:focus-visible { outline: none; }
+.knob-wrapper[role="slider"]:focus-visible:not(.is-pointer-focus) { outline-color: Highlight; }
 }
 
-.pie--options .pie__slot {
-  background: repeating-conic-gradient(
-    from calc(3deg - 180deg / var(--pie-count)),
-    var(--ink-4) 0 calc(360deg / var(--pie-count) - 6deg),
-    transparent calc(360deg / var(--pie-count) - 6deg) calc(360deg / var(--pie-count))
-  );
-}
+.knob-wrapper__face { position: relative; }
 
-.pie--boolean .pie__slot { background: var(--ink-4); }
-
-.pie__wedge {
-  inset: 10%;
-  background: conic-gradient(from var(--pie-from), var(--paper) 0 var(--lab-pie-sweep), transparent var(--lab-pie-sweep));
-  filter: drop-shadow(1.5px 2px 0 var(--ink));
-  rotate: -.8deg;
-}
-
-.pie--brass .pie__wedge {
-  background: conic-gradient(from var(--pie-from), var(--brass-hi) 0 calc(var(--lab-pie-sweep) * .5), var(--brass) 0 var(--lab-pie-sweep), transparent var(--lab-pie-sweep));
-}
-
-.pie__cap {
-  inset: 31%;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  background: var(--ink);
-  color: var(--paper);
-  line-height: 1;
-}
-
-.pie--boolean.pie--active .pie__cap { background: var(--paper-ink); }
-
-.pie__value { font: 700 clamp(9px, 17cqi, 18px)/1 var(--font-display); letter-spacing: .02em; }
-.pie__unit { font: 600 clamp(6px, 9cqi, 10px)/1 var(--font-display); opacity: .7; }
-.pie__unit:empty { display: none; }
-.pie--options .pie__value,
-.pie--boolean .pie__value { font-size: clamp(7px, 12cqi, 13px); text-transform: uppercase; }
-
-@media (prefers-reduced-motion: reduce) {
-  .pie { transition: none; }
-}
-
-/* ─── Direction B · Chicken Head ───────────────────────────────────── */
-
-.chicken {
-  --stock: var(--ivory);
-  --stock-dark: var(--ivory-4);
-  display: block;
+.knob-wrapper__label {
   overflow: visible;
+  line-height: 1.25;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.chicken--brass { --stock: var(--brass); --stock-dark: var(--brass-lo); }
-
-.chicken__skirt { fill: var(--ink-2); }
-
-.chicken__tick {
-  stroke: var(--ivory-4);
-  stroke-width: 2.4;
-  transition: stroke var(--dur-ui) var(--ease-brush);
-}
-
-.chicken__tick--on,
-.chicken--range .chicken__tick { stroke: var(--ivory-3); }
-.chicken__tick--on { stroke: var(--stock); }
-
-.chicken__print {
-  fill: var(--ivory-3);
-  font: 700 9px var(--font-display);
-  letter-spacing: .04em;
-  text-anchor: middle;
-  dominant-baseline: middle;
-  text-transform: uppercase;
-}
-
-.chicken__print--on { fill: var(--stock); }
-
-.chicken__cap-shadow { fill: var(--ink); }
-.chicken__cap { fill: var(--ink-4); }
-
-.chicken__pointer {
-  fill: var(--stock);
-  transform-origin: 50px 50px;
-  transform-box: view-box;
-  transition: rotate var(--dur-ui) var(--ease-swing);
-}
-
-.chicken__pointer path { filter: drop-shadow(1px 1.5px 0 var(--ink)); }
-.chicken__pointer circle { fill: var(--stock-dark); }
-
-.chicken__value {
-  fill: var(--stock);
-  font: 700 12px var(--font-display);
-  text-anchor: middle;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chicken__pointer,
-  .chicken__tick { transition: none; }
-}
-
-/* ─── Direction A, second round · Knurled Dial ───────────────────────────────────── */
-
-.dial {
-  --grip: var(--ink-5);
-  --knurl: var(--ink-3);
-  --index: var(--ivory);
-  position: relative;
-  display: block;
-}
-
-.dial--brass { --grip: var(--brass); --knurl: var(--brass-lo); --index: var(--brass-hi); }
-
-.dial__svg {
-  position: absolute;
-  inset: 4%;
-  width: 92%;
-  height: 92%;
-  overflow: visible;
-  filter: drop-shadow(0 2px 0 var(--ink));
-}
-
-.dial__grip {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
-  transition: rotate var(--dur-ui) var(--ease-swing);
-}
-
-.dial__ring { fill: var(--grip); }
-.dial__knurl { stroke: var(--knurl); stroke-width: 2.2; }
-
-.dial__cap {
-  fill: var(--ink-3);
-  stroke: rgb(255 255 255 / 8%);
-  stroke-width: 1;
-}
-
-.dial__index { fill: var(--index); }
-.dial--boolean:not(.dial--on) .dial__index { fill: var(--ivory-4); }
-
-.dial__readout {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  padding-top: 12%;
-  color: var(--ivory);
-  line-height: 1;
-  pointer-events: none;
-}
-
-.dial--brass .dial__readout { color: var(--brass-hi); }
-.dial__value { font: 700 clamp(8px, 16cqi, 17px)/1 var(--font-display); letter-spacing: .02em; }
-.dial__unit { font: 600 clamp(6px, 9cqi, 10px)/1 var(--font-display); opacity: .7; }
-.dial--options .dial__value,
-.dial--boolean .dial__value { font-size: clamp(7px, 12cqi, 13px); text-transform: uppercase; }
-.dial--boolean:not(.dial--on) .dial__readout { color: var(--ivory-3); }
-
-@media (prefers-reduced-motion: reduce) {
-  .dial__grip { transition: none; }
-}
-
-/* ─── Direction C, adopted · LED Collar ─────────────────────────────────────── */
+/* ─── KnobFace ─────────────────────────────────────────────────────────── */
 
 .knob-face {
   position: relative;
@@ -570,6 +300,29 @@
   box-shadow: var(--instrument-control-dark-well-shadow);
 }
 
+.knob-face__meter {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.knob-face__track,
+.knob-face__value { transform-origin: 50% 50%; }
+
+.knob-face--arc .knob-face__track,
+.knob-face--arc .knob-face__value { stroke-linecap: butt; }
+
+.knob-face__track { opacity: 0.4; }
+
+.knob-face__value {
+  filter: drop-shadow(0 0 6cqi color-mix(in srgb, currentColor 55%, transparent));
+}
+
+.knob-face--boolean:not(.knob-face--active) .knob-face__value,
+.knob-face--button:not(.knob-face--active) .knob-face__value { opacity: 0; }
+
 .knob-face__collar {
   display: block;
   width: 100%;
@@ -578,7 +331,7 @@
 }
 
 .knob-face__chad {
-  fill: var(--ink-5);
+  fill: var(--led-off);
   transition:
     fill var(--dur-tap) var(--ease-stab),
     filter var(--dur-tap) var(--ease-stab);
@@ -594,7 +347,34 @@
   filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 75%, transparent));
 }
 
-/* The centre of each role (range, boolean, options). */
+.knob-face--brass .knob-face__value {
+  filter:
+    drop-shadow(0 -1.25cqi 0 var(--brass-hi))
+    drop-shadow(0 1.25cqi 0 var(--brass-lo))
+    drop-shadow(0 0 10cqi color-mix(in srgb, var(--brass) 78%, transparent));
+}
+
+.knob-face__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knob-face__meter,
+  .knob-face__value,
+  .knob-face__chad { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .knob-face__chad { fill: GrayText; }
+  .knob-face__chad--lit { fill: CanvasText; filter: none; }
+}
+
+/* ─── The centre of each role ──────────────────────────────────────────── */
+
 .knob-range-value__number,
 .knob-range-value__unit {
   position: absolute;
@@ -607,14 +387,12 @@
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
-
 .knob-range-value__number {
   inset-block-start: 50%;
   padding-block-end: 5cqi;
   font-size: clamp(0.75rem, 28cqi, 1.25rem);
   font-weight: 700;
 }
-
 .knob-range-value__unit {
   inset-block-start: 78%;
   font-size: clamp(0.5rem, 14cqi, 0.6875rem);
@@ -633,10 +411,9 @@
   transform: translate(-50%, -50%) scale(.2);
   transition: transform var(--dur-bounce) var(--ease-bounce);
 }
-
 .knob-boolean__ball--active { transform: translate(-50%, -50%) scale(1.2); }
-
 .knob-boolean__ball.brass {
+  position: absolute;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 55%),
     inset 0 -1px 0 rgb(0 0 0 / 45%),
@@ -657,8 +434,8 @@
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
-
 .knob-options__value {
+  grid-area: 1 / 1;
   max-inline-size: 100%;
   font-size: clamp(0.625rem, 26cqi, 1.125rem);
   font-weight: 700;
@@ -666,42 +443,124 @@
   text-align: center;
   white-space: nowrap;
 }
-
 .knob-options__value--long { font-size: clamp(0.5rem, 20cqi, 0.875rem); }
+.knob-options__value--multiline { white-space: normal; }
+.knob-options__value--linebreak { white-space: pre; }
+.knob-rip-mode-enter-active { animation: rip-mode-in var(--dur-rip-mode) var(--ease-rip-mode) both; }
+.knob-rip-mode-leave-active { animation: rip-mode-out var(--dur-rip-mode) var(--ease-rip-mode) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .knob-face__chad,
   .knob-boolean__ball { transition: none; }
   .knob-boolean__ball.brass::after { animation: none; }
-  .knob { transition: none; }
+  .knob-rip-mode-enter-active,
+  .knob-rip-mode-leave-active { animation: none; }
 }
 
 @media (forced-colors: active) {
-  .knob-face__chad { fill: GrayText; }
-  .knob-face__chad--lit { fill: CanvasText; filter: none; }
   .knob-boolean__ball.brass { background: CanvasText; box-shadow: none; color: CanvasText; }
   .knob-boolean__ball.brass::after { display: none; }
 }
 
-/* The stages: the cells. */
-.face { margin-top: 40px; }
-.face__label { display: grid; grid-template-columns: 200px 1fr; gap: 4px 24px; margin-bottom: 20px; }
-.face__label h3 { grid-row: span 2; margin: 0; font: 600 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--brass); }
-.face__label p { margin: 0; max-width: 66ch; color: var(--ivory-3); font-size: 14px; }
-.face__label .face__meta { color: var(--ivory-2); font: 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-.era--2026 code { color: var(--brass-hi); }
+/* ─── Readout: the segment display over the finger ─────────────────────── */
 
-.cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
-.cell {
-  margin: 0;
-  display: grid;
-  gap: 20px;
-  padding: 32px 20px 20px;
+.readout {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 1000;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  max-inline-size: calc(100vw - 32px);
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.readout__window {
+  --lit: var(--ivory);
+  --glow: color-mix(in srgb, var(--ivory) 55%, transparent);
+  --bezel: var(--ink-4);
+  display: inline-grid;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px 6px;
+  background: var(--ink);
+  border-radius: var(--r-xs);
+  box-shadow: 0 0 0 3px var(--bezel), inset 0 2px 5px rgb(0 0 0 / 80%);
+  font: 700 20px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  transform-origin: 50% 100%;
+}
+.readout__window--brass {
+  --lit: var(--brass-hi);
+  --glow: color-mix(in srgb, var(--brass) 70%, transparent);
+  --bezel: var(--brass);
+}
+.readout__ghost,
+.readout__lit { grid-area: 1 / 1; }
+.readout__ghost { color: color-mix(in srgb, var(--lit) 9%, transparent); }
+.readout__lit { color: var(--lit); text-shadow: 0 0 8px var(--glow); }
+
+@keyframes readout-arrive-a { from { scale: .9; } to { scale: 1; } }
+/* A second name lets consecutive value updates restart the same recipe. */
+@keyframes readout-arrive-b { from { scale: .9; } to { scale: 1; } }
+@keyframes readout-refresh { from { opacity: .35; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .readout__window--bounce-a { animation: readout-arrive-a var(--dur-bounce) var(--ease-bounce); }
+  .readout__window--bounce-b { animation: readout-arrive-b var(--dur-bounce) var(--ease-bounce); }
+  .readout__lit { animation: readout-refresh 140ms steps(2) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .readout__window,
+  .readout__lit { animation: none; }
+}
+@media (forced-colors: active) {
+  .readout__window { background: Canvas; box-shadow: none; border: 2px solid CanvasText; }
+  .readout__lit { color: CanvasText; text-shadow: none; }
+  .readout__ghost { display: none; }
+}
+
+/* ─── The stages ───────────────────────────────────────────────────────── */
+
+/* The app's type: the display face at weight 600, in small caps. */
+.knob-panel,
+.control-bar {
+  color: var(--ivory);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-caps: small-caps;
+}
+
+.knob-panel {
+  padding: 32px 20px 24px;
   border: 1px solid var(--hairline);
   border-radius: 14px;
-  background: var(--ink); /* the cell's stage */
+  background: var(--ink-3);
 }
-.face-row { display: flex; justify-content: space-around; align-items: start; gap: 24px; }
+.knob-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 32px 12px;
+  align-items: start;
+  --knob-size: 96px;
+}
+
+.control-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+  max-width: 390px;
+  padding: 12px 16px;
+  border-block: 1px solid var(--hairline);
+  background: var(--ink);
+  --knob-size: 48px;
+}
 
 /* ═══ The page ══════════════════════════════════════════════════════════════ */
 
@@ -719,14 +578,13 @@ body {
 
 .page { max-width: 1120px; margin: 0 auto; padding: 56px 24px 72px; }
 
-.eyebrow, .era__date, .era__how, figcaption, code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.eyebrow, .era__date, .era__how, figcaption { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .eyebrow { margin: 0; color: #8d8d93; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 h1 { margin: 12px 0 16px; font-size: clamp(48px, 9vw, 96px); font-weight: 800; line-height: 1; letter-spacing: -.035em; }
 .lede { max-width: 64ch; margin: 0 0 12px; color: #c4c4c9; }
-.hint { margin: 0; color: #8d8d93; font-size: 14px; }
-code { font-size: .88em; }
+.hint { max-width: 64ch; margin: 0; color: #8d8d93; font-size: 14px; }
 
-/* One era per row: the date on the left, the knobs on the right. */
+/* One knob per row: the date on the left, the knob on the right. */
 .era {
   display: grid;
   grid-template-columns: 168px 1fr;
@@ -765,18 +623,13 @@ code { font-size: .88em; }
 .made--hand { color: #7ee2b8; }
 .made--agent { color: #e0a93a; }
 
-.era--june { --era-accent: #00ff88; }
-.era--july { --era-accent: hsla(158, 100%, 53%, 1); }
-.era--2026 { --era-accent: var(--brass); }
+.era--ring2025 { --era-accent: hsla(158, 100%, 53%, 1); }
+.era--arc { --era-accent: var(--brass); }
+.era--ring { --era-accent: var(--ivory-2); }
 
-.era__stages { display: flex; flex-wrap: wrap; align-items: start; gap: 24px; margin-top: 12px; }
-.era__stages--stack { display: grid; }
-.stage { margin: 0; display: grid; gap: 10px; justify-items: start; }
-.era__stages--stack .stage { justify-items: stretch; }
+.era__stages { display: grid; gap: 24px; margin-top: 12px; }
+.stage { margin: 0; display: grid; gap: 10px; justify-items: stretch; }
 figcaption { color: #8d8d93; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
-/* A caption wraps to its stage instead of widening it. */
-.stage figcaption { contain: inline-size; justify-self: stretch; }
-.cell figcaption { text-align: center; }
 
 .credit { margin-top: 72px; color: #8d8d93; font-size: 13px; }
 .credit a { color: #c4c4c9; }
@@ -784,8 +637,11 @@ figcaption { color: #8d8d93; font-size: 11px; letter-spacing: .05em; text-transf
 @media (max-width: 820px) {
   .era { grid-template-columns: 1fr; }
   .era > *, .era__text, .era__date { grid-column: 1; grid-row: auto; position: static; margin-bottom: 8px; }
-  .face__label { grid-template-columns: 1fr; }
-  .face__label h3 { grid-row: auto; }
-  .cells { grid-template-columns: 1fr; }
-  .knob { --size: 88px; }
+  .knob-row { grid-template-columns: repeat(3, minmax(0, 1fr)); --knob-size: 80px; }
+  .ring-panel .ring-knob { --knob-size: 80px; }
+  .ring-panel { padding: 24px 16px; }
+}
+@media (max-width: 420px) {
+  .page { padding-inline: 16px; }
+  .ring-bar, .control-bar { padding-inline: 8px; }
 }

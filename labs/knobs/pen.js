@@ -1,5 +1,6 @@
-// Knobs, 2025–2026 (EmotiTone). Every knob in the lineage, oldest first.
-// The July 2025 and 2026 knobs share one drag, KnobGesture.
+// Knobs (EmotiTone): the ring knob from 2025 and the two editions of the 2026 Knob, Digital Arc and
+// Analog Ring. Each era keeps its own gesture code, timings and vibration. The two 2026 editions share
+// one Knob, as they do in the app; only the face differs.
 
 gsap.registerPlugin(DrawSVGPlugin);
 
@@ -12,316 +13,44 @@ function svg(name, attributes = {}) {
   return el;
 }
 
-/** Degrees clockwise from twelve o'clock to a point on a circle round (cx, cy). */
-function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
-  const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
-  return { x: centerX + radius * Math.cos(angleInRadians), y: centerY + radius * Math.sin(angleInRadians) };
+// added for this pen: GSAP durations drop to zero under reduced motion
+const duration = (seconds) => (reducedMotion.matches ? 0 : seconds);
+
+// ═══ Haptics (both eras) ═════════════════════════════════════════════════════
+// Vibration patterns by intensity. A no-op where navigator.vibrate is missing (iOS Safari, desktop).
+
+function triggerHapticFeedback(intensity = "lighter") {
+  // Check if the device supports basic vibration
+  if ("vibrate" in navigator) {
+    // Different vibration patterns for different intensities
+    const patterns = {
+      lighter: [10],
+      light: [50],
+      medium: [70],
+      heavy: [100],
+      string: [20, 10, 20, 10],
+    };
+    try {
+      navigator.vibrate(patterns[intensity]);
+    } catch {
+      // Some embedded browsers expose the API but throw when it is invoked.
+    }
+  }
+  // For devices with more advanced haptic feedback
+  if (window.hapticFeedback) {
+    try {
+      window.hapticFeedback.impact(intensity);
+    } catch {
+      // vibration fallback above
+    }
+  }
 }
 
-// ═══ June 2025 ═══════════════════════════════════════════════════════════════
-// The first knob: two SVG path arcs and a drag that maps distance to value. Its own gesture.
+/** Haptic feedback for UI interactions: one 10ms tick. */
+const triggerUIHaptic = () => triggerHapticFeedback("lighter");
 
-const knobRadius = 18;
-const knobStrokeWidth = 6;
-const topArcStrokeWidth = 2;
-const topArcRadius = knobRadius + topArcStrokeWidth + 1;
-const startAngle = -137;
-const endAngle = 137;
-const centerX = knobRadius + knobStrokeWidth;
-const centerY = knobRadius + knobStrokeWidth;
-
-function describeArc(x, y, radius, startAngle, endAngle) {
-  const start = polarToCartesian(x, y, radius, endAngle);
-  const end = polarToCartesian(x, y, radius, startAngle);
-  const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
-  return ["M", start.x, start.y, "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y].join(" ");
-}
-
-function ArcKnob(host, config) {
-  const props = { min: 0, max: 100, step: 1, formatValue: (value) => value.toString(), ...config };
-  let value = props.value;
-
-  // Check if this is a boolean toggle (0/1 with step 1)
-  const isBooleanToggle = props.min === 0 && props.max === 1 && props.step === 1;
-
-  const container = document.createElement("div");
-  container.className = "arc-knob";
-  container.dataset.type = isBooleanToggle ? "boolean" : "range";
-  const wrapper = document.createElement("div");
-  wrapper.className = "arc-knob__wrapper";
-  const knobSvg = svg("svg", { class: "arc-knob__svg", viewBox: `0 0 ${2 * centerX} ${2 * centerY}` });
-  knobSvg.style.transition = "transform 0.2s ease";
-  const backgroundArc = svg("path", { fill: "none", stroke: "#666", "stroke-width": topArcStrokeWidth });
-  backgroundArc.setAttribute("d", describeArc(centerX, centerY, topArcRadius, startAngle, endAngle));
-  const dynamicArc = svg("path", { fill: "none", "stroke-width": knobStrokeWidth });
-  const text = svg("text", {
-    x: centerX,
-    y: centerY,
-    "text-anchor": "middle",
-    "dominant-baseline": "central",
-    class: "arc-knob__value",
-  });
-  knobSvg.append(backgroundArc, dynamicArc, text);
-  wrapper.append(knobSvg);
-  const title = document.createElement("span");
-  title.className = "arc-knob__title";
-  title.textContent = props.paramName;
-  container.append(wrapper, title);
-  host.append(container);
-
-  // Calculate color intensity based on value: the green grows from 20% to 100% intensity.
-  function activeColor() {
-    if (isBooleanToggle && value !== 1) return "#ff6b6b";
-    const normalizedValue = (value - props.min) / (props.max - props.min);
-    const g = Math.round(255 * (0.2 + 0.8 * normalizedValue));
-    const b = Math.round(136 * (0.2 + 0.8 * normalizedValue));
-    return `rgb(0, ${g}, ${b})`;
-  }
-
-  function displayValue() {
-    const formatted = props.formatValue(value);
-    // If it's a number, format it with 1 decimal place, otherwise return as-is
-    if (typeof formatted === "number") return formatted.toFixed(1);
-    const parsed = parseFloat(formatted);
-    if (!Number.isNaN(parsed) && !isBooleanToggle) return parsed.toFixed(1);
-    return formatted;
-  }
-
-  function render() {
-    const normalizedValue = (value - props.min) / (props.max - props.min);
-    const currentAngle = startAngle + normalizedValue * (endAngle - startAngle);
-    dynamicArc.setAttribute("d", describeArc(centerX, centerY, knobRadius, startAngle, currentAngle));
-    dynamicArc.setAttribute("stroke", activeColor());
-    text.textContent = displayValue();
-    container.dataset.value = String(value);
-  }
-
-  function setHeld(held) {
-    knobSvg.style.transform = held ? "scale(1.2)" : "scale(1)";
-  }
-
-  const clampValue = (next) => {
-    const clamped = Math.max(props.min, Math.min(props.max, next));
-    return Math.round(clamped / props.step) * props.step;
-  };
-
-  let pointerId = null;
-  let dragStart = { y: 0, value: 0, time: 0, moved: false, pointerType: "mouse" };
-
-  function handleStart(e) {
-    if (pointerId !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
-    e.preventDefault();
-    pointerId = e.pointerId;
-    setHeld(true);
-    dragStart = { y: e.clientY, value, time: Date.now(), moved: false, pointerType: e.pointerType };
-    document.addEventListener("pointermove", handleMove, { passive: false });
-    document.addEventListener("pointerup", handleEnd);
-    document.addEventListener("pointercancel", handleEnd);
-  }
-
-  function handleMove(e) {
-    if (e.pointerId !== pointerId) return;
-    e.preventDefault();
-    // Mark as moved if the pointer has moved more than a few pixels
-    if (Math.abs(e.clientY - dragStart.y) > 5) dragStart.moved = true;
-    // Only use vertical movement, inverted (up = increase)
-    const yDiff = (dragStart.y - e.clientY) * 0.5; // Sensitivity factor
-    const sensitivity = (props.max - props.min) / 100; // Adjust based on range
-    const next = clampValue(dragStart.value + yDiff * sensitivity);
-    if (next !== value) {
-      value = next;
-      render();
-    }
-  }
-
-  function handleEnd(e) {
-    if (e.pointerId !== pointerId) return;
-    pointerId = null;
-    setHeld(false);
-    document.removeEventListener("pointermove", handleMove);
-    document.removeEventListener("pointerup", handleEnd);
-    document.removeEventListener("pointercancel", handleEnd);
-    // A tap toggles a boolean: a short touch (< 200ms) or a click, either without a drag.
-    const quick = dragStart.pointerType === "mouse" || Date.now() - dragStart.time < 200;
-    if (e.type === "pointerup" && isBooleanToggle && quick && !dragStart.moved) {
-      value = value === 1 ? 0 : 1;
-      render();
-    }
-  }
-
-  wrapper.addEventListener("pointerdown", handleStart);
-  wrapper.addEventListener("contextmenu", (e) => e.preventDefault());
-  setHeld(false);
-  render();
-}
-
-// ═══ The drag, July 2025 to 2026 ═════════════════════════════════════════════
-// The July 2025 and 2026 knobs share this code. 2026 adds a horizontal-scroll check, counts steps from min, focuses the knob and drops
-// the touch tap's 200ms limit; `year` picks between them where they differ.
-
-function KnobGesture(el, knob, setValue, { year, onHold, onStep = () => {} }) {
-  const is2026 = year === 2026;
-  const optionIndex = () => Math.max(0, knob.options.indexOf(knob.value));
-  const g = {
-    pointerId: null,
-    pointerType: "mouse",
-    state: "idle", // idle | potential_tap | confirmed_drag | horizontal_scroll
-    start: { x: 0, y: 0, time: 0 },
-    current: { y: 0, totalMovement: 0, velocity: 0 },
-    valueAccumulator: 0,
-    optionAccumulator: 0,
-    lastOptionChange: 0,
-    movementBuffer: [],
-  };
-
-  function handleStart(e) {
-    if (g.pointerId !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
-    e.preventDefault();
-    if (is2026 && knob.type !== "range") el.focus({ preventScroll: true });
-    Object.assign(g, {
-      pointerId: e.pointerId,
-      pointerType: e.pointerType,
-      state: "potential_tap",
-      start: { x: e.clientX, y: e.clientY, time: Date.now() },
-      current: { y: e.clientY, totalMovement: 0, velocity: 0 },
-      valueAccumulator: 0,
-      optionAccumulator: 0,
-      lastOptionChange: 0,
-      movementBuffer: [],
-    });
-    onHold(true);
-    document.addEventListener("pointermove", handleMove, { passive: false });
-    document.addEventListener("pointerup", handleEnd);
-    document.addEventListener("pointercancel", handleEnd);
-    if (is2026) window.addEventListener("blur", cancelGesture);
-  }
-
-  function handleMove(e) {
-    if (e.pointerId !== g.pointerId) return;
-    if (!is2026) e.preventDefault();
-    const now = Date.now();
-    const deltaY = g.current.y - e.clientY;
-    g.current.y = e.clientY;
-    const dx = e.clientX - g.start.x;
-    const dy = e.clientY - g.start.y;
-    g.current.totalMovement = Math.hypot(dx, dy);
-
-    // Movement buffer for velocity calculation
-    g.movementBuffer.push({ y: e.clientY, time: now });
-    if (g.movementBuffer.length > 5) g.movementBuffer.shift();
-    if (g.movementBuffer.length >= 2) {
-      const recent = g.movementBuffer[g.movementBuffer.length - 1];
-      const previous = g.movementBuffer[g.movementBuffer.length - 2];
-      if (recent.time > previous.time) g.current.velocity = (previous.y - recent.y) / (recent.time - previous.time);
-    }
-
-    if (g.state === "potential_tap" && g.current.totalMovement > knob.tapThreshold) {
-      if (!is2026) g.state = "confirmed_drag";
-      // 2026: vertical drags set the knob; mostly horizontal ones are left to the page.
-      else if (Math.abs(dx) > Math.abs(dy) * 1.15) g.state = "horizontal_scroll";
-      else if (Math.abs(dy) > Math.abs(dx) * 1.05) g.state = "confirmed_drag";
-      else return;
-    }
-    if (g.state !== "confirmed_drag") return;
-    if (is2026) e.preventDefault();
-
-    if (knob.type === "range") handleRangeMovement(deltaY);
-    else if (knob.type === "boolean") handleBooleanMovement(deltaY);
-    else if (knob.type === "options") handleOptionsMovement(deltaY);
-  }
-
-  function handleRangeMovement(deltaY) {
-    const range = knob.max - knob.min;
-    // Much more conservative base sensitivity
-    let sensitivity = knob.sensitivity * 0.25;
-    if (range < 1) sensitivity *= 0.4; // Even more precise for small ranges
-    else if (range > 100) sensitivity *= 1.2; // Less aggressive for large ranges
-    // Reduced velocity-based acceleration (optional and subtle)
-    const velocityFactor = Math.min(Math.abs(g.current.velocity) * 0.02, 0.3);
-    g.valueAccumulator += deltaY * sensitivity * (1 + velocityFactor) * range * 0.4;
-
-    // Higher threshold for changes to require more deliberate movement
-    if (Math.abs(g.valueAccumulator) < knob.step * 0.6) return;
-    let next = Math.max(knob.min, Math.min(knob.max, knob.value + g.valueAccumulator));
-    if (is2026) {
-      // Land on valid steps, counted from min.
-      next = knob.min + Math.round((next - knob.min) / knob.step) * knob.step;
-      next = Math.max(knob.min, Math.min(knob.max, next));
-    } else if (knob.step > 0) {
-      next = Math.round(next / knob.step) * knob.step;
-    }
-    if (next !== knob.value) {
-      setValue(next);
-      onStep();
-      g.valueAccumulator = 0;
-    }
-  }
-
-  function handleBooleanMovement(deltaY) {
-    const TOGGLE_THRESHOLD = 15;
-    if (Math.abs(deltaY) >= TOGGLE_THRESHOLD && (deltaY > 0) !== knob.value) {
-      setValue(deltaY > 0);
-      onStep();
-    }
-  }
-
-  function handleOptionsMovement(deltaY) {
-    const CYCLE_THRESHOLD = 15; // Threshold for one option change
-    const MIN_CYCLE_INTERVAL = 100; // Minimum time between option changes
-    g.optionAccumulator += deltaY;
-    if (Math.abs(g.optionAccumulator) < CYCLE_THRESHOLD) return;
-    const now = Date.now();
-    if (now - g.lastOptionChange < MIN_CYCLE_INTERVAL) return;
-    const direction = g.optionAccumulator > 0 ? 1 : -1;
-    const steps = Math.floor(Math.abs(g.optionAccumulator) / CYCLE_THRESHOLD);
-    const count = knob.options.length;
-    const next = knob.options[(optionIndex() + direction * steps + count) % count];
-    // 2025 waited for a different option; 2026 settles the step either way.
-    if (next === knob.value && !is2026) return;
-    setValue(next);
-    onStep();
-    g.lastOptionChange = now;
-    g.optionAccumulator = 0;
-  }
-
-  function removeGestureListeners() {
-    document.removeEventListener("pointermove", handleMove);
-    document.removeEventListener("pointerup", handleEnd);
-    document.removeEventListener("pointercancel", handleEnd);
-    window.removeEventListener("blur", cancelGesture);
-  }
-
-  function cancelGesture() {
-    g.pointerId = null;
-    g.state = "idle";
-    g.valueAccumulator = 0;
-    g.optionAccumulator = 0;
-    g.movementBuffer = [];
-    onHold(false);
-    removeGestureListeners();
-  }
-
-  function handleEnd(e) {
-    if (e.pointerId !== g.pointerId) return;
-    // A tap: no drag. 2025 also wanted a touch to be quick; a mouse click of any length counted.
-    const quick = is2026 || g.pointerType === "mouse" || Date.now() - g.start.time < 200;
-    const wasTap =
-      e.type === "pointerup" && g.state === "potential_tap" && g.current.totalMovement <= knob.tapThreshold && quick;
-    cancelGesture();
-    if (wasTap) handleTap();
-  }
-
-  function handleTap() {
-    if (knob.type === "boolean" || knob.type === "button") setValue(!knob.value);
-    else if (knob.type === "options") setValue(knob.options[(optionIndex() + 1) % knob.options.length]);
-  }
-
-  el.addEventListener("pointerdown", handleStart);
-  return { tap: handleTap, optionIndex };
-}
-
-// ═══ July 2025 ═══════════════════════════════════════════════════════════════
-// One circle draws every knob type; the gesture is separate.
+// ═══ Ring knobs, 2025 ════════════════════════════════════════════════════════
+// One SVG circle draws every knob type; the gesture lives in the knob wrapper.
 
 const CONSTANTS = {
   // Arc positions (percentage around circle)
@@ -342,29 +71,28 @@ const CONSTANTS = {
   VALUE_ANIMATION_DURATION: 0.3,
 };
 
-const duration = (seconds) => (reducedMotion.matches ? 0 : seconds);
-
-function circle(r, stroke, width) {
-  return svg("circle", { cx: 50, cy: 50, r, fill: "none", stroke, "stroke-width": width, "stroke-linecap": "round" });
+function circle(r, width) {
+  return svg("circle", { cx: 50, cy: 50, r, fill: "none", stroke: "currentColor", "stroke-width": width, "stroke-linecap": "round" });
 }
 
-/** One knob face: a background circle and a value circle (plus an opposite one for options). */
+/** KnobCircles: a background circle and a value circle (plus an opposite one for options). */
 function KnobCircles(host, type, { strokeWidth = 8, backgroundStrokeWidth = 2, backgroundOpacity = 0.4 } = {}) {
   const radius = 50 - strokeWidth;
   const root = svg("svg", { class: "ring-knob__svg", viewBox: "0 0 100 100", preserveAspectRatio: "xMidYMid meet" });
-  const background = circle(radius, "currentColor", backgroundStrokeWidth);
-  const value = circle(radius, "currentColor", strokeWidth);
-  const opposite = type === "options" ? circle(radius, "currentColor", strokeWidth) : null;
+  const background = circle(radius, backgroundStrokeWidth);
+  const value = circle(radius, strokeWidth);
+  const opposite = type === "options" ? circle(radius, strokeWidth) : null;
   root.append(background, value, ...(opposite ? [opposite] : []));
   host.prepend(root);
 
-  // Background arc: the full circle for options and button, 80% of it for range and boolean.
+  // Background arc configuration
   const backgroundArc =
     type === "options" || type === "button"
       ? { start: CONSTANTS.FULL_CIRCLE_START, end: CONSTANTS.FULL_CIRCLE_END }
       : { start: CONSTANTS.PARTIAL_ARC_START, end: CONSTANTS.PARTIAL_ARC_END };
   gsap.set(background, { drawSVG: `${backgroundArc.start}% ${backgroundArc.end}%`, opacity: backgroundOpacity });
 
+  // Value arc configuration
   function valueArc(state) {
     const { start, end } = backgroundArc;
     switch (type) {
@@ -374,13 +102,14 @@ function KnobCircles(host, type, { strokeWidth = 8, backgroundStrokeWidth = 2, b
           : { start: CONSTANTS.BUTTON_SEGMENT_START, end: CONSTANTS.BUTTON_SEGMENT_START };
       case "options": {
         if (!state.totalSegments) return { start: 0, end: 0 };
-        const segmentLength = CONSTANTS.FULL_CIRCLE_END / state.totalSegments;
+        const segmentLength = CONSTANTS.FULL_CIRCLE_END / (state.totalSegments <= 2 ? 3 : state.totalSegments);
         // Fixed segment at top position - we'll rotate this instead of redrawing
         return {
-          start: CONSTANTS.OPTIONS_SEGMENT_START,
-          end: CONSTANTS.OPTIONS_SEGMENT_START + segmentLength,
-          oppositeStart: CONSTANTS.OPTIONS_SEGMENT_START + 50, // 50% = 180 degrees offset
-          oppositeEnd: CONSTANTS.OPTIONS_SEGMENT_START + 50 + segmentLength,
+          start: CONSTANTS.OPTIONS_SEGMENT_START - segmentLength / 2,
+          end: CONSTANTS.OPTIONS_SEGMENT_START + segmentLength / 2,
+          // Add opposite segment
+          oppositeStart: CONSTANTS.OPTIONS_SEGMENT_START + 50 - segmentLength / 2, // 50% = 180 degrees offset
+          oppositeEnd: CONSTANTS.OPTIONS_SEGMENT_START + 50 + segmentLength / 2,
         };
       }
       case "boolean":
@@ -392,8 +121,9 @@ function KnobCircles(host, type, { strokeWidth = 8, backgroundStrokeWidth = 2, b
     }
   }
 
-  // The arc changes when its inputs do.
+  // Animate value arc changes
   function drawArc(arc, state) {
+    // Special handling for button type infinite rotation
     if (type === "button" && state.isActive) {
       gsap.set(value, { drawSVG: `${arc.start}% ${arc.end}%` });
       if (!reducedMotion.matches) {
@@ -413,7 +143,7 @@ function KnobCircles(host, type, { strokeWidth = 8, backgroundStrokeWidth = 2, b
       gsap.set(value, { rotation: 0 });
     }
     if (type === "options") {
-      // For options, don't animate the drawSVG - just set it once
+      // For options type, don't animate the drawSVG - just set it once
       gsap.set(value, { drawSVG: `${arc.start}% ${arc.end}%` });
       gsap.set(opposite, { drawSVG: `${arc.oppositeStart}% ${arc.oppositeEnd}%` });
     } else {
@@ -425,7 +155,7 @@ function KnobCircles(host, type, { strokeWidth = 8, backgroundStrokeWidth = 2, b
     }
   }
 
-  // Options: continuous clockwise movement, even across the wrap from last to first.
+  // Animate options rotation with continuous clockwise movement
   let previousSegment = 0;
   let cumulativeRotation = 0;
   function rotateTo(currentSegment, totalSegments) {
@@ -448,6 +178,7 @@ function KnobCircles(host, type, { strokeWidth = 8, backgroundStrokeWidth = 2, b
     previousSegment = currentSegment;
   }
 
+  // Redraw only when the arc's inputs change, and rotate only when the option does.
   let lastKey = null;
   let lastSegment = null;
   return function update(state) {
@@ -472,34 +203,38 @@ function RingKnob(host, config) {
     step: 1,
     sensitivity: 0.05,
     tapThreshold: 5,
+    tapDuration: 200,
     themeColor: "hsla(158, 100%, 53%, 1)",
-    formatValue: (v) => v.toString(),
+    readyColor: "hsla(120, 70%, 50%, 1)",
+    activeColor: "hsla(0, 84%, 60%, 1)",
+    formatValue: (value) => value.toString(),
     ...config,
   };
-  // The state the gesture reads and writes; options by their values.
-  const knob = { ...props, options: (props.options ?? []).map((option) => option.value) };
+  const knobType = props.type;
+  // The value the knob shows; a button's value is whether it is active.
+  let actualValue = props.value;
 
   const wrapper = document.createElement("div");
   wrapper.className = "ring-knob";
-  wrapper.dataset.type = props.type;
+  wrapper.dataset.type = knobType;
   wrapper.innerHTML = `<div class="ring-knob__face"></div><label class="ring-knob__label"></label>`;
   wrapper.querySelector(".ring-knob__label").textContent = props.label;
   const face = wrapper.querySelector(".ring-knob__face");
   host.append(wrapper);
-  const circles = KnobCircles(face, props.type);
+  const circles = KnobCircles(face, knobType);
 
   // The centre of each knob type (range, boolean, options, button).
   const parts = {};
-  if (props.type === "range") {
+  if (knobType === "range") {
     face.insertAdjacentHTML("beforeend", `<span class="ring-knob__number"></span><span class="ring-knob__unit"></span>`);
     parts.number = face.querySelector(".ring-knob__number");
     parts.unit = face.querySelector(".ring-knob__unit");
-  } else if (props.type === "boolean") {
+  } else if (knobType === "boolean") {
     face.insertAdjacentHTML("beforeend", `<div class="ring-knob__ball"></div><span class="ring-knob__icon"></span>`);
     parts.ball = face.querySelector(".ring-knob__ball");
     parts.icon = face.querySelector(".ring-knob__icon");
-    gsap.set(parts.ball, { x: 0, y: 0, xPercent: -50, yPercent: -50 });
-  } else if (props.type === "options") {
+    gsap.set(parts.ball, { xPercent: -50, yPercent: -50 });
+  } else if (knobType === "options") {
     face.insertAdjacentHTML("beforeend", `<span class="ring-knob__option"></span>`);
     parts.option = face.querySelector(".ring-knob__option");
   } else {
@@ -507,12 +242,13 @@ function RingKnob(host, config) {
     parts.buttonIcon = face.querySelector(".ring-knob__button-icon");
   }
 
+  const getCurrentOptionIndex = () => (props.options ?? []).findIndex((option) => option.value === actualValue);
+
   let lastBall = null;
   function render() {
-    const model = knob.value;
-    wrapper.dataset.value = String(model);
-    if (props.type === "range") {
-      const formatted = String(props.formatValue(model));
+    wrapper.dataset.value = String(actualValue);
+    if (knobType === "range") {
+      const formatted = String(props.formatValue(actualValue));
       // Extract numeric and unit parts from formatted value
       const match = formatted.match(/^([+-]?(?:\d+\.?\d*|\.\d+))/);
       let numericPart = formatted;
@@ -525,262 +261,358 @@ function RingKnob(host, config) {
       parts.number.textContent = numericPart;
       parts.unit.textContent = unitMatch ? unitMatch[1].trim() : "";
       face.style.color = props.themeColor;
-      circles({ value: (model - props.min) / (props.max - props.min), color: props.themeColor });
-    } else if (props.type === "boolean") {
-      // Red when off
-      const color = model ? props.themeColor : "hsla(0, 84%, 60%, 1)";
+      circles({ value: (actualValue - props.min) / (props.max - props.min), color: props.themeColor });
+    } else if (knobType === "boolean") {
+      // Red color when OFF
+      const color = actualValue ? props.themeColor : "hsla(0, 84%, 60%, 1)";
       parts.ball.style.backgroundColor = color;
-      parts.icon.innerHTML = model ? props.iconTrue : props.iconFalse;
-      parts.icon.style.color = model ? "black" : color;
-      if (lastBall !== model) {
-        lastBall = model;
-        gsap.to(parts.ball, { scale: model ? 1.2 : 0.2, duration: duration(0.6), ease: "elastic.out(1, 0.3)" });
+      parts.icon.innerHTML = (actualValue ? props.iconTrue : props.iconFalse) ?? "";
+      parts.icon.style.color = actualValue ? "black" : color;
+      if (lastBall !== actualValue) {
+        lastBall = actualValue;
+        gsap.to(parts.ball, { scale: actualValue ? 1.2 : 0.2, duration: duration(0.6), ease: "elastic.out(1, 0.3)" });
       }
-      circles({ isActive: model, color });
-    } else if (props.type === "options") {
-      const index = knob.options.indexOf(model);
+      circles({ isActive: actualValue, color });
+    } else if (knobType === "options") {
+      const index = getCurrentOptionIndex();
       const option = props.options[index] ?? props.options[0];
       const color = option.color || props.themeColor;
       parts.option.textContent = option.label;
       parts.option.style.color = color;
       circles({ totalSegments: props.options.length, activeSegment: index, color });
     } else {
-      const color = model ? props.activeColor : props.readyColor;
+      const color = actualValue ? props.activeColor : props.readyColor;
       parts.buttonIcon.style.color = color;
-      parts.buttonIcon.firstElementChild.innerHTML = model ? props.iconActive : props.icon;
-      circles({ isActive: model, color });
+      parts.buttonIcon.firstElementChild.innerHTML = actualValue ? props.iconActive : props.icon;
+      circles({ isActive: actualValue, color });
     }
   }
 
-  function setValue(next) {
-    if (next === knob.value) return;
-    knob.value = next;
+  // The parent's v-model: an update lands, and the knob redraws.
+  function handleValueUpdate(newValue) {
+    if (newValue === actualValue) return;
+    actualValue = newValue;
     render();
   }
 
+  // Enhanced interaction state with better gesture recognition
+  const interaction = {
+    isDragging: false,
+    isHeld: false,
+    gestureState: "idle", // idle | potential_tap | confirmed_drag | gesture_ended
+    start: { y: 0, x: 0, value: 0, time: 0, optionIndex: 0 },
+    current: { y: 0, x: 0, totalMovement: 0, velocity: 0, lastMoveTime: 0 },
+    // Accumulator for smooth value changes
+    valueAccumulator: 0,
+    optionAccumulator: 0, // Accumulator for options movement
+    lastHapticTrigger: 0,
+    lastOptionChange: 0, // Separate tracker for options debouncing
+    // Movement buffer for velocity calculation
+    movementBuffer: [],
+  };
+  // added for this pen: a mouse click that ends a drag is not a tap
+  let clickFollowsDrag = false;
+
   // Scale up while held; elastic back on release.
   function setHeld(held) {
+    if (interaction.isHeld === held) return;
+    interaction.isHeld = held;
     gsap.to(wrapper, { scale: held ? 1.15 : 1, duration: duration(0.6), ease: "elastic.out(1, 0.3)" });
   }
 
-  // 2025 buzzed on each step; here the pulse is kept and the vibration is not.
-  let lastHapticTrigger = 0;
-  function triggerSmartHaptic() {
+  // Enhanced gesture detection and interaction
+  function handleStart(e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
     const now = Date.now();
-    if (now - lastHapticTrigger < 50) return;
-    lastHapticTrigger = now;
-    if (!reducedMotion.matches) {
-      gsap.to(wrapper, { scale: 1, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.inOut" });
+
+    // Reset interaction state
+    interaction.gestureState = "potential_tap";
+    interaction.isDragging = false;
+    setHeld(true);
+    interaction.valueAccumulator = 0;
+    interaction.optionAccumulator = 0; // Reset options accumulator
+    interaction.lastOptionChange = 0; // Reset options debounce
+    interaction.movementBuffer = [];
+    clickFollowsDrag = false;
+
+    // Store initial state
+    interaction.start = { y: clientY, x: clientX, value: actualValue, time: now, optionIndex: getCurrentOptionIndex() };
+    interaction.current = { y: clientY, x: clientX, totalMovement: 0, velocity: 0, lastMoveTime: now };
+
+    // Add global event listeners
+    if ("touches" in e) {
+      document.addEventListener("touchmove", handleMove, { passive: false });
+      document.addEventListener("touchend", handleEnd);
+      document.addEventListener("touchcancel", handleEnd);
+    } else {
+      document.addEventListener("mousemove", handleMove);
+      document.addEventListener("mouseup", handleEnd);
+    }
+
+    triggerUIHaptic();
+  }
+
+  function handleMove(event) {
+    if (!interaction.isHeld) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const clientY = "touches" in event ? event.touches[0].clientY : event.clientY;
+    const clientX = "touches" in event ? event.touches[0].clientX : event.clientX;
+    const now = Date.now();
+
+    // Update current position
+    const deltaY = interaction.current.y - clientY;
+    interaction.current.y = clientY;
+    interaction.current.x = clientX;
+
+    // Calculate total movement from start
+    const totalMovement = Math.sqrt(
+      Math.pow(clientY - interaction.start.y, 2) + Math.pow(clientX - interaction.start.x, 2),
+    );
+    interaction.current.totalMovement = totalMovement;
+
+    // Update movement buffer for velocity calculation
+    interaction.movementBuffer.push({ y: clientY, time: now });
+    if (interaction.movementBuffer.length > 5) interaction.movementBuffer.shift();
+
+    // Calculate velocity
+    if (interaction.movementBuffer.length >= 2) {
+      const recent = interaction.movementBuffer[interaction.movementBuffer.length - 1];
+      const previous = interaction.movementBuffer[interaction.movementBuffer.length - 2];
+      const timeDelta = recent.time - previous.time;
+      if (timeDelta > 0) interaction.current.velocity = (previous.y - recent.y) / timeDelta;
+    }
+
+    // Gesture state machine
+    if (interaction.gestureState === "potential_tap" && totalMovement > props.tapThreshold) {
+      interaction.gestureState = "confirmed_drag";
+      interaction.isDragging = true;
+    }
+
+    // Only process movement if we're in confirmed drag state
+    if (interaction.gestureState !== "confirmed_drag") return;
+
+    interaction.current.lastMoveTime = now;
+
+    if (knobType === "range") handleRangeMovement(deltaY);
+    else if (knobType === "boolean") handleBooleanMovement(deltaY);
+    else if (knobType === "options" && props.options?.length) handleOptionsMovement(deltaY);
+  }
+
+  function handleRangeMovement(deltaY) {
+    // Enhanced range movement with controlled sensitivity
+    const range = props.max - props.min;
+
+    // Much more conservative base sensitivity
+    let sensitivity = props.sensitivity * 0.25; // Reduce base sensitivity significantly
+
+    // More conservative dynamic scaling based on range
+    if (range < 1) sensitivity *= 0.4; // Even more precise for small ranges
+    else if (range > 100) sensitivity *= 1.2; // Less aggressive for large ranges
+
+    // Reduced velocity-based acceleration (optional and subtle)
+    const velocityFactor = Math.min(Math.abs(interaction.current.velocity) * 0.02, 0.3);
+    const finalSensitivity = sensitivity * (1 + velocityFactor);
+
+    // Calculate raw change with reduced multiplier
+    const rawChange = deltaY * finalSensitivity * range * 0.4; // Additional reduction
+
+    // Add to accumulator for smoother transitions
+    interaction.valueAccumulator += rawChange;
+
+    // Higher threshold for changes to require more deliberate movement
+    const changeThreshold = props.step * 0.6;
+    if (Math.abs(interaction.valueAccumulator) >= changeThreshold) {
+      let newValue = actualValue + interaction.valueAccumulator;
+
+      // Clamp to bounds
+      newValue = Math.max(props.min, Math.min(props.max, newValue));
+
+      // Apply step quantization - ensure we land on valid step values
+      if (props.step > 0) {
+        const stepsFromMin = Math.round((newValue - props.min) / props.step);
+        newValue = props.min + stepsFromMin * props.step;
+        // Ensure we stay within bounds after step adjustment
+        newValue = Math.max(props.min, Math.min(props.max, newValue));
+      }
+
+      // Only update if value actually changed
+      if (newValue !== actualValue) {
+        handleValueUpdate(newValue);
+        triggerSmartHaptic();
+        interaction.valueAccumulator = 0; // Reset accumulator
+      }
     }
   }
 
-  KnobGesture(wrapper, knob, setValue, { year: 2025, onHold: setHeld, onStep: triggerSmartHaptic });
+  function handleBooleanMovement(deltaY) {
+    // Enhanced boolean toggle with higher threshold for deliberate action
+    const TOGGLE_THRESHOLD = 15;
+
+    if (Math.abs(deltaY) >= TOGGLE_THRESHOLD) {
+      const newValue = deltaY > 0; // Down = true, up = false
+
+      if (newValue !== actualValue) {
+        handleValueUpdate(newValue);
+        triggerSmartHaptic();
+      }
+    }
+  }
+
+  function handleOptionsMovement(deltaY) {
+    // Enhanced options cycling with cumulative movement and smooth debouncing
+    const CYCLE_THRESHOLD = 15; // Threshold for one option change
+    const MIN_CYCLE_INTERVAL = 100; // Minimum time between option changes
+
+    // Add movement to accumulator
+    interaction.optionAccumulator += deltaY;
+
+    // Check if we've accumulated enough movement for a change
+    if (Math.abs(interaction.optionAccumulator) >= CYCLE_THRESHOLD) {
+      const now = Date.now();
+      if (now - interaction.lastOptionChange < MIN_CYCLE_INTERVAL) return; // Debounce rapid cycling
+
+      const currentIndex = getCurrentOptionIndex();
+      const direction = interaction.optionAccumulator > 0 ? 1 : -1;
+
+      // Calculate how many steps we should take based on accumulated movement
+      const steps = Math.floor(Math.abs(interaction.optionAccumulator) / CYCLE_THRESHOLD);
+
+      const count = props.options.length;
+      const nextValue = props.options[(currentIndex + direction * steps + count) % count].value;
+
+      if (nextValue !== actualValue) {
+        handleValueUpdate(nextValue);
+        triggerSmartHaptic();
+        interaction.lastOptionChange = now;
+
+        // Reset accumulator after successful change
+        interaction.optionAccumulator = 0;
+      }
+    }
+  }
+
+  function handleEnd(event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const touchDuration = Date.now() - interaction.start.time;
+    const isTouchEvent = "touches" in event || "changedTouches" in event;
+
+    // Handle tap gesture if we never entered drag state.
+    // changed for this pen: only touch taps complete here; a mouse tap completes on click.
+    if (
+      isTouchEvent &&
+      interaction.gestureState === "potential_tap" &&
+      touchDuration < props.tapDuration &&
+      interaction.current.totalMovement <= props.tapThreshold
+    ) {
+      handleTap();
+    }
+    clickFollowsDrag = interaction.isDragging;
+
+    // Clean up state
+    interaction.gestureState = "gesture_ended";
+    interaction.isDragging = false;
+    setHeld(false);
+    interaction.valueAccumulator = 0;
+    interaction.optionAccumulator = 0;
+    interaction.movementBuffer = [];
+
+    // Remove global event listeners
+    if (isTouchEvent) {
+      document.removeEventListener("touchmove", handleMove);
+      document.removeEventListener("touchend", handleEnd);
+      document.removeEventListener("touchcancel", handleEnd);
+    } else {
+      document.removeEventListener("mousemove", handleMove);
+      document.removeEventListener("mouseup", handleEnd);
+    }
+
+    // Reset to idle after a brief delay
+    setTimeout(() => {
+      interaction.gestureState = "idle";
+    }, 50);
+  }
+
+  function handleClick(e) {
+    if (interaction.isDragging) return;
+    if (clickFollowsDrag) {
+      clickFollowsDrag = false;
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    handleTap();
+  }
+
+  function handleTap() {
+    if (knobType === "boolean" || knobType === "button") {
+      handleValueUpdate(!actualValue);
+      triggerUIHaptic();
+    } else if (knobType === "options" && props.options) {
+      const nextIndex = (getCurrentOptionIndex() + 1) % props.options.length;
+      handleValueUpdate(props.options[nextIndex].value);
+      triggerUIHaptic();
+    }
+  }
+
+  // Smart haptic feedback with throttling, and a scale pulse with each tick.
+  function triggerSmartHaptic() {
+    const now = Date.now();
+    const MIN_HAPTIC_INTERVAL = 50; // Minimum time between haptic triggers
+
+    if (now - interaction.lastHapticTrigger >= MIN_HAPTIC_INTERVAL) {
+      triggerUIHaptic();
+      interaction.lastHapticTrigger = now;
+      if (!reducedMotion.matches) {
+        gsap.to(wrapper, { scale: 1, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.inOut" });
+      }
+    }
+  }
+
+  wrapper.addEventListener("mousedown", handleStart);
+  wrapper.addEventListener("touchstart", handleStart);
+  wrapper.addEventListener("click", handleClick);
   render();
 }
 
-// ═══ September 2026 · the Knob and its faces ═════════════════════════════════
+// ═══ The 2026 Knob: Digital Arc and Analog Ring ══════════════════════════════
+// One Knob owns the gesture, value, haptics and Readout; KnobFace draws the edition.
 
-// Display helpers.
+/** Keep a formatter's semantic output while hiding floating-point noise. */
 const NUMERIC_DISPLAY = /^(\s*±?)([+-]?(?:\d+\.?\d*|\.\d+))(\s*[A-Za-z%°].*|\s*)$/;
-
-/** Keep a formatter's output while hiding floating-point noise. */
+const SCIENTIFIC_DISPLAY = /^\s*±?[+-]?(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+/;
 function formatKnobDisplayValue(value) {
   const formatted = String(value);
+  if (SCIENTIFIC_DISPLAY.test(formatted)) return formatted;
   const match = formatted.match(NUMERIC_DISPLAY);
   if (!match) return formatted;
   const numericValue = Number(match[2]);
   if (!Number.isFinite(numericValue)) return formatted;
   const explicitPlus = match[2].startsWith("+") ? "+" : "";
-  return `${match[1]}${explicitPlus}${Number(numericValue.toFixed(2)).toString()}${match[3]}`;
+  const roundedValue = Number(numericValue.toFixed(2)).toString();
+  return `${match[1]}${explicitPlus}${roundedValue}${match[3]}`;
 }
 
-/** The state every face paints from. */
-function faceState(knob) {
-  const formatted = knob.type === "range" ? formatKnobDisplayValue(knob.formatValue(knob.value)) : "";
-  const [, number = formatted, unit = ""] = formatted.match(/^([+-]?(?:\d+\.?\d*|\.\d+))(.*)$/) ?? [];
-  return {
-    role: knob.type,
-    tone: knob.tone,
-    value: knob.type === "range" ? (knob.value - knob.min) / (knob.max - knob.min) : 0,
-    display: number,
-    unit: unit.trim(),
-    active: knob.type === "boolean" && Boolean(knob.value),
-    optionIndex: Math.max(0, knob.options.indexOf(knob.value)),
-    optionLabels: knob.options,
-  };
-}
+// ─── KnobFace ────────────────────────────────────────────────────────────────
 
-// ─── Direction A · Paper Pie ─────────────────────────────────────────────────
-// The value is a solid wedge of paper, not a stroke. Options become a pie of equal slices with the
-// chosen one cut out in paper; Boolean is the whole disc or an empty plate.
-
-function PaperPieFace(host) {
-  host.innerHTML = `
-    <span class="pie" aria-hidden="true">
-      <span class="pie__plate"></span>
-      <span class="pie__slot"></span>
-      <span class="pie__wedge"></span>
-      <span class="pie__cap"><span class="pie__value"></span><span class="pie__unit"></span></span>
-    </span>`;
-  const pie = host.firstElementChild;
-  const value = pie.querySelector(".pie__value");
-  const unit = pie.querySelector(".pie__unit");
-
-  return (s) => {
-    const count = Math.max(1, s.optionLabels.length);
-    let sweep;
-    let from;
-    let center;
-    if (s.role === "range") {
-      sweep = `${Math.max(0, Math.min(1, s.value)) * 270}deg`;
-      from = "225deg";
-      center = s.display;
-    } else if (s.role === "boolean") {
-      sweep = s.active ? "360deg" : "0deg";
-      from = "0deg";
-      center = s.active ? "On" : "Off";
-    } else {
-      sweep = `${360 / count - 6}deg`;
-      from = `${s.optionIndex * (360 / count) + 3 - 180 / count}deg`;
-      center = s.optionLabels[s.optionIndex]?.slice(0, 4) ?? "";
-    }
-    pie.className = `pie pie--${s.tone} pie--${s.role}${s.active ? " pie--active" : ""}`;
-    pie.style.setProperty("--lab-pie-sweep", sweep);
-    pie.style.setProperty("--pie-from", from);
-    pie.style.setProperty("--pie-count", String(count));
-    value.textContent = center;
-    unit.textContent = s.unit;
-  };
-}
-
-// ─── Direction B · Chicken Head ──────────────────────────────────────────────
-// A jazz-club amp knob: a printed skirt with a tick scale and a tapered pointer cut from the tone's
-// stock. The value reads against the scale, like hardware; the number sits in the open gap at the
-// bottom. Options print their names round the skirt; Boolean prints OFF/ON.
-
-const SWEEP_START = -135;
-
-function chickenStops(s) {
-  if (s.role === "boolean") return [{ angle: -50, label: "OFF" }, { angle: 50, label: "ON" }];
-  if (s.role === "options") {
-    const count = s.optionLabels.length;
-    return s.optionLabels.map((label, index) => ({
-      angle: count <= 1 ? 0 : SWEEP_START + (index * 270) / (count - 1),
-      label: label.slice(0, 3),
-    }));
-  }
-  return Array.from({ length: 11 }, (_, index) => ({ angle: SWEEP_START + index * 27, label: index % 5 === 0 ? String(index) : "" }));
-}
-
-function ChickenHeadFace(host) {
-  host.innerHTML = `
-    <svg class="chicken knob__paint" viewBox="0 0 100 100" aria-hidden="true">
-      <circle class="chicken__skirt" cx="50" cy="50" r="48" />
-      <g class="chicken__ticks"></g>
-      <circle class="chicken__cap-shadow" cx="51.5" cy="53" r="25" />
-      <circle class="chicken__cap" cx="50" cy="50" r="25" />
-      <g class="chicken__pointer"><path d="M50 8 L57 44 Q50 56 43 44 Z" /><circle cx="50" cy="50" r="9" /></g>
-    </svg>`;
-  const root = host.firstElementChild;
-  const tickGroup = root.querySelector(".chicken__ticks");
-  const pointer = root.querySelector(".chicken__pointer");
-  let ticks = null;
-  let valueText = null;
-
-  // The role and the option labels never change on a knob, so the scale is printed once.
-  function printScale(s) {
-    ticks = chickenStops(s).map((stop) => {
-      const inner = polarToCartesian(50, 50, 41, stop.angle);
-      const outer = polarToCartesian(50, 50, 47, stop.angle);
-      const at = polarToCartesian(50, 50, s.role === "range" ? 35 : 36, stop.angle);
-      const group = svg("g");
-      const line = svg("line", { class: "chicken__tick", x1: inner.x, y1: inner.y, x2: outer.x, y2: outer.y });
-      group.append(line);
-      let print = null;
-      if (stop.label && s.role !== "range") {
-        print = svg("text", { class: "chicken__print", x: at.x, y: at.y });
-        print.textContent = stop.label;
-        group.append(print);
-      }
-      tickGroup.append(group);
-      return { ...stop, line, print };
-    });
-    if (s.role === "range") {
-      valueText = svg("text", { class: "chicken__value", x: 50, y: 93 });
-      root.append(valueText);
-    }
-  }
-
-  return (s) => {
-    if (!ticks) printScale(s);
-    root.setAttribute("class", `chicken knob__paint chicken--${s.tone} chicken--${s.role}`);
-    ticks.forEach((tick, index) => {
-      const selected =
-        s.role === "options" ? index === s.optionIndex : s.role === "boolean" ? (index === 1) === s.active : false;
-      tick.line.classList.toggle("chicken__tick--on", selected);
-      tick.print?.classList.toggle("chicken__print--on", selected);
-    });
-    let pointerAngle;
-    if (s.role === "boolean") pointerAngle = s.active ? 50 : -50;
-    else if (s.role === "options") pointerAngle = ticks[s.optionIndex]?.angle ?? 0;
-    else pointerAngle = SWEEP_START + Math.max(0, Math.min(1, s.value)) * 270;
-    pointer.style.rotate = `${pointerAngle}deg`;
-    if (valueText) valueText.textContent = `${s.display}${s.unit}`;
-  };
-}
-
-// ─── Direction A, second round · Knurled Dial ────────────────────────────────
-// A machined control: a knurled grip ring that visibly turns with the value, around a brushed Ink cap
-// with an engraved index. Brass Knobs get a Brass grip — the metal you actually hold. The readout sits
-// engraved in the cap.
-
-const KNURLS = 44;
-
-function KnurledDialFace(host) {
-  host.innerHTML = `
-    <span class="dial knob__paint" aria-hidden="true">
-      <svg class="dial__svg" viewBox="0 0 100 100">
-        <g class="dial__grip"><circle class="dial__ring" cx="50" cy="50" r="46" /></g>
-      </svg>
-      <span class="dial__readout"><span class="dial__value"></span><span class="dial__unit"></span></span>
-    </span>`;
-  const dial = host.firstElementChild;
-  const grip = dial.querySelector(".dial__grip");
-  const value = dial.querySelector(".dial__value");
-  const unit = dial.querySelector(".dial__unit");
-  for (let index = 0; index < KNURLS; index += 1) {
-    const knurl = (index * 360) / KNURLS;
-    grip.append(svg("line", { class: "dial__knurl", x1: 50, y1: 5.5, x2: 50, y2: 12.5, transform: `rotate(${knurl} 50 50)` }));
-  }
-  grip.append(
-    svg("circle", { class: "dial__cap", cx: 50, cy: 50, r: 35 }),
-    svg("rect", { class: "dial__index", x: 48, y: 17, width: 4, height: 12, rx: 1 }),
-  );
-
-  return (s) => {
-    let angle;
-    if (s.role === "boolean") angle = s.active ? 45 : -45;
-    else if (s.role === "options") {
-      const count = s.optionLabels.length;
-      angle = count <= 1 ? 0 : -135 + (s.optionIndex * 270) / (count - 1);
-    } else angle = -135 + Math.max(0, Math.min(1, s.value)) * 270;
-
-    let readout;
-    if (s.role === "range") readout = s.display;
-    else if (s.role === "boolean") readout = s.active ? "ON" : "OFF";
-    else readout = s.optionLabels[s.optionIndex]?.slice(0, 4) ?? "";
-
-    dial.className = `dial knob__paint dial--${s.tone} dial--${s.role}${s.active ? " dial--on" : ""}`;
-    grip.style.rotate = `${angle}deg`;
-    value.textContent = readout;
-    unit.textContent = s.unit;
-    unit.hidden = !s.unit;
-  };
-}
-
-// ─── Direction C, adopted · LED Collar ───────────────────────────────────────
-// Fifteen hand-cut chads around the 270° sweep light like LEDs; the light chases chad to chad as
-// the value moves.
+const FACE = {
+  PARTIAL_ARC_START: -37.5,
+  PARTIAL_ARC_END: 37.5,
+  FULL_CIRCLE_START: 0,
+  FULL_CIRCLE_END: 100,
+  BUTTON_SEGMENT_START: -50,
+  BUTTON_SEGMENT_SIZE: 25,
+  OPTIONS_SEGMENT_START: -50,
+  BUTTON_ROTATION_DURATION: 2,
+  VALUE_ANIMATION_DURATION: 0.3,
+};
 
 const COLLAR_CHADS = 15;
 const COLLAR_START_DEGREES = -135;
@@ -794,187 +626,923 @@ function isCollarChadLit(s, index) {
     case "range":
       return index < Math.round(Math.max(0, Math.min(1, s.value)) * COLLAR_CHADS);
     case "boolean":
-      return s.active;
+    case "button":
+      return s.isActive;
     case "options": {
-      const count = s.optionLabels.length;
-      if (count <= 0 || s.optionIndex < 0) return false;
-      if (count > COLLAR_CHADS) return index === Math.floor((s.optionIndex * COLLAR_CHADS) / count);
-      return Math.floor((index * count) / COLLAR_CHADS) === s.optionIndex;
+      const count = s.totalSegments;
+      if (count <= 0 || s.activeSegment < 0) return false;
+      if (count > COLLAR_CHADS) return index === Math.floor((s.activeSegment * COLLAR_CHADS) / count);
+      return Math.floor((index * count) / COLLAR_CHADS) === s.activeSegment;
     }
     default:
       return false;
   }
 }
 
-function LedCollarFace(host) {
-  host.innerHTML = `
-    <div class="knob-face knob-face--ring" aria-hidden="true">
-      <span class="knob-face__dome"></span>
-      <svg class="knob-face__collar" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg>
-    </div>`;
-  const face = host.firstElementChild;
-  const collar = face.querySelector("svg");
-  const chads = Array.from({ length: COLLAR_CHADS }, (_, index) => {
-    const angle = COLLAR_START_DEGREES + (index * COLLAR_SWEEP_DEGREES) / (COLLAR_CHADS - 1);
-    const radians = ((angle - 90) * Math.PI) / 180;
-    const x = Number((50 + Math.cos(radians) * COLLAR_RADIUS).toFixed(2));
-    const y = Number((50 + Math.sin(radians) * COLLAR_RADIUS).toFixed(2));
-    // A small fixed per-chad tilt so the collar reads as hand-cut paper.
-    const tilt = angle + ((index * 37) % 11) - 5;
-    const rect = svg("rect", {
-      class: "knob-face__chad",
-      x: x - COLLAR_CHAD_SIZE / 2,
-      y: y - COLLAR_CHAD_SIZE / 2,
-      width: COLLAR_CHAD_SIZE,
-      height: COLLAR_CHAD_SIZE,
-      rx: 0.6,
-      transform: `rotate(${tilt} ${x} ${y})`,
+/** The face: an LED collar round a dark dome (ring), or a flat SVG meter (arc). Returns paint(state). */
+function KnobFace(host, { visual, role, tone, strokeWidth = 8, backgroundStrokeWidth = 2, backgroundOpacity = 0.4 }) {
+  const face = document.createElement("div");
+  face.className = `knob-face knob-face--${visual} knob-face--${role} knob-face--${tone}`;
+  face.setAttribute("aria-hidden", "true");
+  host.prepend(face);
+  const center = document.createElement("div");
+  center.className = "knob-face__center";
+
+  if (visual === "ring") {
+    // Analog Ring: the LED collar. Fifteen hand-cut chads around the 270° sweep light like LEDs;
+    // the light chases chad to chad as value moves.
+    face.innerHTML = `<span class="knob-face__dome"></span>`;
+    const collar = svg("svg", { class: "knob-face__collar", viewBox: "0 0 100 100", preserveAspectRatio: "xMidYMid meet" });
+    const chads = Array.from({ length: COLLAR_CHADS }, (_, index) => {
+      const angle = COLLAR_START_DEGREES + (index * COLLAR_SWEEP_DEGREES) / (COLLAR_CHADS - 1);
+      const radians = ((angle - 90) * Math.PI) / 180;
+      const x = Number((50 + Math.cos(radians) * COLLAR_RADIUS).toFixed(2));
+      const y = Number((50 + Math.sin(radians) * COLLAR_RADIUS).toFixed(2));
+      // A small fixed per-chad tilt so the collar reads as hand-cut paper.
+      const tilt = angle + ((index * 37) % 11) - 5;
+      const rect = svg("rect", {
+        class: "knob-face__chad",
+        x: x - COLLAR_CHAD_SIZE / 2,
+        y: y - COLLAR_CHAD_SIZE / 2,
+        width: COLLAR_CHAD_SIZE,
+        height: COLLAR_CHAD_SIZE,
+        rx: 0.6,
+        transform: `rotate(${tilt} ${x} ${y})`,
+      });
+      rect.style.transitionDelay = `${index * COLLAR_CHASE_STEP_MS}ms`;
+      collar.append(rect);
+      return rect;
     });
-    rect.style.transitionDelay = `${index * COLLAR_CHASE_STEP_MS}ms`;
-    collar.append(rect);
-    return rect;
-  });
+    face.append(collar, center);
+    return {
+      center,
+      paint(s) {
+        face.classList.toggle("knob-face--active", Boolean(s.isActive));
+        face.style.setProperty("--knob-color", s.color);
+        chads.forEach((chad, index) => chad.classList.toggle("knob-face__chad--lit", isCollarChadLit(s, index)));
+      },
+    };
+  }
 
-  // The centre belongs to the role: a range's number and unit, a boolean's ball, an options knob's label.
-  host.insertAdjacentHTML(
-    "beforeend",
-    `<div class="knob-range-value"><span class="knob-range-value__number"></span><span class="knob-range-value__unit"></span></div>
-     <div class="knob-boolean__ball"></div>
-     <span class="knob-options__viewport"><span class="knob-options__value"></span></span>`,
-  );
-  const rangeValue = host.querySelector(".knob-range-value");
-  const number = host.querySelector(".knob-range-value__number");
-  const unit = host.querySelector(".knob-range-value__unit");
-  const ball = host.querySelector(".knob-boolean__ball");
-  const viewport = host.querySelector(".knob-options__viewport");
-  const optionValue = host.querySelector(".knob-options__value");
+  // Digital Arc: a flat SVG meter, a track and a value stroke drawn with DrawSVG.
+  const radius = 50 - strokeWidth;
+  const meter = svg("svg", { class: "knob-face__meter", viewBox: "0 0 100 100", preserveAspectRatio: "xMidYMid meet" });
+  const track = svg("circle", { class: "knob-face__track", cx: 50, cy: 50, r: radius, fill: "none", stroke: "currentColor", "stroke-width": backgroundStrokeWidth });
+  const value = svg("circle", { class: "knob-face__value", cx: 50, cy: 50, r: radius, fill: "none", stroke: "currentColor", "stroke-width": strokeWidth });
+  const opposite =
+    role === "options"
+      ? svg("circle", { class: "knob-face__value knob-face__value--opposite", cx: 50, cy: 50, r: radius, fill: "none", stroke: "currentColor", "stroke-width": strokeWidth })
+      : null;
+  meter.append(track, value, ...(opposite ? [opposite] : []));
+  face.append(meter, center);
 
-  return (s) => {
-    // Default colours: brass, or a light grey for ivory; a boolean that is off is darker.
-    const theme = s.tone === "brass" ? "var(--brass)" : "hsla(0, 0%, 82%, 1)";
-    const color = s.role === "boolean" && !s.active ? "hsla(0, 0%, 38%, 1)" : theme;
-    face.className = `knob-face knob-face--ring knob-face--${s.role} knob-face--${s.tone}${s.active ? " knob-face--active" : ""}`;
-    face.style.setProperty("--knob-color", color);
-    chads.forEach((chad, index) => chad.classList.toggle("knob-face__chad--lit", isCollarChadLit(s, index)));
+  const backgroundArc =
+    role === "range"
+      ? { start: FACE.PARTIAL_ARC_START, end: FACE.PARTIAL_ARC_END }
+      : { start: FACE.FULL_CIRCLE_START, end: FACE.FULL_CIRCLE_END };
+  gsap.set(track, { x: 0, opacity: backgroundOpacity, strokeWidth: backgroundStrokeWidth, drawSVG: `${backgroundArc.start}% ${backgroundArc.end}%` });
 
-    rangeValue.hidden = s.role !== "range";
-    ball.hidden = s.role !== "boolean";
-    viewport.hidden = s.role !== "options";
-    if (s.role === "range") {
-      rangeValue.style.color = color;
-      number.textContent = s.display;
-      unit.textContent = s.unit;
-      unit.hidden = !s.unit;
-    } else if (s.role === "boolean") {
-      ball.style.backgroundColor = color;
-      ball.style.color = color;
-      ball.classList.toggle("brass", s.tone === "brass" && s.active);
-      ball.classList.toggle("knob-boolean__ball--active", s.active);
-    } else {
-      const label = s.optionLabels[s.optionIndex] ?? "";
-      optionValue.textContent = label;
-      optionValue.style.color = color;
-      optionValue.classList.toggle("knob-options__value--long", label.replace(/\s/g, "").length > 7);
+  function valueArc(s) {
+    const { start, end } = backgroundArc;
+    switch (role) {
+      case "button":
+        return s.isActive
+          ? { start: FACE.BUTTON_SEGMENT_START, end: FACE.BUTTON_SEGMENT_START + FACE.BUTTON_SEGMENT_SIZE }
+          : { start: FACE.BUTTON_SEGMENT_START, end: FACE.BUTTON_SEGMENT_START };
+      case "options": {
+        if (s.totalSegments <= 0) return { start: 0, end: 0 };
+        const segmentLength = FACE.FULL_CIRCLE_END / (s.totalSegments <= 2 ? 3 : s.totalSegments);
+        return {
+          start: FACE.OPTIONS_SEGMENT_START - segmentLength / 2,
+          end: FACE.OPTIONS_SEGMENT_START + segmentLength / 2,
+          oppositeStart: FACE.OPTIONS_SEGMENT_START + 50 - segmentLength / 2,
+          oppositeEnd: FACE.OPTIONS_SEGMENT_START + 50 + segmentLength / 2,
+        };
+      }
+      case "boolean":
+        return s.isActive ? { start, end } : { start, end: start };
+      default: {
+        const normalizedValue = Math.max(0, Math.min(1, s.value));
+        return { start, end: start + normalizedValue * (end - start) };
+      }
     }
+  }
+
+  let previousArcKey = null;
+  let previousSegment = 0;
+  let cumulativeRotation = 0;
+  let lastSegment = null;
+  return {
+    center,
+    paint(s) {
+      face.classList.toggle("knob-face--active", Boolean(s.isActive));
+      face.style.setProperty("--knob-color", s.color);
+
+      const newArc = valueArc(s);
+      const arcKey = JSON.stringify(newArc);
+      if (arcKey !== previousArcKey) {
+        const first = previousArcKey === null;
+        previousArcKey = arcKey;
+        if (role === "button" && s.isActive) {
+          gsap.set(value, { drawSVG: `${newArc.start}% ${newArc.end}%` });
+          gsap.to(value, { rotation: 360, transformOrigin: "50% 50%", duration: FACE.BUTTON_ROTATION_DURATION, ease: "none", repeat: -1 });
+        } else {
+          if (role === "button") {
+            gsap.killTweensOf(value);
+            gsap.set(value, { rotation: 0 });
+          }
+          if (role === "options") {
+            gsap.set(value, { drawSVG: `${newArc.start}% ${newArc.end}%` });
+            gsap.set(opposite, { drawSVG: `${newArc.oppositeStart}% ${newArc.oppositeEnd}%` });
+          } else if (first) {
+            // A new meter takes its value without a tween.
+            gsap.set(value, { drawSVG: `${newArc.start}% ${newArc.end}%` });
+          } else {
+            gsap.to(value, {
+              drawSVG: `${newArc.start}% ${newArc.end}%`,
+              duration: duration(FACE.VALUE_ANIMATION_DURATION),
+              ease: "power2.out",
+            });
+          }
+        }
+      }
+
+      if (role === "options" && s.totalSegments && s.activeSegment !== lastSegment) {
+        lastSegment = s.activeSegment;
+        const currentSegment = s.activeSegment ?? 0;
+        const segmentAngle = 360 / s.totalSegments;
+        if (previousSegment === s.totalSegments - 1 && currentSegment === 0) {
+          cumulativeRotation += segmentAngle;
+        } else if (previousSegment === 0 && currentSegment === s.totalSegments - 1) {
+          cumulativeRotation -= segmentAngle;
+        } else {
+          cumulativeRotation += (currentSegment - previousSegment) * segmentAngle;
+        }
+        gsap.to([value, opposite], {
+          rotation: cumulativeRotation,
+          transformOrigin: "50% 50%",
+          duration: duration(FACE.VALUE_ANIMATION_DURATION),
+          ease: "power2.out",
+        });
+        previousSegment = currentSegment;
+      }
+    },
   };
 }
 
-const FACES = { pie: PaperPieFace, chicken: ChickenHeadFace, dial: KnurledDialFace, collar: LedCollarFace };
+// ─── Readout ─────────────────────────────────────────────────────────────────
+// A small segment display that floats above the finger while a Knob is dragged. Lit characters sit
+// over faint unlit "8" segments; each change refreshes the display and rebounds the window.
 
-// ─── The knob shell (instrument-control) and its keyboard ────────────────────
+function Readout(tone) {
+  const follower = document.createElement("div");
+  follower.className = "readout knob-readout";
+  follower.setAttribute("aria-hidden", "true");
+  follower.innerHTML = `<span class="readout__window readout__window--${tone} readout__window--bounce-b"><span class="readout__ghost"></span><span class="readout__lit"></span></span>`;
+  const windowEl = follower.firstElementChild;
+  const ghostEl = windowEl.querySelector(".readout__ghost");
+  let litEl = windowEl.querySelector(".readout__lit");
+  document.body.append(follower);
 
-function FaceKnob(host, faceKind, config) {
-  const knob = {
+  const props = { x: 0, y: 0, value: null };
+  let bounceCycle = false;
+  let frame = 0;
+  let previousTime = 0;
+  let x = 0;
+  let y = 0;
+  let tilt = 0;
+  let velocityX = 0;
+  let velocityY = 0;
+  let tiltVelocity = 0;
+  const hoverDistance = 56;
+  let started = false;
+
+  function setValue(value) {
+    if (value === props.value) return;
+    const changed = props.value !== null;
+    props.value = value;
+    // Unlit segments sit only under letters and digits; punctuation keeps its own gap.
+    ghostEl.textContent = [...value].map((char) => (/[\p{L}\p{N}]/u.test(char) ? "8" : " ")).join("");
+    if (changed) {
+      bounceCycle = !bounceCycle;
+      windowEl.classList.toggle("readout__window--bounce-a", bounceCycle);
+      windowEl.classList.toggle("readout__window--bounce-b", !bounceCycle);
+      // A fresh lit span restarts the refresh flicker.
+      const next = litEl.cloneNode(false);
+      litEl.replaceWith(next);
+      litEl = next;
+    }
+    litEl.textContent = value;
+  }
+
+  const draw = (time) => {
+    const elapsed = previousTime ? Math.min(time - previousTime, 64) / 1000 : 1 / 60;
+    previousTime = time;
+    if (reducedMotion.matches) {
+      x = props.x;
+      y = props.y;
+      tilt = velocityX = velocityY = tiltVelocity = 0;
+    } else {
+      // Preserve momentum through reversals. Small physics steps keep the paper's spring stable on
+      // both high-refresh screens and missed frames.
+      const steps = Math.ceil(elapsed / (1 / 120));
+      const dt = elapsed / steps;
+      for (let i = 0; i < steps; i++) {
+        // Vertical drag is the primary gesture: it must make the paper lean, too. A softer
+        // rotational spring lets it rebound after position settles.
+        const targetTilt = Math.max(-12, Math.min(12, (props.x - x) * 0.3 + (props.y - y) * 0.45));
+        velocityX += ((props.x - x) * 300 - velocityX * 22) * dt;
+        velocityY += ((props.y - y) * 300 - velocityY * 22) * dt;
+        tiltVelocity += ((targetTilt - tilt) * 180 - tiltVelocity * 14) * dt;
+        x += velocityX * dt;
+        y += velocityY * dt;
+        tilt += tiltVelocity * dt;
+      }
+    }
+
+    // Leave room for both the fingertip and the paper's rotated corners. Cap upward lag so a fast
+    // upward drag cannot catch the readout.
+    const viewport = window.visualViewport;
+    const left = viewport?.offsetLeft ?? 0;
+    const top = viewport?.offsetTop ?? 0;
+    const width = viewport?.width ?? window.innerWidth;
+    const height = viewport?.height ?? window.innerHeight;
+    const viewportGutter = 16;
+    const availableWidth = Math.max(0, width - viewportGutter * 2);
+    const availableHeight = Math.max(0, height - viewportGutter * 2);
+    follower.style.maxInlineSize = `${availableWidth}px`;
+
+    // Preserve the full label when zoom makes the wrapped paper taller than the visual viewport.
+    // Scale the complete window rather than clipping it.
+    const naturalWidth = follower.offsetWidth;
+    const naturalHeight = follower.offsetHeight;
+    const angle = (Math.abs(tilt) * Math.PI) / 180;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    const horizontalExtent = (naturalWidth / 2) * cos + naturalHeight * sin;
+    const topExtent = naturalHeight * cos + (naturalWidth / 2) * sin;
+    const bottomExtent = (naturalWidth / 2) * sin;
+    const scale = Math.min(
+      1,
+      availableWidth / Math.max(1, horizontalExtent * 2),
+      availableHeight / Math.max(1, topExtent + bottomExtent),
+    );
+    const visibleHorizontalExtent = horizontalExtent * scale;
+    const visibleTopExtent = topExtent * scale;
+    const visibleBottomExtent = bottomExtent * scale;
+
+    // At the top edge there is no room above: step beside the finger.
+    const beside = props.y - 48 < top + visibleTopExtent + viewportGutter;
+    const targetX = beside ? props.x + (props.x < left + width / 2 ? 1 : -1) * (visibleHorizontalExtent + 48) : x;
+    const minX = left + visibleHorizontalExtent + viewportGutter;
+    const maxX = left + width - visibleHorizontalExtent - viewportGutter;
+    const px = minX <= maxX ? Math.max(minX, Math.min(maxX, targetX)) : left + width / 2;
+    const targetY = beside ? props.y + (visibleTopExtent + visibleBottomExtent) / 2 : Math.min(y - hoverDistance, props.y - 48);
+    const minY = top + visibleTopExtent + viewportGutter;
+    const maxY = top + height - visibleBottomExtent - viewportGutter;
+    const py = minY <= maxY ? Math.max(minY, Math.min(maxY, targetY)) : top + height / 2;
+    follower.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -100%) rotate(${tilt}deg) scale(${scale})`;
+    follower.style.visibility = "visible";
+    frame = requestAnimationFrame(draw);
+  };
+
+  return {
+    update(nextX, nextY, value) {
+      props.x = nextX;
+      props.y = nextY;
+      setValue(value);
+      if (!started) {
+        started = true;
+        x = nextX;
+        y = nextY;
+        draw(performance.now());
+      }
+    },
+    destroy() {
+      cancelAnimationFrame(frame);
+      follower.remove();
+    },
+  };
+}
+
+// ─── The Knob ────────────────────────────────────────────────────────────────
+
+function Knob(host, config) {
+  const props = {
     min: 0,
     max: 100,
     step: 1,
-    options: [],
-    formatValue: (v) => v.toString(),
+    formatValue: (value) => value.toString(),
+    haptic: true,
+    visual: "arc",
     tone: "ivory",
     sensitivity: 0.05,
     tapThreshold: 5,
+    tapDuration: 200,
     ...config,
   };
+  // Options are { label, value }; plain strings become both.
+  const options = props.options?.map((option) => (typeof option === "string" ? { label: option, value: option } : option));
+  const knobType = props.type;
+  const isSlider = knobType === "range" || knobType === "options";
+  let actualValue = props.value;
 
-  // Booleans are buttons; options are sliders with arrow keys; range has no keyboard path.
-  const el = document.createElement(knob.type === "boolean" ? "button" : "div");
-  el.className = "knob";
-  el.dataset.type = knob.type;
-  el.dataset.face = faceKind;
-  if (knob.type === "boolean") el.type = "button";
-  if (knob.type === "options") {
-    el.tabIndex = 0;
-    el.setAttribute("role", "slider");
-    el.setAttribute("aria-orientation", "vertical");
-    el.setAttribute("aria-valuemin", "0");
-    el.setAttribute("aria-valuemax", String(knob.options.length - 1));
+  const wrapper = document.createElement(knobType === "boolean" ? "button" : "div");
+  wrapper.className = "knob-wrapper instrument-control";
+  wrapper.dataset.type = knobType;
+  wrapper.dataset.visual = props.visual;
+  if (knobType === "boolean") wrapper.type = "button";
+  if (isSlider) {
+    wrapper.setAttribute("role", "slider");
+    wrapper.tabIndex = 0;
+    wrapper.setAttribute("aria-orientation", "vertical");
+    wrapper.setAttribute("aria-valuemin", String(knobType === "range" ? props.min : 0));
+    wrapper.setAttribute("aria-valuemax", String(knobType === "range" ? props.max : Math.max(0, options.length - 1)));
   }
-  if (knob.type !== "range") el.setAttribute("aria-label", knob.label);
-  el.innerHTML = `<div class="knob__face"></div><span class="knob__label"></span>`;
-  el.querySelector(".knob__label").textContent = knob.label;
-  host.append(el);
-  const paint = FACES[faceKind](el.querySelector(".knob__face"));
+  wrapper.setAttribute("aria-label", props.label);
+  wrapper.innerHTML = `<div class="knob-wrapper__face instrument-control__face"></div><span class="knob-wrapper__label instrument-control__label"></span>`;
+  wrapper.querySelector(".knob-wrapper__label").textContent = props.label;
+  const faceHost = wrapper.querySelector(".knob-wrapper__face");
+  host.append(wrapper);
+
+  // Default theme color
+  const defaultThemeColor = props.tone === "brass" ? "var(--brass)" : "hsla(0, 0%, 82%, 1)";
+  const themeColor = props.themeColor || defaultThemeColor;
+
+  const face = KnobFace(faceHost, { visual: props.visual, role: knobType, tone: props.tone });
+  const center = face.center;
+
+  const getCurrentOptionIndex = () => (options ?? []).findIndex((option) => option.value === actualValue);
+  const currentOptionIndex = () => Math.max(0, getCurrentOptionIndex());
+  const currentOptionLabel = () => options?.[currentOptionIndex()]?.label ?? String(actualValue);
+  const readoutValue = () =>
+    knobType === "range" ? formatKnobDisplayValue(props.formatValue(actualValue)) : currentOptionLabel();
+
+  // The centre of each role.
+  let paintCenter;
+  if (knobType === "range") {
+    center.insertAdjacentHTML(
+      "beforeend",
+      `<div class="knob-range-value"><span class="knob-range-value__number"></span><span class="knob-range-value__unit"></span></div>`,
+    );
+    const valueEl = center.querySelector(".knob-range-value");
+    const number = center.querySelector(".knob-range-value__number");
+    const unit = center.querySelector(".knob-range-value__unit");
+    paintCenter = () => {
+      const formatted = formatKnobDisplayValue(props.formatValue(actualValue));
+      // Extract numeric and unit parts from formatted value
+      const match = formatted.match(/^([+-]?(?:\d+\.?\d*|\.\d+))/);
+      const unitMatch = formatted.match(/^[+-]?(?:\d+\.?\d*|\.\d+)([A-Za-z%°]+.*)$/);
+      valueEl.style.color = themeColor;
+      number.textContent = match ? match[1] : formatted;
+      unit.textContent = unitMatch ? unitMatch[1].trim() : "";
+      unit.hidden = !unit.textContent;
+      face.paint({ role: knobType, value: (actualValue - props.min) / (props.max - props.min), color: themeColor });
+    };
+  } else if (knobType === "boolean") {
+    center.insertAdjacentHTML("beforeend", `<div class="knob-boolean__ball"></div>`);
+    const ball = center.querySelector(".knob-boolean__ball");
+    paintCenter = () => {
+      // Stroke color when active
+      const activeStrokeColor = actualValue ? themeColor : "hsla(0, 0%, 38%, 1)";
+      ball.style.backgroundColor = activeStrokeColor;
+      ball.style.color = activeStrokeColor;
+      ball.classList.toggle("brass", props.tone === "brass" && actualValue);
+      ball.classList.toggle("knob-boolean__ball--active", actualValue);
+      face.paint({ role: knobType, isActive: actualValue, color: activeStrokeColor });
+    };
+  } else {
+    center.insertAdjacentHTML("beforeend", `<span class="knob-options__viewport"></span>`);
+    const viewport = center.querySelector(".knob-options__viewport");
+    // Continuous knob drags can produce a new option roughly every 100ms. Keep one label during
+    // that burst so its text updates in place; a deliberate pause still gets the full rip.
+    const RAPID_CHANGE_WINDOW = 240;
+    let label = null;
+    let lastChangeAt = null;
+    let previousValue = actualValue;
+    const makeLabel = () => {
+      const el = document.createElement("span");
+      el.className = "knob-options__value";
+      viewport.append(el);
+      return el;
+    };
+    const fillLabel = (el, option, color) => {
+      const text = option?.label || String(actualValue);
+      const compact = Math.max(...text.split("\n").map((line) => line.replace(/\s/g, "").length));
+      el.textContent = text;
+      el.style.color = color;
+      el.classList.toggle("knob-options__value--long", compact > 7);
+      el.classList.toggle("knob-options__value--multiline", text.includes(" "));
+      el.classList.toggle("knob-options__value--linebreak", text.includes("\n"));
+    };
+    // The old label tears up while the next slides in.
+    const rip = () => {
+      const leaving = label;
+      label = makeLabel();
+      if (reducedMotion.matches) {
+        leaving.remove();
+        return;
+      }
+      label.classList.add("knob-rip-mode-enter-active");
+      leaving.classList.add("knob-rip-mode-leave-active");
+      const entering = label;
+      const enterDone = () => entering.classList.remove("knob-rip-mode-enter-active");
+      const leaveDone = () => leaving.remove();
+      entering.addEventListener("animationend", enterDone, { once: true });
+      leaving.addEventListener("animationend", leaveDone, { once: true });
+      // In case an animation never runs, end both after the rip's 360ms.
+      setTimeout(() => (enterDone(), leaveDone()), 400);
+    };
+    paintCenter = () => {
+      const index = getCurrentOptionIndex();
+      const option = options[index] || options[0];
+      const activeStrokeColor = option?.color || themeColor;
+      if (!label) label = makeLabel();
+      else if (actualValue !== previousValue) {
+        const now = Date.now();
+        const isRapidChange = lastChangeAt !== null && now - lastChangeAt < RAPID_CHANGE_WINDOW;
+        lastChangeAt = now;
+        if (!isRapidChange) rip();
+      }
+      previousValue = actualValue;
+      fillLabel(label, option, activeStrokeColor);
+      face.paint({ role: knobType, totalSegments: options.length, activeSegment: index, color: activeStrokeColor });
+    };
+  }
 
   function render() {
-    paint(faceState(knob));
-    el.dataset.value = String(knob.value);
-    if (knob.type === "boolean") el.setAttribute("aria-pressed", String(knob.value));
-    if (knob.type === "options") {
-      el.setAttribute("aria-valuenow", String(gesture.optionIndex()));
-      el.setAttribute("aria-valuetext", knob.value);
+    paintCenter();
+    wrapper.dataset.value = String(actualValue);
+    if (knobType === "boolean") wrapper.setAttribute("aria-pressed", String(Boolean(actualValue)));
+    if (knobType === "range") {
+      wrapper.setAttribute("aria-valuenow", String(actualValue));
+      wrapper.setAttribute("aria-valuetext", readoutValue());
     }
+    if (knobType === "options") {
+      wrapper.setAttribute("aria-valuenow", String(currentOptionIndex()));
+      wrapper.setAttribute("aria-valuetext", currentOptionLabel());
+    }
+    syncReadout();
   }
-  function setValue(next) {
-    if (next === knob.value) return;
-    knob.value = next;
+
+  // Emit handler: the parent's v-model updates and the knob redraws.
+  function handleValueUpdate(newValue) {
+    if (newValue === actualValue) return;
+    actualValue = newValue;
     render();
   }
 
-  const gesture = KnobGesture(el, knob, setValue, {
-    year: 2026,
-    // The hold swell: scale 1.15 on --ease-bounce over 600ms, in CSS.
-    onHold: (held) => el.classList.toggle("is-held", held),
-  });
+  // Enhanced interaction state with better gesture recognition
+  const interaction = {
+    isDragging: false,
+    isHeld: false,
+    activeTouchId: null,
+    gestureState: "idle", // idle | potential_tap | horizontal_scroll | confirmed_drag | gesture_ended
+    suppressClick: false,
+    start: { y: 0, x: 0, value: 0, time: 0, optionIndex: 0 },
+    current: { y: 0, x: 0, totalMovement: 0, velocity: 0, lastMoveTime: 0 },
+    // Accumulator for smooth value changes
+    valueAccumulator: 0,
+    optionAccumulator: 0, // Accumulator for options movement
+    lastHapticTrigger: 0,
+    lastOptionChange: 0, // Separate tracker for options debouncing
+    // Movement buffer for velocity calculation
+    movementBuffer: [],
+  };
 
-  // Keyboard: a boolean button clicks itself (detail 0); options step with the arrows.
-  el.addEventListener("click", (e) => {
-    if (knob.type === "boolean" && e.detail === 0) gesture.tap();
-  });
-  el.addEventListener("keydown", (e) => {
-    if (knob.type !== "options") return;
-    const count = knob.options.length;
-    const index = gesture.optionIndex();
-    let next;
-    if (e.key === "ArrowUp" || e.key === "ArrowRight") next = (index + 1) % count;
-    else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next = (index - 1 + count) % count;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = count - 1;
-    else return;
+  // The Readout follows the finger while a range or options knob is held.
+  let readout = null;
+  function syncReadout() {
+    const show = interaction.isHeld && knobType !== "boolean" && interaction.gestureState !== "horizontal_scroll";
+    if (show) {
+      readout ??= Readout(props.tone);
+      readout.update(interaction.current.x, interaction.current.y, readoutValue());
+    } else if (readout) {
+      readout.destroy();
+      readout = null;
+    }
+  }
+
+  // GSAP: the hold swell.
+  function setHeld(held) {
+    if (interaction.isHeld === held) return;
+    interaction.isHeld = held;
+    gsap.to(wrapper, { scale: held ? 1.15 : 1, duration: duration(0.6), ease: "elastic.out(1, 0.3)" });
+  }
+
+  let suppressClickTimeout;
+  const clearSuppressedClick = () => {
+    interaction.suppressClick = false;
+    if (suppressClickTimeout) {
+      clearTimeout(suppressClickTimeout);
+      suppressClickTimeout = undefined;
+    }
+  };
+  const armSuppressedClick = () => {
+    clearSuppressedClick();
+    interaction.suppressClick = true;
+    // Touchstart.preventDefault usually prevents a compatibility click, but expire the guard so a
+    // later real pointer click cannot be lost forever.
+    suppressClickTimeout = setTimeout(clearSuppressedClick, 500);
+  };
+
+  // Enhanced gesture detection and interaction
+  function handleStart(e) {
+    if (interaction.isHeld) return;
+    if ("button" in e && e.button !== 0) return;
+
     e.preventDefault();
-    setValue(knob.options[next]);
-  });
+    e.stopPropagation();
+    // added for this pen: a press focuses the knob without the keyboard ring (see the CSS)
+    if (isSlider) wrapper.classList.add("is-pointer-focus");
+    if (isSlider) wrapper.focus();
+
+    const initiatingTouch = "touches" in e ? e.changedTouches[0] ?? e.touches[e.touches.length - 1] : null;
+    if ("touches" in e && !initiatingTouch) return;
+    interaction.activeTouchId = initiatingTouch?.identifier ?? null;
+    const clientY = initiatingTouch?.clientY ?? e.clientY;
+    const clientX = initiatingTouch?.clientX ?? e.clientX;
+    const now = Date.now();
+
+    // Reset interaction state
+    interaction.gestureState = "potential_tap";
+    interaction.isDragging = false;
+    clearSuppressedClick();
+    interaction.valueAccumulator = 0;
+    interaction.optionAccumulator = 0; // Reset options accumulator
+    interaction.lastOptionChange = 0; // Reset options debounce
+    interaction.movementBuffer = [];
+
+    // Store initial state
+    interaction.start = { y: clientY, x: clientX, value: actualValue, time: now, optionIndex: getCurrentOptionIndex() };
+    interaction.current = { y: clientY, x: clientX, totalMovement: 0, velocity: 0, lastMoveTime: now };
+    setHeld(true);
+    syncReadout();
+
+    // Add global event listeners
+    window.addEventListener("blur", cancelGesture);
+    if ("touches" in e) {
+      document.addEventListener("touchmove", handleMove, { passive: false });
+      document.addEventListener("touchend", handleEnd);
+      document.addEventListener("touchcancel", handleEnd);
+    } else {
+      document.addEventListener("mousemove", handleMove);
+      document.addEventListener("mouseup", handleEnd);
+    }
+  }
+
+  function handleMove(event) {
+    if (!interaction.isHeld) return;
+
+    const activeTouch =
+      "touches" in event ? Array.from(event.touches).find((touch) => touch.identifier === interaction.activeTouchId) : null;
+    if ("touches" in event && !activeTouch) return;
+    const clientY = activeTouch?.clientY ?? event.clientY;
+    const clientX = activeTouch?.clientX ?? event.clientX;
+    const now = Date.now();
+    const deltaFromStartX = clientX - interaction.start.x;
+    const deltaFromStartY = clientY - interaction.start.y;
+
+    // Update current position
+    const deltaY = interaction.current.y - clientY;
+    interaction.current.y = clientY;
+    interaction.current.x = clientX;
+
+    // Calculate total movement from start
+    const totalMovement = Math.sqrt(
+      Math.pow(clientY - interaction.start.y, 2) + Math.pow(clientX - interaction.start.x, 2),
+    );
+    interaction.current.totalMovement = totalMovement;
+
+    // Update movement buffer for velocity calculation
+    interaction.movementBuffer.push({ y: clientY, time: now });
+    if (interaction.movementBuffer.length > 5) interaction.movementBuffer.shift();
+
+    // Calculate velocity
+    if (interaction.movementBuffer.length >= 2) {
+      const recent = interaction.movementBuffer[interaction.movementBuffer.length - 1];
+      const previous = interaction.movementBuffer[interaction.movementBuffer.length - 2];
+      const timeDelta = recent.time - previous.time;
+      if (timeDelta > 0) interaction.current.velocity = (previous.y - recent.y) / timeDelta;
+    }
+    syncReadout();
+
+    // Gesture state machine
+    if (interaction.gestureState === "potential_tap" && totalMovement > props.tapThreshold) {
+      const absX = Math.abs(deltaFromStartX);
+      const absY = Math.abs(deltaFromStartY);
+
+      if (absX > absY * 1.15) {
+        interaction.gestureState = "horizontal_scroll";
+        interaction.isDragging = true;
+        interaction.suppressClick = true;
+        syncReadout();
+      } else if (absY > absX * 1.05) {
+        interaction.gestureState = "confirmed_drag";
+        interaction.isDragging = true;
+        interaction.suppressClick = true;
+      } else {
+        return;
+      }
+    }
+
+    if (interaction.gestureState === "horizontal_scroll") {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    // Only process movement if we're in confirmed drag state
+    if (interaction.gestureState !== "confirmed_drag") return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    interaction.current.lastMoveTime = now;
+
+    if (knobType === "range") handleRangeMovement(deltaY);
+    else if (knobType === "boolean") handleBooleanMovement(deltaY);
+    else if (knobType === "options" && options?.length) handleOptionsMovement(deltaY);
+  }
+
+  // Pointer and keyboard changes share the same step grid, anchored at min.
+  const quantizeRangeValue = (value) => {
+    if (value <= props.min) return props.min;
+    if (value >= props.max) return props.max;
+    let newValue = value;
+    if (props.step > 0) {
+      const stepsFromMin = Math.round((newValue - props.min) / props.step);
+      newValue = props.min + stepsFromMin * props.step;
+    }
+    return Math.max(props.min, Math.min(props.max, newValue));
+  };
+
+  // Keyboard steps move along the min-anchored grid in the direction of travel, so a max that sits
+  // between steps does not make the first step down skip one.
+  const stepRangeValue = (value, steps) => {
+    if (!(props.step > 0)) return quantizeRangeValue(value + steps);
+    const position = (value - props.min) / props.step;
+    const index = steps > 0 ? Math.floor(position + 1e-9) + steps : Math.ceil(position - 1e-9) + steps;
+    return quantizeRangeValue(props.min + index * props.step);
+  };
+
+  function handleRangeMovement(deltaY) {
+    // Enhanced range movement with controlled sensitivity
+    const range = props.max - props.min;
+
+    // Much more conservative base sensitivity
+    let sensitivity = props.sensitivity * 0.25; // Reduce base sensitivity significantly
+
+    // More conservative dynamic scaling based on range
+    if (range < 1) sensitivity *= 0.4; // Even more precise for small ranges
+    else if (range > 100) sensitivity *= 1.2; // Less aggressive for large ranges
+
+    // Reduced velocity-based acceleration (optional and subtle)
+    const velocityFactor = Math.min(Math.abs(interaction.current.velocity) * 0.02, 0.3);
+    const finalSensitivity = sensitivity * (1 + velocityFactor);
+
+    // Calculate raw change with reduced multiplier
+    const rawChange = deltaY * finalSensitivity * range * 0.4; // Additional reduction
+
+    // Add to accumulator for smoother transitions
+    interaction.valueAccumulator += rawChange;
+
+    // Higher threshold for changes to require more deliberate movement
+    const changeThreshold = props.step * 0.6;
+    if (Math.abs(interaction.valueAccumulator) >= changeThreshold) {
+      const newValue = quantizeRangeValue(actualValue + interaction.valueAccumulator);
+
+      // Only update if value actually changed
+      if (newValue !== actualValue) {
+        handleValueUpdate(newValue);
+        triggerSmartHaptic();
+        interaction.valueAccumulator = 0; // Reset accumulator
+      }
+    }
+  }
+
+  function handleBooleanMovement(deltaY) {
+    // Enhanced boolean toggle with higher threshold for deliberate action
+    const TOGGLE_THRESHOLD = 15;
+
+    if (Math.abs(deltaY) >= TOGGLE_THRESHOLD) {
+      const newValue = deltaY > 0; // Down = true, up = false
+
+      if (newValue !== actualValue) {
+        handleValueUpdate(newValue);
+        triggerSmartHaptic();
+      }
+    }
+  }
+
+  function handleOptionsMovement(deltaY) {
+    // Enhanced options cycling with cumulative movement and smooth debouncing
+    const CYCLE_THRESHOLD = 15; // Threshold for one option change
+    const MIN_CYCLE_INTERVAL = 100; // Minimum time between option changes
+
+    // Add movement to accumulator
+    interaction.optionAccumulator += deltaY;
+
+    // Check if we've accumulated enough movement for a change
+    if (Math.abs(interaction.optionAccumulator) >= CYCLE_THRESHOLD) {
+      const now = Date.now();
+      if (now - interaction.lastOptionChange < MIN_CYCLE_INTERVAL) return; // Debounce rapid cycling
+
+      const currentIndex = getCurrentOptionIndex();
+      const direction = interaction.optionAccumulator > 0 ? 1 : -1;
+
+      // Calculate how many steps we should take based on accumulated movement
+      const steps = Math.floor(Math.abs(interaction.optionAccumulator) / CYCLE_THRESHOLD);
+
+      const nextIndex = (currentIndex + direction * steps + options.length) % options.length;
+      const nextValue = options[nextIndex].value;
+
+      if (nextValue !== actualValue) {
+        handleValueUpdate(nextValue);
+        triggerSmartHaptic();
+        interaction.lastOptionChange = now;
+
+        // Reset accumulator after successful change
+        interaction.optionAccumulator = 0;
+      }
+    }
+  }
+
+  function removeGestureListeners() {
+    document.removeEventListener("touchmove", handleMove);
+    document.removeEventListener("touchend", handleEnd);
+    document.removeEventListener("touchcancel", handleEnd);
+    document.removeEventListener("mousemove", handleMove);
+    document.removeEventListener("mouseup", handleEnd);
+    window.removeEventListener("blur", cancelGesture);
+  }
+
+  function cancelGesture() {
+    setHeld(false);
+    interaction.isDragging = false;
+    interaction.activeTouchId = null;
+    interaction.gestureState = "idle";
+    removeGestureListeners();
+    syncReadout();
+  }
+
+  function handleEnd(event) {
+    const isTouchEvent = "changedTouches" in event;
+    if (isTouchEvent) {
+      const endedActiveTouch = Array.from(event.changedTouches).some(
+        (touch) => touch.identifier === interaction.activeTouchId,
+      );
+      if (!endedActiveTouch) return;
+      if (event.type === "touchcancel") {
+        cancelGesture();
+        return;
+      }
+    }
+
+    if (interaction.gestureState !== "potential_tap") {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    const touchDuration = Date.now() - interaction.start.time;
+
+    // Mouse taps are completed by the native click that follows mouseup. Touch browsers may
+    // synthesize that click later, so handle touch taps here and consume the synthesized click.
+    if (
+      isTouchEvent &&
+      interaction.gestureState === "potential_tap" &&
+      touchDuration < props.tapDuration &&
+      interaction.current.totalMovement <= props.tapThreshold
+    ) {
+      handleTap();
+      armSuppressedClick();
+    }
+
+    // Clean up state
+    interaction.gestureState = "gesture_ended";
+    interaction.isDragging = false;
+    setHeld(false);
+    interaction.activeTouchId = null;
+    interaction.valueAccumulator = 0;
+    interaction.optionAccumulator = 0;
+    interaction.movementBuffer = [];
+
+    removeGestureListeners();
+    interaction.gestureState = "idle";
+    syncReadout();
+  }
+
+  function handleClick(e) {
+    // Keyboard activation dispatches a click with detail 0. It must remain independent from a
+    // pending pointer-click guard after a touch gesture.
+    const isKeyboardClick = e.detail === 0;
+    if (interaction.isDragging || (interaction.suppressClick && !isKeyboardClick)) {
+      clearSuppressedClick();
+      return;
+    }
+
+    clearSuppressedClick();
+    e.preventDefault();
+    e.stopPropagation();
+    handleTap();
+  }
+
+  const selectOptionAt = (index, wrap = true) => {
+    if (!options?.length) return;
+    const normalizedIndex = wrap ? (index + options.length) % options.length : Math.max(0, Math.min(options.length - 1, index));
+    const nextValue = options[normalizedIndex].value;
+    if (nextValue === actualValue) return;
+    handleValueUpdate(nextValue);
+    if (props.haptic) triggerUIHaptic();
+  };
+
+  function handleKeydown(event) {
+    if (knobType === "range") {
+      let nextValue;
+      const value = actualValue;
+      switch (event.key) {
+        case "ArrowUp":
+        case "ArrowRight":
+          nextValue = stepRangeValue(value, 1);
+          break;
+        case "ArrowDown":
+        case "ArrowLeft":
+          nextValue = stepRangeValue(value, -1);
+          break;
+        case "PageUp":
+          nextValue = stepRangeValue(value, 10);
+          break;
+        case "PageDown":
+          nextValue = stepRangeValue(value, -10);
+          break;
+        case "Home":
+          nextValue = props.min;
+          break;
+        case "End":
+          nextValue = props.max;
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (nextValue !== actualValue) {
+        handleValueUpdate(nextValue);
+        triggerSmartHaptic();
+      }
+      return;
+    }
+
+    if (knobType !== "options" || !options?.length) return;
+
+    let nextIndex;
+    if (event.key === "ArrowUp" || event.key === "ArrowRight") nextIndex = currentOptionIndex() + 1;
+    else if (event.key === "ArrowDown" || event.key === "ArrowLeft") nextIndex = currentOptionIndex() - 1;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = options.length - 1;
+
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    selectOptionAt(nextIndex, false);
+  }
+
+  function handleTap() {
+    if (knobType === "boolean") {
+      handleValueUpdate(!actualValue);
+      if (props.haptic) triggerUIHaptic();
+    } else if (knobType === "options" && options) {
+      selectOptionAt(currentOptionIndex() + 1);
+    }
+  }
+
+  // Smart haptic feedback with throttling, and a scale pulse with each tick.
+  function triggerSmartHaptic() {
+    if (!props.haptic) return;
+    const now = Date.now();
+    const MIN_HAPTIC_INTERVAL = 50; // Minimum time between haptic triggers
+
+    if (now - interaction.lastHapticTrigger >= MIN_HAPTIC_INTERVAL) {
+      triggerUIHaptic();
+      interaction.lastHapticTrigger = now;
+      if (!reducedMotion.matches) {
+        gsap.to(wrapper, { scale: 1, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.inOut" });
+      }
+    }
+  }
+
+  wrapper.addEventListener("mousedown", handleStart);
+  wrapper.addEventListener("touchstart", handleStart);
+  wrapper.addEventListener("click", handleClick);
+  wrapper.addEventListener("keydown", handleKeydown);
+  wrapper.addEventListener("keydown", () => wrapper.classList.remove("is-pointer-focus"), { capture: true });
+  wrapper.addEventListener("blur", () => wrapper.classList.remove("is-pointer-focus"));
   render();
 }
 
-// ═══ The samples: real knobs from each era ═══════════════════════════════════
+// ═══ The samples ═════════════════════════════════════════════════════════════
 
-// June 2025: Tempo and Octave from the pattern player, and the blob settings from the config panel.
-const fmt = (value) => `${value}`;
-const JUNE_PLAYER = [
-  { paramName: "Tempo", value: 120, min: 60, max: 180, step: 10, formatValue: fmt },
-  { paramName: "Octave", value: 4, min: 3, max: 5, step: 1, formatValue: fmt },
-];
-const onOff = (value) => (value === 1 ? "ON" : "OFF");
-const JUNE_CONFIG = [
-  { paramName: "Is Enabled", value: 1, min: 0, max: 1, step: 1, formatValue: onOff },
-  { paramName: "Base Size Ratio", value: 0.4, min: 0.1, max: 1, step: 0.05 },
-  { paramName: "Opacity", value: 0.4, min: 0, max: 1, step: 0.05 },
-  { paramName: "Blur Radius", value: 60, min: 0, max: 100, step: 5 },
-  { paramName: "Fade Out Duration", value: 1.5, min: 0.1, max: 5, step: 0.1 },
-  { paramName: "Glow Enabled", value: 1, min: 0, max: 1, step: 1, formatValue: onOff },
-];
-
-// July 2025: Lucide icons (ISC) as inline SVG.
+// Lucide icons (ISC) as inline SVG.
 const icon = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const SPEAKER =
   '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>';
@@ -985,7 +1553,8 @@ const ICONS = {
   square: icon('<rect width="18" height="18" x="3" y="3" rx="2"/>'),
 };
 
-const JULY = [
+// 2025: the sequencer's knobs, and the keyboard bar.
+const RING_PANEL = [
   { type: "range", label: "Tempo", value: 120, min: 60, max: 180, formatValue: (v) => `${v}`, themeColor: "hsla(43, 96%, 56%, 1)" },
   { type: "range", label: "Fade Out", value: 1.5, min: 0.1, max: 5, step: 0.1, formatValue: (v) => `${v}s` },
   { type: "boolean", label: "Sound", value: true, themeColor: "hsla(200, 70%, 50%, 1)", iconTrue: ICONS.volume2, iconFalse: ICONS.volumeX },
@@ -1003,39 +1572,58 @@ const JULY = [
       { value: "gold", label: "Gold", color: "hsla(43, 96%, 56%, 1)" },
     ],
   },
-  // The Play button
+  { type: "button", label: "Play", value: false, icon: ICONS.play, iconActive: ICONS.square },
+];
+const SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const RING_BAR = [
+  { type: "range", label: "Octave", value: 4, min: 1, max: 8, step: 1 },
+  { type: "range", label: "Rows", value: 3, min: 1, max: 8, step: 2 },
+  { type: "options", label: "Key", value: "C", options: SHARPS.map((note) => ({ label: note, value: note })) },
   {
-    type: "button",
-    label: "Play",
-    value: false,
-    readyColor: "hsla(120, 70%, 50%, 1)",
-    activeColor: "hsla(0, 84%, 60%, 1)",
-    icon: ICONS.play,
-    iconActive: ICONS.square,
+    type: "options",
+    label: "Mode",
+    value: "major",
+    options: [
+      { label: "Major", value: "major", color: "hsl(0, 100%, 95%)" }, // warm white
+      { label: "Minor", value: "minor", color: "hsl(240, 100%, 95%)" }, // cool white
+    ],
   },
+  { type: "boolean", label: "Drawer", value: true },
 ];
 
-// September 2026: the same knobs for every face.
-const MODES = ["Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian"];
-const SHAPES = ["Sine", "Tri", "Saw"];
-const BENCH = {
-  brass: [
-    { type: "range", tone: "brass", label: "Volume", value: 64 },
-    { type: "boolean", tone: "brass", label: "Sync", value: true },
-    { type: "options", tone: "brass", label: "Mode", value: "Phrygian", options: MODES },
-  ],
-  ivory: [
-    { type: "range", label: "Release", value: 3.5, min: 0, max: 10, step: 0.1, formatValue: (v) => `${v.toFixed(1)}s` },
-    { type: "boolean", label: "Latch", value: false },
-    { type: "options", label: "Shape", value: "Tri", options: SHAPES },
-  ],
-};
+// 2026: the specimen knobs, brass and ivory, and the Control Bar.
+const MODES = [
+  "Major", "Minor", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian", "Harmonic Minor", "Melodic Minor",
+  "Major Pentatonic", "Minor Pentatonic", "Major Blues", "Minor Blues", "Chromatic",
+].map((label) => ({ label, value: label.toLowerCase() }));
+const SPECIMEN = [
+  { type: "range", tone: "brass", label: "Volume", value: 64 },
+  { type: "boolean", tone: "brass", label: "Sync", value: true },
+  { type: "options", tone: "brass", label: "Mode", value: "phrygian", options: MODES },
+  { type: "range", label: "Release", value: 3.5, min: 0, max: 10, step: 0.1, formatValue: (v) => `${v.toFixed(1)}s` },
+  { type: "boolean", label: "Latch", value: false },
+  { type: "options", label: "Shape", value: "TRI", options: ["SIN", "TRI", "SAW"] },
+];
+const KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const STYLES = [
+  ["together", "Together"], ["strum-up", "Strum ↑"], ["strum-down", "Strum ↓"],
+  ["arp-up", "Arp ↑"], ["arp-up-down", "Arp ↕"], ["repeat", "Repeat"],
+].flatMap(([value, label]) =>
+  value === "repeat" || value.startsWith("arp-")
+    ? [4, 8, 16].map((rate) => ({ value: `${value}:${rate}`, label: `${label}\n1/${rate}` }))
+    : [{ value, label }],
+);
+const CONTROL_BAR = [
+  { type: "options", label: "Key", value: "C", options: KEYS.map((label, i) => ({ label, value: SHARPS[i] })) },
+  { type: "options", label: "Mode", value: "major", options: MODES },
+  { type: "range", label: "BPM", value: 120, min: 40, max: 220, step: 1 },
+  { type: "range", label: "Octave", value: 4, min: 1, max: 8, step: 1 },
+  { type: "options", label: "Style", value: "together", options: STYLES },
+];
 
-for (const config of JUNE_PLAYER) ArcKnob(document.getElementById("june-player"), config);
-for (const config of JUNE_CONFIG) ArcKnob(document.getElementById("june-config"), config);
-for (const id of ["ring-big", "ring-bar"]) {
-  for (const config of JULY) RingKnob(document.getElementById(id), config);
-}
-for (const host of document.querySelectorAll(".face-row[data-face]")) {
-  for (const config of BENCH[host.dataset.set]) FaceKnob(host, host.dataset.face, config);
+for (const config of RING_PANEL) RingKnob(document.getElementById("ring2025-panel"), config);
+for (const config of RING_BAR) RingKnob(document.getElementById("ring2025-bar"), config);
+for (const visual of ["arc", "ring"]) {
+  for (const config of SPECIMEN) Knob(document.getElementById(`${visual}-specimen`), { ...config, visual });
+  for (const config of CONTROL_BAR) Knob(document.getElementById(`${visual}-bar`), { ...config, visual });
 }
