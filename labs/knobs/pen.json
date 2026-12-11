@@ -1,0 +1,15 @@
+{
+  "title": "Knobs (EmotiTone)",
+  "description": "Three knobs from EmotiTone, each with its own drag, timing and vibration. The hand-made ring knob (July 2025): range, toggle, options and button on one circle drawn with GSAP DrawSVG. The 2026 Knob, made with AI agents, in its two editions: Digital Arc, a flat meter, and Analog Ring, an LED collar. Drag vertically to set, tap to toggle; on Android every step vibrates. Made for EmotiTone, 2025-26. Icons from Lucide (ISC). Fonts: Oswald and JetBrains Mono (OFL).",
+  "tags": ["knob", "svg", "gsap", "drawsvg", "haptics"],
+  "scripts": [
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js",
+    "https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"
+  ],
+  "styles": [
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/500.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/600.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/700.css",
+    "https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.2.5/700.css"
+  ]
+}

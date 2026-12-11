@@ -1,0 +1,106 @@
+<!--
+  Knobs (EmotiTone): three knobs.
+  - The ring knob, July 2025, hand-made: range, toggle, options and button on one circle drawn by GSAP's DrawSVGPlugin.
+  - The 2026 Knob in its two editions, Digital Arc and Analog Ring, made with AI agents. Both editions share one Knob.
+  Each era keeps its own drag, timing and vibration.
+-->
+<main class="page">
+  <header class="intro">
+    <p class="eyebrow">EmotiTone · 2025 and 2026</p>
+    <h1>Knobs</h1>
+    <p class="lede">
+      Three knobs from EmotiTone: the hand-made ring knob that ran in the app from July 2025 to September 2026,
+      and the two editions of the Knob it uses now, Digital Arc and Analog Ring. Each keeps its own drag, timing
+      and vibration.
+    </p>
+    <p class="hint">
+      Drag a knob up or down. Tap a toggle, an options knob or the button. On a phone that can vibrate from the
+      web (Android), every step ticks.
+    </p>
+  </header>
+
+  <!-- ─── The ring knob, 2025 ──────────────────────────────────────────── -->
+  <section class="era era--ring2025" aria-labelledby="ring2025-title">
+    <header class="era__head">
+      <p class="era__date"><time datetime="2025-07">July 2025</time></p>
+      <div class="era__text">
+        <h2 id="ring2025-title">Ring knob</h2>
+        <p class="era__how"><span class="made made--hand">Hand-made</span> · in the app July 2025 to September 2026</p>
+        <p>
+          Range, toggle, options and button knobs, each drawn on one SVG circle. Past a 5px threshold a vertical
+          drag feeds a step accumulator: on a short range one step takes about 17px, a little less when the
+          finger moves fast. Options step every 15px, at most every 100ms. The press, each step and each tap
+          vibrate for 10ms, and each step pulses the knob.
+        </p>
+      </div>
+    </header>
+    <div class="era__stages era__stages--stack">
+      <figure class="stage">
+        <div class="ring-panel"><div class="ring-row" id="ring2025-panel"></div></div>
+        <figcaption>At 2× · the sequencer's knobs. Tap <b>Color</b> past Gold: the segments carry on clockwise</figcaption>
+      </figure>
+      <figure class="stage">
+        <div class="ring-bar"><div class="ring-row ring-row--bar" id="ring2025-bar"></div></div>
+        <figcaption>Actual size · 48px, the keyboard bar</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ─── Digital Arc, 2026 ────────────────────────────────────────────── -->
+  <section class="era era--arc" aria-labelledby="arc-title">
+    <header class="era__head">
+      <p class="era__date"><time datetime="2026-10">October 2026</time></p>
+      <div class="era__text">
+        <h2 id="arc-title">Digital Arc</h2>
+        <p class="era__how"><span class="made made--agent">Made with AI agents</span> · the Knob in the app now</p>
+        <p>
+          A flat meter: a hairline track and a butt-ended value stroke with a glow. The drag is the 2025 code with
+          a few additions: a mostly sideways drag is left alone, steps count from the minimum, and a segment
+          display floats above the finger while it holds. Each step and each tap vibrates for 10ms; the press no
+          longer does.
+        </p>
+      </div>
+    </header>
+    <div class="era__stages era__stages--stack">
+      <figure class="stage">
+        <div class="knob-panel"><div class="knob-row" id="arc-specimen"></div></div>
+        <figcaption>At 2× · brass and ivory, range, boolean and options</figcaption>
+      </figure>
+      <figure class="stage">
+        <div class="control-bar" id="arc-bar"></div>
+        <figcaption>Actual size · 48px, the Control Bar</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ─── Analog Ring, 2026 ────────────────────────────────────────────── -->
+  <section class="era era--ring" aria-labelledby="ring-title">
+    <header class="era__head">
+      <p class="era__date"><time datetime="2026-10">October 2026</time></p>
+      <div class="era__text">
+        <h2 id="ring-title">Analog Ring</h2>
+        <p class="era__how"><span class="made made--agent">Made with AI agents</span> · the Knob in the app now</p>
+        <p>
+          The same Knob with its other face: fifteen hand-cut LED chads round a dark well, each lit 14ms after the
+          one before, so the light chases round the collar. The app picks one edition per load; the drag, the
+          readout and the vibration are the same.
+        </p>
+      </div>
+    </header>
+    <div class="era__stages era__stages--stack">
+      <figure class="stage">
+        <div class="knob-panel"><div class="knob-row" id="ring-specimen"></div></div>
+        <figcaption>At 2× · brass and ivory, range, boolean and options</figcaption>
+      </figure>
+      <figure class="stage">
+        <div class="control-bar" id="ring-bar"></div>
+        <figcaption>Actual size · 48px, the Control Bar</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <footer class="credit">
+    Made by Burooj for EmotiTone, 2025&ndash;26. The ring knob is hand-made; the Digital Arc and Analog Ring faces were made
+    with AI agents. Icons from <a href="https://lucide.dev">Lucide</a>.
+  </footer>
+</main>

@@ -1,0 +1,6 @@
+{
+  "title": "Brass: gradient, screen-blend sheen and glow (EmotiTone, 2026)",
+  "description": "The brass finish from the EmotiTone design system and its Melograph port: a seven-stop 160deg gradient, a 110deg light band blended with screen and swept by background-position over 6.5s, and a glow. Shown on a key, a button and a dial, with the sheen on hover and always on. Made with AI agents for EmotiTone and Melograph, 2026. Mic icon from Lucide (ISC).",
+  "tags": ["css", "gradient", "mix-blend-mode", "brass", "button"],
+  "styles": ["https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/700.css"]
+}
