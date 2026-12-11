@@ -1,5 +1,5 @@
-/* Page flip: Dotfight's rulebook, September 2026. From rulebook.css (the desk, the lamp,
-   the exercise book and its squared paper) and book.css (the book: leaves, folds, shadows).
+/* Page flip: Dotfight's rulebook, September 2026. The desk, the lamp, the exercise book and
+   its squared paper, then the book: leaves, folds, shadows.
    pen.js sets --pw/--ph (a page), --sx (where the spine is) and --L (a box big enough to
    clip along any fold). */
 
@@ -58,7 +58,7 @@ a { color: inherit; }
 html:not(.ready) main, html:not(.ready) header.book, html:not(.ready) .stage, html:not(.ready) .turner { visibility: hidden; }
 html:not(.ready) .dark { animation-play-state: paused; }
 
-/* on the desk, where the game has its "play" and "read as one page" buttons: the credit and how to turn */
+/* on the desk: the credit and how to turn */
 .credit, .hint {
   position: fixed; top: calc(env(safe-area-inset-top) + 12px); z-index: 41; margin: 0;
   font-family: var(--hand); font-weight: 700; font-size: 18px; line-height: 1;
@@ -305,7 +305,7 @@ figure { margin: 14px -10px 12px -24px; }
 figure svg { display: block; width: 100%; height: auto; mix-blend-mode: multiply; overflow: visible; }
 figcaption { margin-top: 2px; font-family: var(--hand); font-size: 17px; color: var(--lead); text-align: right; transform: rotate(-0.6deg); }
 
-/* the drawings: ballpoint and pencil (stand-ins for the game's own ink renderer) */
+/* the drawings: ballpoint and pencil */
 figure .ink, figure .flap { fill: none; stroke: var(--blue); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 figure .flap { fill: rgba(27, 56, 153, 0.05); }
 figure .ink-dot, figure .ink-dot circle { fill: var(--blue); }

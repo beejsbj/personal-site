@@ -1,7 +1,5 @@
 // Page flip: a bound book whose leaves turn like paper.
-// By Burooj, from Dotfight's rulebook (dotfight.vercel.app/rules), September 2026.
-// Ported from beejsbj/dotfight@0316d38: src/rulebook/book.ts (the maths, unchanged but for
-// the types), src/rulebook/flip.ts (the turning) and the desk and paper textures.
+// From Dotfight's rulebook, September 2026.
 //
 // The leaf lifts about the spine, its corner curls over along a fold and stands up off the
 // page, showing its back, throwing shadows, all seen in perspective from above; then it
@@ -11,7 +9,7 @@
 // compositor does the work. `window.book` is a handle for filming and measuring.
 
 // ===================================================================================
-// book.ts: the book as a bound book, in numbers. No DOM here.
+// The book as a bound book, in numbers. No DOM here.
 //
 // A "position" counts leaves turned. At a whole number the book lies open;
 // 2.4 means leaf 2 is 40% of the way over. Content pages are numbered from 1;
@@ -191,10 +189,10 @@ function fold(t, W, H, top = false, L = 4 * (W + H)) {
 }
 
 // ===================================================================================
-// flip.ts: the book you turn.
+// The book you turn.
 // ===================================================================================
 
-// The book's one clock (clock.ts), so every animation can be stepped frame by frame when filmed.
+// The book's one clock, so every animation can be stepped frame by frame when filmed.
 const clock = { now: () => performance.now() };
 
 const el = (tag, cls = "") => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -209,8 +207,7 @@ function openBook(o) {
   const html = document.documentElement;
   const cover = document.querySelector("header.book");
   const main = document.querySelector("main");
-  // The game flows its rules onto as many pages as the screen needs (paginate.ts); here the
-  // pages are written out already, and each one's writing is squeezed to fit (see build).
+  // The pages are written out already, and each one's writing is squeezed to fit (see build).
   const pages = [...main.querySelectorAll(":scope > .pg")];
   const n = pages.length;
   pages.forEach((pg, i) => { pg.setAttribute("role", "group"); pg.setAttribute("aria-label", `Page ${i + 1}`); });
@@ -338,8 +335,8 @@ function openBook(o) {
       const most = Math.floor(room * 0.52 * (fw / fh));
       if (most < W - 80) { fig.style.maxWidth = `${most}px`; fig.style.marginLeft = fig.style.marginRight = "auto"; }
     }
-    // writing that runs off the bottom of its page is written smaller, as the game squeezes
-    // what can't fit (zoom, down to 0.3): here the largest zoom that fits, found by halving
+    // writing that runs off the bottom of its page is written smaller
+    // (zoom, down to 0.3): the largest zoom that fits, found by halving
     for (const pg of pages) {
       const flow = pg.querySelector(".flow");
       const kids = [...flow.children];
@@ -735,7 +732,7 @@ function openBook(o) {
 }
 
 // ===================================================================================
-// The desk and the paper, painted by the game's own texture code (textures.ts, ink.ts).
+// The desk and the paper, painted in code.
 // ===================================================================================
 
 function rng(seed) {
@@ -815,7 +812,7 @@ function paperGrain(w, h, seed, tooth = 1, foxing = "rgba(170, 130, 60, 0.07)") 
 }
 
 // ===================================================================================
-// main.ts: paint the desk and the paper, wait for the handwriting, bind the book.
+// Paint the desk and the paper, wait for the handwriting, bind the book.
 // ===================================================================================
 
 const root = document.documentElement;
