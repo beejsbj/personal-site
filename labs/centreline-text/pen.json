@@ -1,6 +1,6 @@
 {
   "title": "Centre line: a word thinned and written by one thread (Hion, 2026)",
-  "description": "Type a word: its letters are drawn on a canvas, read back as a bitmap, thinned to a one-pixel centre line (Zhang-Suen), pruned of short spurs with a slider, then written by one thread, each letter in one stroke. Made for the Hion lens of burooj.dev, 2026. Builds on Zhang and Suen's thinning algorithm (1984). Set in Aboreto by The Aboreto Project Authors (OFL).",
+  "description": "Type a word: its letters are drawn on a canvas, read back as a bitmap, thinned to a one-pixel centre line (Zhang-Suen), pruned of short spurs with a slider, then written by one thread, each letter in one stroke. Made with AI agents for the Hion lens of burooj.dev, 2026. Builds on Zhang and Suen's thinning algorithm (1984). Set in Aboreto by The Aboreto Project Authors (OFL).",
   "tags": ["canvas", "zhang-suen", "skeletonization", "typography", "lettering"],
   "styles": ["https://cdn.jsdelivr.net/npm/@fontsource/aboreto@5.3.0/index.css"]
 }
