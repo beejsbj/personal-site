@@ -1,4 +1,4 @@
-/* Punch card. Burooj (agent-built), Fitness lab app, November 2026. */
+/* Punch card. From the Fitness app, November 2026. */
 :root {
   --ground: #eceae5; --card: #faf9f6; --slip: #fffefb; --sunk: #e4e1da;
   --line: #d9d6ce; --line-strong: #b9b5ab;
@@ -20,7 +20,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; font-weight: 650; }
 .row + .row { border-top: 1px dashed var(--line-strong); }
 .row h2 { margin: 0 0 10px; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--type-2); }
 
-/* ---- The slice, from components.css ---- */
+/* ---- card ---- */
 .holes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .hole {
   width: 60px; height: 60px; border-radius: 50%;
@@ -36,14 +36,14 @@ h1 { margin: 4px 0 6px; font-size: 30px; font-weight: 650; }
 /* not reached yet: a printed outline */
 .hole.ahead { border: 1.5px dashed var(--line-strong); color: var(--type-3); }
 .hole.ahead > span { font-weight: 500; }
-/* punched: the desk shows through, and his number is written in it */
+/* punched: the desk shows through, and a handwritten number is written in it */
 .hole.punched { background: var(--ground); box-shadow: inset 0 1.5px 3px rgba(28, 28, 26, 0.16), inset 0 0 0 1px rgba(28, 28, 26, 0.06); cursor: pointer; }
 .hole.punched:active { scale: 0.94; }
 .hole.punched .ink { font: 600 38px/.9 var(--hand); color: var(--ink); animation: write 0.18s var(--out); padding-right: 1px; display: block; }
 .hole.punched.miss .ink { color: var(--pencil); }
 @keyframes write { from { opacity: 0; scale: 1.5; } }
 
-/* ---- Receipt tear edge, from the same file ---- */
+/* ---- Receipt tear edge ---- */
 .receipt {
   margin-top: 26px; background: var(--slip); padding: 4px 18px 26px; font-size: 13px; color: var(--type-2);
   filter: drop-shadow(0 0 0.5px rgba(28, 28, 26, 0.5)) drop-shadow(0 2px 3px rgba(28, 28, 26, 0.06));

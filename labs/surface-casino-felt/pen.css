@@ -1,4 +1,4 @@
-/* Casino felt. Burooj, qrng-roulette (design/neon-atmosphere), June 2026. */
+/* Casino felt. From qrng-roulette, June 2026. */
 :root {
   --red: #f653a2; --blue: #52b2ed; --green: hsla(144, 100%, 47%, 1);
   --paper-deep: hsla(244, 92%, 8%, 1);
@@ -14,7 +14,7 @@ h1 { margin: 4px 0 14px; font-size: 30px; }
 .controls label { display: flex; gap: 8px; align-items: center; }
 .credit { margin: 28px 0 0; font-size: 12px; opacity: .8; }
 
-/* ---- The slice, from numbers-grid.css ---- */
+/* ---- felt table ---- */
 .felt {
   --grid-gap: 6px;
   --sizeOfNumber: 20px;

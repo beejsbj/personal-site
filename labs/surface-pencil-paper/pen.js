@@ -1,4 +1,4 @@
-// From the smoke film scene: fixed paper grain, two-pass pencil, reseeded eight times a second.
+// Fixed paper grain, two-pass pencil, reseeded eight times a second.
 const W = 1080, H = 720;
 const PAPER = "#efe7d4", GRAPHITE = "#3b3a38", SOFT = "rgba(59,58,56,0.35)";
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");

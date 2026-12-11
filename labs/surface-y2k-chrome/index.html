@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Surface: Y2K chrome plates (bevel, chrome, holo foil)</title>
   <style>
-    /* Y2K chrome plates. Burooj, xPay2, September 2025. */
+    /* Y2K chrome plates. From xPay2, September 2025. */
     :root {
       --base-h: 26; --base-s: 24%;
       --base-100: hsl(var(--base-h) var(--base-s) 10%);
@@ -18,7 +18,7 @@
       --bg: hsl(var(--base-h) var(--base-s) 7%);
       --page-ink: hsl(var(--base-h) var(--base-s) 85%);
     }
-    /* "Dark mode just inverts the lightness values" (theme.css): the light scale */
+    /* the light scale: the lightness values inverted */
     :root.light {
       --base-100: hsl(var(--base-h) var(--base-s) 90%);
       --base-200: hsl(var(--base-h) var(--base-s) 80%);
@@ -43,7 +43,7 @@
     .on-photo { background: radial-gradient(circle at 30% 30%, #f472b6, transparent 55%), linear-gradient(135deg, #3b82f6, #9333ea); padding: 18px 12px 8px; border-radius: 6px; }
     .on-photo figcaption { color: #fff; }
 
-    /* ---- The slice, from button.tsx (Tailwind classes flattened) ---- */
+    /* ---- plate buttons ---- */
     .plate {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       height: 56px; padding: 16px 32px;
@@ -61,7 +61,7 @@
     }
     .plate:hover::before { transform: translateX(100%); }
 
-    /* Tailwind keeps only the last via-*, so the gradients that rendered are from, last via, to */
+    /* gradients run from, last via, to */
     .default {
       background: linear-gradient(to bottom, var(--base-200), var(--base-100), var(--base-300));
       border: 2px solid var(--base-400); color: var(--base-800);

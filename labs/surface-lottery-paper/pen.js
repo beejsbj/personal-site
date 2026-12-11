@@ -1,4 +1,4 @@
-// Paper fibre: a seeded feTurbulence SVG as a data URI, standing in for the original's paper.jpg.
+// Paper fibre: a seeded feTurbulence SVG as a data URI.
 const root = document.documentElement;
 const fibre = document.getElementById("fibre");
 const rules = document.getElementById("rules");

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Surface: pencil on grain paper (boiling line)</title>
   <style>
-    /* Pencil on grain paper. Tasting Kitchen smoke film, November 2026. */
+    /* Pencil on grain paper. From Tasting Kitchen, November 2026. */
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; background: #2a2926; color: #efe7d4; font: 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
     .page { max-width: 760px; margin: 0 auto; padding: 28px 20px 44px; }
@@ -27,10 +27,10 @@
       <label>grain <input type="range" id="gr" min="0" max="4" step="0.1" value="2.4" /></label>
     </div>
     <canvas id="c" width="1080" height="720" aria-label="A pencilled box, suitcase and tag on cream paper"></canvas>
-    <p class="credit">By Burooj's agents for Burooj, from Tasting Kitchen, November 2026.</p>
+    <p class="credit">By Burooj, with AI agents, from Tasting Kitchen, November 2026.</p>
   </main>
   <script>
-    // From the smoke film scene: fixed paper grain, two-pass pencil, reseeded eight times a second.
+    // Fixed paper grain, two-pass pencil, reseeded eight times a second.
     const W = 1080, H = 720;
     const PAPER = "#efe7d4", GRAPHITE = "#3b3a38", SOFT = "rgba(59,58,56,0.35)";
     const cv = document.getElementById("c"), ctx = cv.getContext("2d");

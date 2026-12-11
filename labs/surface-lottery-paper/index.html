@@ -7,10 +7,10 @@
   <title>Surface: lottery paper (multiply-blended cards)</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&amp;display=swap" />
   <style>
-    /* Lottery paper. Burooj, qrng-lottery, June 2026. */
+    /* Lottery paper. From qrng-lottery, June 2026. */
     :root {
       --shade: hsla(0, 88%, 30%, 1);
-      --paper: none; /* set by pen.js: a generated fibre texture, in place of paper.jpg */
+      --paper: none; /* set by pen.js: a generated fibre texture */
       --blend: multiply;
     }
     * { box-sizing: border-box; }
@@ -33,7 +33,7 @@
     ol { margin: 0; padding: 0; list-style: none; font-size: 1.2rem; display: grid; gap: 10px; }
     header { display: grid; gap: 8px; justify-items: center; }
 
-    /* ---- The slice, from lottery.css (origin/main) ---- */
+    /* ---- cards ---- */
     .card {
       background-color: var(--shade);
       background-image: linear-gradient(135deg, rgba(0, 0, 0, 0.12), transparent 45%), var(--paper);
@@ -149,7 +149,7 @@
     <p class="credit">By Burooj, from qrng-lottery, June 2026.</p>
   </main>
   <script>
-    // Paper fibre: a seeded feTurbulence SVG as a data URI, standing in for the original's paper.jpg.
+    // Paper fibre: a seeded feTurbulence SVG as a data URI.
     const root = document.documentElement;
     const fibre = document.getElementById("fibre");
     const rules = document.getElementById("rules");
