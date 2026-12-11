@@ -25,7 +25,7 @@
     Move cursor to alter perspective.<br>
     Hold [SPACE] to close one eye.
   </div>
-  <div id="credit">Made with Gemini at Burooj's direction, May 2026.</div>
+  <div id="credit">By Burooj, with Gemini, May 2026.</div>
   <canvas id="glcanvas"></canvas>
   <script>
     const canvas = document.getElementById('glcanvas');
@@ -120,7 +120,7 @@
     let targetFocus = 0.0;
     let currentFocus = 0.0;
 
-    // Added for the pen: reduced motion freezes the drifting texture (the cursor still bends it).
+    // added for this pen: reduced motion freezes the drifting texture (the cursor still bends it).
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     window.addEventListener('pointermove', (e) => {

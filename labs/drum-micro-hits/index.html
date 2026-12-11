@@ -73,7 +73,7 @@
       75% { transform: translateX(-1px); }
     }
 
-    /* --- Rimshot (keyframes from the drum-trigger app) --- */
+    /* --- Rimshot --- */
     .rim.active {
       animation: rim-outline 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
       color: #ffffff;
@@ -96,7 +96,7 @@
       }
     }
 
-    /* --- Closed Hi-hat: golden flash, wobble (from the drum-trigger app) --- */
+    /* --- Closed Hi-hat: golden flash, wobble --- */
     .hh.active { animation: hh-golden-wobble 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
     @keyframes hh-golden-wobble {
       0%   { transform: rotate(0deg); color: var(--default-drum-color); text-shadow: 0 0 0 transparent; }
@@ -106,7 +106,7 @@
       100% { transform: rotate(0deg); color: var(--default-drum-color); text-shadow: 0 0 0 transparent; }
     }
 
-    /* --- Open Hi-hat: golden flash, longer wobble (from the drum-trigger app) --- */
+    /* --- Open Hi-hat: golden flash, longer wobble --- */
     .oh.active { animation: oh-golden-wobble 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
     @keyframes oh-golden-wobble {
       0%   { transform: rotate(0deg) scale(1); color: var(--default-drum-color); text-shadow: 0 0 0 transparent; }
@@ -222,7 +222,7 @@
     <span class="cb">cb</span>
   </p>
   <p class="hint">Click a drum.</p>
-  <p class="credit">By Burooj, made with ChatGPT and Claude, September 2025. The rim, hh and oh keyframes come from his own drum-trigger app.</p>
+  <p class="credit">By Burooj, with ChatGPT and Claude, September 2025.</p>
   <script>
     document.querySelectorAll("span").forEach(el => {
       el.addEventListener("click", () => {

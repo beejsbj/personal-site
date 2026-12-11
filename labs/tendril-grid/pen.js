@@ -1,6 +1,6 @@
 /**
  * Enhanced TendrilEffect - Modular organic tendril animation system
- * Now with uneven gradients, smoothness control, and grid mode
+ * Includes uneven gradients, smoothness control, and grid mode
  * 
  * @class TendrilEffect
  * @description Creates animated organic or grid-based tendrils from specified elements
@@ -87,8 +87,7 @@ class TendrilEffect {
         `;
 
         // Generate unique ID for this instance
-        // (the original set this after the gradients were built, so their ids read "undefined"
-        // while the paths pointed at the real id, and tendrils were invisible until a config change)
+        // (set before the gradients are built, so their ids match the ids the paths point at)
         this.id = 'tendril-' + Math.random().toString(36).substr(2, 9);
 
         // Create gradients
@@ -743,7 +742,7 @@ class TendrilEffect {
     }
 }
 
-// Demo Implementation (the original's config panel is cut down to grid mode and smoothness).
+// Demo implementation: grid mode and smoothness controls.
 const tendrilEffect = new TendrilEffect({
   target: '.led-toggle',
   container: 'body'

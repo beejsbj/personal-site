@@ -119,7 +119,7 @@
         transform: translateY(0);
     }
 
-    /* Stage controls (added for the pen; the original had a full config panel). */
+    /* Stage controls (added for this pen). */
     .controls {
         position: fixed;
         top: 20px;
@@ -193,12 +193,12 @@
     </div>
   </div>
 
-  <div class="credit">By Burooj, made with Claude, July 2025. A tendril effect he directed over two chats, from an LED-list demo (7 July) to grid mode and smoothness (8 July).</div>
+  <div class="credit">By Burooj, with Claude, July 2025.</div>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script>
     /**
      * Enhanced TendrilEffect - Modular organic tendril animation system
-     * Now with uneven gradients, smoothness control, and grid mode
+     * Includes uneven gradients, smoothness control, and grid mode
      * 
      * @class TendrilEffect
      * @description Creates animated organic or grid-based tendrils from specified elements
@@ -285,8 +285,7 @@
             `;
 
             // Generate unique ID for this instance
-            // (the original set this after the gradients were built, so their ids read "undefined"
-            // while the paths pointed at the real id, and tendrils were invisible until a config change)
+            // (set before the gradients are built, so their ids match the ids the paths point at)
             this.id = 'tendril-' + Math.random().toString(36).substr(2, 9);
 
             // Create gradients
@@ -941,7 +940,7 @@
         }
     }
 
-    // Demo Implementation (the original's config panel is cut down to grid mode and smoothness).
+    // Demo implementation: grid mode and smoothness controls.
     const tendrilEffect = new TendrilEffect({
       target: '.led-toggle',
       container: 'body'

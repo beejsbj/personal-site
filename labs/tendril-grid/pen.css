@@ -111,7 +111,7 @@ body {
     transform: translateY(0);
 }
 
-/* Stage controls (added for the pen; the original had a full config panel). */
+/* Stage controls (added for this pen). */
 .controls {
     position: fixed;
     top: 20px;

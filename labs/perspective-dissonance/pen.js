@@ -90,7 +90,7 @@ let mouseY = canvas.height / 2;
 let targetFocus = 0.0;
 let currentFocus = 0.0;
 
-// Added for the pen: reduced motion freezes the drifting texture (the cursor still bends it).
+// added for this pen: reduced motion freezes the drifting texture (the cursor still bends it).
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 window.addEventListener('pointermove', (e) => {
