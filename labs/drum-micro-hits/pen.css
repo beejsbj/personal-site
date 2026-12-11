@@ -1,0 +1,195 @@
+:root { --default-drum-color: #ccc; --hihat: #ffd700; --open-hihat: #ffd700; }
+body {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  font-family: 'Monaco', 'Menlo', monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  padding: 2rem;
+}
+.title {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+.drum-line {
+  font-size: 1.8rem;
+  line-height: 2.2;
+  text-align: center;
+}
+span {
+  display: inline-block;
+  margin: 0.3em;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.active { transition: none; }
+
+/* --- Bass Drum --- */
+.bd.active {
+  animation: bd-thump 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+  color: hsl(20 100% 60%);
+  text-shadow: 0 0 12px hsl(20 100% 60%);
+}
+@keyframes bd-thump {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.3); }
+  60% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+/* --- Snare Drum --- */
+.sd.active {
+  animation: sd-pop 0.4s ease;
+  color: hsl(340 100% 60%);
+  text-shadow: 0 0 10px hsl(340 100% 60%);
+}
+@keyframes sd-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* --- Sidestick --- */
+.sh.active {
+  animation: sh-rattle 0.4s ease-in-out;
+  color: hsl(300 100% 70%);
+  text-shadow: 0 0 8px hsl(300 100% 70%);
+}
+@keyframes sh-rattle {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-1px); }
+}
+
+/* --- Rimshot --- */
+.rim.active {
+  animation: rim-outline 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  color: #ffffff;
+}
+@keyframes rim-outline {
+  0% {
+    outline: 0px solid rgba(255, 255, 255, 0);
+    outline-offset: 0px;
+    box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    outline: 3px solid rgba(255, 255, 255, 0.8);
+    outline-offset: 3px;
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+  }
+  100% {
+    outline: 2px solid rgba(255, 255, 255, 0);
+    outline-offset: 6px;
+    box-shadow: 0 0 30px rgba(255, 255, 255, 0);
+  }
+}
+
+/* --- Closed Hi-hat: golden flash, wobble --- */
+.hh.active { animation: hh-golden-wobble 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes hh-golden-wobble {
+  0%   { transform: rotate(0deg); color: var(--default-drum-color); text-shadow: 0 0 0 transparent; }
+  25%  { transform: rotate(5deg); color: var(--hihat); text-shadow: 0 0 15px var(--hihat); }
+  50%  { transform: rotate(-5deg); color: var(--hihat); text-shadow: 0 0 20px var(--hihat); }
+  75%  { transform: rotate(3deg); color: var(--hihat); text-shadow: 0 0 10px var(--hihat); }
+  100% { transform: rotate(0deg); color: var(--default-drum-color); text-shadow: 0 0 0 transparent; }
+}
+
+/* --- Open Hi-hat: golden flash, longer wobble --- */
+.oh.active { animation: oh-golden-wobble 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes oh-golden-wobble {
+  0%   { transform: rotate(0deg) scale(1); color: var(--default-drum-color); text-shadow: 0 0 0 transparent; }
+  20%  { transform: rotate(8deg) scale(1.05); color: var(--open-hihat); text-shadow: 0 0 20px var(--open-hihat); }
+  40%  { transform: rotate(-8deg) scale(1.08); color: var(--open-hihat); text-shadow: 0 0 25px var(--open-hihat); }
+  60%  { transform: rotate(5deg) scale(1.05); color: var(--open-hihat); text-shadow: 0 0 15px var(--open-hihat); }
+  80%  { transform: rotate(-3deg) scale(1.02); color: var(--open-hihat); text-shadow: 0 0 10px var(--open-hihat); }
+  100% { transform: rotate(0deg) scale(1); color: var(--default-drum-color); text-shadow: 0 0 0 transparent; }
+}
+
+/* --- China Cymbal --- */
+.ch.active {
+  animation: ch-splash 0.7s ease-out;
+  color: hsl(200 100% 65%);
+  text-shadow: 0 0 12px hsl(200 100% 65%);
+}
+@keyframes ch-splash {
+  0% { transform: scale(0.8) rotate(0deg); opacity: 0.5; }
+  50% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 0.8; }
+}
+
+/* --- Ride Cymbal --- */
+.rd.active {
+  animation: rd-bounce 0.7s ease-out;
+  color: hsl(180 100% 65%);
+  text-shadow: 0 0 12px hsl(180 100% 65%);
+}
+@keyframes rd-bounce {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+  60% { transform: translateY(3px); }
+  100% { transform: translateY(0); }
+}
+
+/* --- Ride Crash --- */
+.rc.active {
+  animation: rc-splash 0.7s ease-out;
+  color: hsl(160 100% 65%);
+  text-shadow: 0 0 14px hsl(160 100% 65%);
+}
+@keyframes rc-splash {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  50% { transform: scale(1.4); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.8; }
+}
+
+/* --- Crash Cymbal --- */
+.cr.active {
+  animation: cr-crash 0.6s ease-in-out;
+  color: hsl(50 100% 65%);
+  text-shadow: 0 0 12px hsl(50 100% 65%);
+}
+@keyframes cr-crash {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(12deg); }
+  50% { transform: rotate(-10deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* --- Toms --- */
+.tom1.active, .tom2.active, .tom3.active {
+  animation: tom-hit 0.6s ease;
+  color: hsl(280 100% 65%);
+  text-shadow: 0 0 10px hsl(280 100% 65%);
+}
+@keyframes tom-hit {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-8px); }
+  60% { transform: translateY(4px); }
+  100% { transform: translateY(0); }
+}
+
+/* --- Cowbell --- */
+.cb.active {
+  animation: cb-bonk 0.7s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  color: hsl(280 100% 70%);
+  text-shadow: 0 0 10px hsl(280 100% 70%);
+}
+@keyframes cb-bonk {
+  0% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.2) rotate(-10deg); }
+  50% { transform: scale(0.9) rotate(8deg); }
+  75% { transform: scale(1.05) rotate(-5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.hint { color: #777; font-size: 0.9rem; margin: 0.5rem 0 0; }
+.credit { color: #666; font-size: 0.75rem; max-width: 40rem; text-align: center; margin-top: 2rem; }
+@media (prefers-reduced-motion: reduce) {
+  .active { animation: none !important; }
+  .hh.active, .oh.active { color: gold; text-shadow: 0 0 12px gold; }
+  .rim.active { outline: 2px solid rgba(255,255,255,.8); outline-offset: 3px; }
+}

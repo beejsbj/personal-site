@@ -1,0 +1,5 @@
+{
+  "title": "Solfège hue wobble with @property",
+  "description": "Seven solfège swatches, Do to Ti, whose hue breathes with @property --music-animated-hue and keyframes. Each has a 180-degree complement, and an octave row changes lightness. Pure CSS variables. Made by Burooj with Claude, 2025, from a Vue composable.",
+  "tags": ["css", "property", "custom-properties", "color", "music"]
+}

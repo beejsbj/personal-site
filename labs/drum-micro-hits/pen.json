@@ -1,0 +1,5 @@
+{
+  "title": "Drum text micro hits",
+  "description": "Fourteen drum abbreviations (bd sd sh rim hh oh ch rd rc cr tom1-3 cb) that each play a tiny CSS animation when clicked. Plain CSS keyframes and a class toggled for 800ms. Made by Burooj with ChatGPT and Claude, 2025.",
+  "tags": ["css", "keyframes", "micro-interaction", "drums", "text-animation"]
+}
