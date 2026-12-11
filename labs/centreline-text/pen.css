@@ -1,0 +1,215 @@
+/* Centre line. From the Hion lens of the personal site, October 2026. */
+
+/* The paper, the two hion colours, the pale light at their heart and the
+   text colour. */
+:root {
+  --black: #060408;
+  --c: rgb(79 233 245);
+  --m: rgb(255 92 200);
+  --cl: rgb(214 251 255);
+  --text: rgb(205 240 245);
+  --dim: rgb(205 240 245 / 0.6);
+  --rule: rgb(205 240 245 / 0.12);
+  --display: "Aboreto", Georgia, serif;
+  --serif: Georgia, serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--black);
+  color: var(--text);
+  font: 400 1.05rem/1.6 var(--serif);
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 48px) 40px;
+}
+
+.eyebrow {
+  margin: 0 0 0.9rem;
+  font: 400 0.78rem/1.2 var(--display);
+  letter-spacing: 0.12em;
+  color: var(--c);
+}
+
+h1 {
+  margin: 0 0 0.8rem;
+  font: 400 clamp(2.2rem, 5.5vw, 3.6rem)/1 var(--display);
+  letter-spacing: 0.02em;
+  color: var(--cl);
+}
+
+.lede {
+  max-width: 78ch;
+  margin: 0 0 1.25rem;
+  color: var(--text);
+}
+
+/* Controls. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.9rem 1.4rem;
+  padding: 1rem 0 0.8rem;
+  border-top: 1px solid var(--rule);
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field__label {
+  font: 400 0.72rem/1 var(--display);
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+
+.field--word input {
+  width: 12ch;
+  padding: 0.15rem 0;
+  font: 400 1.45rem/1.2 var(--display);
+  letter-spacing: 0.02em;
+  color: var(--cl);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--c);
+  border-radius: 0;
+}
+
+.field--spur input {
+  width: 12rem;
+  margin: 0;
+  accent-color: var(--m);
+}
+
+output,
+.m {
+  color: var(--m);
+}
+
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip,
+.btn {
+  padding: 0.55rem 0.9rem;
+  font: 400 0.76rem/1 var(--display);
+  letter-spacing: 0.12em;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--rule);
+}
+
+.chip:hover {
+  color: var(--c);
+  border-color: var(--c);
+}
+
+.btn {
+  color: var(--black);
+  background: var(--c);
+  border: 1px solid var(--c);
+}
+
+.btn--ghost {
+  color: var(--c);
+  background: transparent;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px dashed var(--c);
+  outline-offset: 3px;
+}
+
+.readout {
+  min-height: 1.5em;
+  margin: 0 0 0.4rem;
+  font: 0.8rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--dim);
+}
+
+/* The four plates, each labelled: two a row on a wide screen. */
+.stages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 2rem;
+}
+
+.stage {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  margin: 0;
+  padding: 0.7rem 0 0.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.stage__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+}
+
+.stage__label h2 {
+  margin: 0;
+  font: 400 0.82rem/1.2 var(--display);
+  letter-spacing: 0.12em;
+  color: var(--c);
+}
+
+.stage__label p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--dim);
+}
+
+.stage__plate {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.stage__plate canvas {
+  display: block;
+}
+
+@media (min-width: 900px) {
+  .stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.credit {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.85rem;
+  color: var(--dim);
+}
+
+.credit a {
+  color: var(--c);
+}
