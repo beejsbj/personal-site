@@ -1,6 +1,6 @@
 {
   "title": "Bitcount breathing (variable font ELXP axis)",
-  "description": "A big headline set in Bitcount Prop Single Ink whose pixel dots grow and shrink slowly: one @keyframes on font-variation-settings, ELXP 0 to 100 over 10 seconds. Font from Google Fonts.",
+  "description": "A big headline set in Bitcount Prop Single Ink whose pixel dots grow and shrink slowly: one @keyframes on font-variation-settings, ELXP 0 to 100 over 10 seconds. Font: Bitcount Prop Single Ink by Mohamed Gaber, from Google Fonts. Made for xPay2, 2025.",
   "tags": [
     "css",
     "variable-fonts",

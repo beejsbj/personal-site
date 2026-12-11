@@ -1,5 +1,5 @@
 {
   "title": "Stepped diagonal shadows (API3 swap UI, 2023)",
-  "description": "Hand-written shadow tokens from a 2023 swap UI: five magenta box-shadow steps fading out diagonally to the right or left, and a stacked paper-and-colour line shadow that looks like layered sheets. Pure CSS.",
+  "description": "Hand-written shadow tokens from the API3 swap demo, 2023, after AamirAlam's swap interface: five magenta box-shadow steps fading out diagonally to the right or left, and a stacked paper-and-colour line shadow that looks like layered sheets. Pure CSS.",
   "tags": ["css", "box-shadow", "design-tokens", "retro", "hover"]
 }
