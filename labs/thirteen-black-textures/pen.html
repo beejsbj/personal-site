@@ -1,0 +1,47 @@
+<main class="board">
+  <header class="head">
+    <p class="eyebrow">13 Black · texture system</p>
+    <h1>The constant grain</h1>
+    <p class="lede">One crushed noise layer over the whole page, plus a few tile tokens. No images, no JS libraries.</p>
+    <label class="toggle"><input type="checkbox" id="grain" checked /> constant grain (page filter + noise overlay)</label>
+  </header>
+
+  <section>
+    <h2 class="eyebrow">Tokens on black</h2>
+    <div class="grid">
+      <div class="tex noise-tex"><span class="lbl">--noise · 0.5</span></div>
+      <div class="tex points-tex"><span class="lbl">--points · 16px</span></div>
+      <div class="tex points-tight-tex"><span class="lbl">--points-tight · 10px</span></div>
+      <div class="tex radial-tex"><span class="lbl">--radial-points · vignette</span></div>
+      <div class="tex halftone"><span class="lbl">halftone · radial mask</span></div>
+      <div class="tex grain-on-paper"><span class="lbl">grain crushed · contrast 1.6</span></div>
+    </div>
+    <label class="slider">dot size <input type="range" id="dot" min="0.4" max="3" step="0.1" value="1.2" /> <output id="dotout">1.2px</output></label>
+  </section>
+
+  <section>
+    <h2 class="eyebrow">Pattern tiles, 4 to 6px, tinting any surface</h2>
+    <div class="grid">
+      <div class="tex pat bone checkers"><span class="lbl dark">--checkers · 6px</span></div>
+      <div class="tex pat bone diagnol"><span class="lbl dark">--diagnol · 4px</span></div>
+      <div class="tex pat bone points4"><span class="lbl dark">--points · 4px</span></div>
+      <div class="tex pat tint checkers"><span class="lbl dark">on --color</span></div>
+      <div class="tex pat tint diagnol"><span class="lbl dark">on --color</span></div>
+      <div class="tex pat tint points4"><span class="lbl dark">on --color</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="eyebrow">Ambient blur blobs</h2>
+    <div class="grid one">
+      <div class="tex blobs">
+        <div class="blob color"></div>
+        <div class="blob highlight"></div>
+        <span class="lbl">blur(30vmin) · opacity .4 · --hue</span>
+      </div>
+    </div>
+    <label class="slider">--hue <input type="range" id="hue" min="0" max="360" step="1" value="38" /> <output id="hueout">38</output></label>
+  </section>
+
+  <p class="credit">Made by Burooj for 13 Black, 2024–26; the swatch board, dot-grid tokens, halftone mask and grain card were made with AI agents. Patterns after <a href="https://heropatterns.com">Hero Patterns</a> by Steve Schoger.</p>
+</main>
