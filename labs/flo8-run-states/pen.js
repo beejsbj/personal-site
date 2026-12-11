@@ -17,7 +17,7 @@ function set(id, s) {
   render();
 }
 
-// Same rules as the original BaseEdge: running if either end runs, failed if the source failed,
+// Edge rules: running if either end runs, failed if the source failed,
 // the green path appears once the source completed.
 function render() {
   for (const e of edges) {

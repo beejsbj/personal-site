@@ -17,7 +17,7 @@ code { font-size: 12px; color: hsl(160 10% 80%); }
 .node h3 { margin: 0; font-size: 14px; }
 .node p { margin: 4px 0 0; font-size: 12px; color: hsl(160 10% 60%); }
 
-/* w-2 h-2 bg-primary rounded-full, centred on the card edge */
+/* centred on the card edge */
 .port {
   position: absolute; width: 8px; height: 8px; border-radius: 50%;
   background: hsl(160 10% 95%); z-index: 50;

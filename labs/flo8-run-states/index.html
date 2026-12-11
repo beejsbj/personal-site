@@ -16,7 +16,7 @@
       --color-destructive: hsl(0 100% 30%);
       --xy-edge-stroke-default: #3e3e3e;
       --xy-edge-stroke-width-default: 2;
-      /* Tailwind's ping, redefined because the original used the utility variable */
+      /* Tailwind's ping, defined here as a variable */
       --animate-ping: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
     }
 
@@ -176,7 +176,7 @@
       render();
     }
 
-    // Same rules as the original BaseEdge: running if either end runs, failed if the source failed,
+    // Edge rules: running if either end runs, failed if the source failed,
     // the green path appears once the source completed.
     function render() {
       for (const e of edges) {

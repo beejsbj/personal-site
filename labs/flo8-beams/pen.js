@@ -1,5 +1,5 @@
-// AnimatedBeam (Magic UI), ported from React/motion to plain SVG + SMIL,
-// with FlowBeams' discovery: every port with data-to gets a beam to its target.
+// Animated beam after Magic UI's AnimatedBeam, in plain SVG + SMIL.
+// Every port with data-to gets a beam to its target.
 const stage = document.getElementById('stage');
 const SVG = 'http://www.w3.org/2000/svg';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,7 +10,7 @@ const el = (name, attrs = {}) => {
   return n;
 };
 
-// FlowBeams: shouldReverse(from)
+// Which beams run in reverse
 const shouldReverse = (from) => from === 'p-ship-back';
 
 function createBeam(fromEl, toEl, i) {
@@ -34,12 +34,12 @@ function createBeam(fromEl, toEl, i) {
   defs.append(grad);
   svg.append(base, lit, defs);
 
-  // Gradient coordinates from the original, per direction
+  // Gradient coordinates, per direction
   const c = o.reverse
     ? { x1: ['90%', '-10%'], x2: ['100%', '0%'] }
     : { x1: ['10%', '110%'], x2: ['0%', '100%'] };
 
-  // motion's repeat: Infinity with ease [0.16, 1, 0.3, 1] (easeOutExpo) = SMIL spline
+  // Repeats forever with an easeOutExpo curve [0.16, 1, 0.3, 1], as a SMIL spline
   const sweep = (attr, [from, to]) => el('animate', {
     attributeName: attr, values: `${from};${to}`, dur: o.duration + 's', begin: o.delay + 's',
     repeatCount: 'indefinite', calcMode: 'spline', keyTimes: '0;1', keySplines: '0.16 1 0.3 1',
@@ -69,7 +69,7 @@ function createBeam(fromEl, toEl, i) {
   return { svg, update };
 }
 
-// FlowBeams: connections = every port with a data-to whose target exists
+// Connections: every port with a data-to whose target exists
 const ports = new Map([...stage.querySelectorAll('.port')].map((p) => [p.id, p]));
 const beams = [];
 ports.forEach((fromEl, fromId) => {
