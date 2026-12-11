@@ -4,7 +4,7 @@ html, body { height: 100%; background: #030303; color: #e8fff9; font-family: sys
 
 .stage { position: relative; min-height: 100vh; overflow: hidden; }
 
-/* The original: picture absolutely fills the hero, sits behind the content. */
+/* The picture fills the hero and sits behind the content. */
 .oev-hero-curves-decoration {
   position: absolute;
   top: 0;

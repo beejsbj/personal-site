@@ -23,7 +23,7 @@ function animateIntro() {
       ease: easing,
     });
   });
-  // Original: the draw context is killed after 2s, leaving the curves fully drawn.
+  // The draw context is killed after 2s, leaving the curves fully drawn.
   setTimeout(() => context.kill(), 2000);
 }
 

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>13 Black: the constant grain (textures)</title>
   <style>
-    /* 13 Black textures. Tokens from colors_and_type.css / settings.css, board from preview/textures.html. */
+    /* 13 Black textures. */
     :root {
       --black: hsla(240, 100%, 1%, 1);
       --white: hsla(94, 7%, 94%, 1);
@@ -108,7 +108,7 @@
     .pat.diagnol { background-image: var(--diagnol); }
     .pat.points4 { background-image: var(--points-4); }
 
-    /* Blur blobs. vmin became cqmin so they scale with the swatch instead of the window. */
+    /* Blur blobs. Sizes use cqmin so they scale with the swatch instead of the window. */
     .blobs { container-type: size; background: var(--paper); aspect-ratio: 16 / 9; }
     .blob {
       position: absolute;
@@ -172,7 +172,7 @@
       <label class="slider">--hue <input type="range" id="hue" min="0" max="360" step="1" value="38" /> <output id="hueout">38</output></label>
     </section>
 
-    <p class="credit">By Burooj, from 13 Black, March 2024 (blobs, grain filter, noise token) and 2026 (the swatch board). Pattern tiles from his 2023 CSS starter kit, after <a href="https://heropatterns.com">Hero Patterns</a> by Steve Schoger (CC BY 4.0).</p>
+    <p class="credit">By Burooj, from 13 Black, March 2024 (blobs, grain filter, noise token) and 2026 (the swatch board). Pattern tiles from a 2023 CSS starter kit, after <a href="https://heropatterns.com">Hero Patterns</a> by Steve Schoger (CC BY 4.0).</p>
   </main>
   <script>
     // Demo controls only: the textures themselves are pure CSS.

@@ -12,7 +12,7 @@
 
     .stage { position: relative; min-height: 100vh; overflow: hidden; }
 
-    /* The original: picture absolutely fills the hero, sits behind the content. */
+    /* The picture fills the hero and sits behind the content. */
     .oev-hero-curves-decoration {
       position: absolute;
       top: 0;
@@ -628,7 +628,7 @@
       <p class="sub">Drawn on, then a phase-shifted float.</p>
       <button type="button" id="replay">Replay</button>
     </header>
-    <p class="credit">By Burooj, from the API3 OEV site, June 2024. Curves copied from API3's Figma and re-exported through Affinity; the animation is his.</p>
+    <p class="credit">By Burooj, from the API3 OEV site, June 2024. Curves from API3's Figma, re-exported through Affinity.</p>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script>
@@ -657,7 +657,7 @@
           ease: easing,
         });
       });
-      // Original: the draw context is killed after 2s, leaving the curves fully drawn.
+      // The draw context is killed after 2s, leaving the curves fully drawn.
       setTimeout(() => context.kill(), 2000);
     }
 

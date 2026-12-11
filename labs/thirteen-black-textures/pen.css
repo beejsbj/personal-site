@@ -1,4 +1,4 @@
-/* 13 Black textures. Tokens from colors_and_type.css / settings.css, board from preview/textures.html. */
+/* 13 Black textures. */
 :root {
   --black: hsla(240, 100%, 1%, 1);
   --white: hsla(94, 7%, 94%, 1);
@@ -100,7 +100,7 @@ h1 { font-weight: 700; font-size: 26px; line-height: 1; margin: 8px 0; }
 .pat.diagnol { background-image: var(--diagnol); }
 .pat.points4 { background-image: var(--points-4); }
 
-/* Blur blobs. vmin became cqmin so they scale with the swatch instead of the window. */
+/* Blur blobs. Sizes use cqmin so they scale with the swatch instead of the window. */
 .blobs { container-type: size; background: var(--paper); aspect-ratio: 16 / 9; }
 .blob {
   position: absolute;
