@@ -1,5 +1,5 @@
 {
   "title": "Gradient hairline borders with radial-wash hover",
-  "description": "A 1px gradient border made with an ::after at inset -1px behind a paper background, plus a radial wash from the top edge that swells brighter on hover. Green, blue and violet variants from one set of custom properties. Pure CSS, from a client's ecosystem site, 2023.",
+  "description": "A 1px gradient border made with an ::after at inset -1px behind a paper background, plus a radial wash from the top edge that swells brighter on hover. Green, blue and violet variants from one set of custom properties. Pure CSS, from a client site, 2023.",
   "tags": ["css", "gradient", "border", "hover", "custom-properties"]
 }

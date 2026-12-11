@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nested-triangle stroke draw-on (GSAP)</title>
   <style>
-    /* Nested-triangle draw-on. Burooj, from a client's ecosystem site, July 2023.
-       .decoration-triangle and picture.loading-triangle are his; the stage and controls are for the demo. */
+    /* Nested-triangle draw-on. From a client site, July 2023.
+       The stage and controls are demo only. */
     :root {
       --hue: 160;
       --black: hsla(0, 0%, 1%, 1);
@@ -43,7 +43,7 @@
     label { cursor: pointer; }
     footer { margin-top: 28px; font-size: 13px; opacity: 0.55; }
 
-    /* ---- the slice (LoadingScreen.vue + DecorationTriangle.vue) ---- */
+    /* ---- triangle and loading screen ---- */
     .decoration-triangle {
       fill: none;
       stroke: var(--color);
@@ -55,13 +55,13 @@
     }
     picture.loading-triangle {
       display: block;
-      position: relative; /* was absolute; inset: 0 over the viewport */
+      position: relative;
       aspect-ratio: 16 / 9;
       margin-top: 28px;
       border-radius: 10px;
       overflow: hidden;
       pointer-events: none;
-      background: var(--gradient-dark); /* original wrote this as background-color, which a gradient is not valid for */
+      background: var(--gradient-dark);
     }
     picture.loading-triangle svg { position: absolute; inset: 0; }
   </style>
@@ -76,9 +76,9 @@
         <button id="replay" type="button">Replay</button>
         <fieldset>
           <legend>Stroke width</legend>
-          <label><input type="radio" name="w" value="0.1" checked /> 0.1 (as committed)</label>
-          <label><input type="radio" name="w" value="0.4" /> 0.4 (later versions)</label>
-          <label><input type="radio" name="w" value="1" /> 1 (added for this pen: heavier)</label>
+          <label><input type="radio" name="w" value="0.1" checked /> 0.1 (default)</label>
+          <label><input type="radio" name="w" value="0.4" /> 0.4</label>
+          <label><input type="radio" name="w" value="1" /> 1 (heavier, added for this pen)</label>
         </fieldset>
       </div>
     </header>
@@ -123,11 +123,11 @@
       </svg>
     </picture>
 
-    <footer>By Burooj, from a client's ecosystem site, July 2023 (the triangle was drawn in May 2023).</footer>
+    <footer>By Burooj, from a client site, July 2023.</footer>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script>
-    // Burooj's tween (LoadingScreen.vue), values unchanged. The stroke-width toggle and Replay are added for the demo.
+    // demo only: the stroke-width toggle and Replay.
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const paths = "picture.loading-triangle path";
 

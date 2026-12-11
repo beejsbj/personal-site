@@ -1,4 +1,4 @@
-// Burooj's tween (LoadingScreen.vue), values unchanged. The stroke-width toggle and Replay are added for the demo.
+// demo only: the stroke-width toggle and Replay.
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const paths = "picture.loading-triangle path";
 

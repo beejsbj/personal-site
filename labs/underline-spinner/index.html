@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>One pseudo-element: underline, gradient, spinner</title>
   <style>
-    /* Underline to spinner. Burooj, from a client's ecosystem site, July 2023 (a990120).
-       The .button rules and the [data-loading] block are his; the stage and the toggle are for the demo. */
+    /* Underline to spinner. From a client site, July 2023.
+       The stage and the toggle are demo only. */
     :root {
       --black: hsla(0, 0%, 1%, 1);
       --white: hsla(180, 0%, 95%, 1);
@@ -24,7 +24,7 @@
       --weight-semibold: 600;
     }
 
-    /* ---- the slice (components.css, a990120) ---- */
+    /* ---- button and loading rules ---- */
     button,
     a {
       background: none;
@@ -173,15 +173,15 @@
         <div data-type="submit">
           <button class="button filled" type="button">Add project</button>
         </div>
-        <p>filled (as on the original form)</p>
+        <p>filled</p>
       </form>
     </section>
     <p class="note">Hover or focus a button to see the underline widen. Toggle loading to see it become the spinner.</p>
 
-    <footer>By Burooj, from a client's ecosystem site, July 2023.</footer>
+    <footer>By Burooj, from a client site, July 2023.</footer>
   </main>
   <script>
-    // Added for the demo: a checkbox sets [data-loading] on the sample forms. The effect itself is pure CSS.
+    // demo only: a checkbox sets [data-loading] on the sample forms. The effect itself is pure CSS.
     const forms = document.querySelectorAll("[data-demo]");
     document.getElementById("loading").addEventListener("change", (e) => {
       for (const form of forms) form.toggleAttribute("data-loading", e.target.checked);

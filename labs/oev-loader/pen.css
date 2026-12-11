@@ -1,5 +1,5 @@
-/* Logo-assembly loader. Burooj, from a client's ecosystem site, Feb-Mar 2024.
-   The overlay styles are his (.oev-loader); the stage, frame and button are for the demo. */
+/* Logo-assembly loader. From a client site, Feb-Mar 2024.
+   The stage, frame and button are demo only. */
 :root {
   --black: #030303;
   --paper: var(--black);
@@ -32,7 +32,7 @@ code { font: 0.9em ui-monospace, monospace; opacity: 0.85; }
 #replay:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 footer { margin-top: 28px; font-size: 13px; opacity: 0.55; max-width: 70ch; }
 
-/* demo frame: stands in for the viewport the loader normally covers */
+/* demo frame: the area the loader covers */
 .frame {
   position: relative;
   container-type: size;
@@ -52,23 +52,23 @@ footer { margin-top: 28px; font-size: 13px; opacity: 0.55; max-width: 70ch; }
   opacity: 0.9;
 }
 
-/* ---- the slice (OEVLoader.vue <style>) ---- */
+/* ---- loader overlay ---- */
 .oev-loader {
   pointer-events: none;
-  position: absolute; /* was fixed over the viewport */
+  position: absolute; /* covers the demo frame */
   z-index: 1000;
   background: var(--paper);
-  width: 100%;  /* was 100vw */
-  height: 100%; /* was 100vh */
+  width: 100%;
+  height: 100%;
   top: 0;
   left: 0;
   display: grid;
   place-content: center;
 }
 .oev-loader svg {
-  width: 70cqmin; /* was 70vmin */
+  width: 70cqmin;
   fill: var(--white);
-  overflow: visible; /* added: the tilted bars swing past the viewBox */
+  overflow: visible; /* the tilted bars swing past the viewBox */
 }
 .oev-loader rect,
 .oev-loader path {

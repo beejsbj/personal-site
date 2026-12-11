@@ -1,8 +1,8 @@
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const isMobile = matchMedia("(max-width: 767px)").matches; // stands in for ui.isMobile
+const isMobile = matchMedia("(max-width: 767px)").matches;
 const replay = document.getElementById("replay");
 
-// ---- Burooj's hero load timeline (HeroLanding.vue, e55ceb7), values unchanged ----
+// ---- hero load timeline ----
 function build() {
   const pageLoad = gsap.timeline();
 
@@ -87,7 +87,7 @@ if (reduceMotion) {
   replay.addEventListener("click", () => pageLoad.restart());
 }
 
-// ---- Added for this pen: notes on hover (Burooj had planned this; his 27 May 2023 try used a guitar sample on one line) ----
+// ---- added for this pen: notes on hover ----
 const svg = document.querySelector(".line-decoration svg");
 const lines = [...svg.querySelectorAll("path")].map((el) => {
   const m = el.getAttribute("d").match(/-?\d*\.?\d+/g).map(Number);

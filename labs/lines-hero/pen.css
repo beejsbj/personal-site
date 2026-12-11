@@ -1,5 +1,5 @@
-/* Hero line decoration. Burooj, from a client's ecosystem site, May 2023 (e55ceb7).
-   hero-landing, .line-decoration and the path rules are his; the stage, copy and notes toggle are for the demo. */
+/* Hero line decoration. From a client site, May 2023.
+   The stage, copy and notes toggle are demo only. */
 :root {
   --hue: 160;
   --black: hsla(0, 0%, 1%, 1);
@@ -61,7 +61,7 @@ footer { margin-top: 24px; font-size: 13px; opacity: 0.55; }
   padding: 0 clamp(16px, 4vw, 48px);
 }
 
-/* ---- the slice (HeroLanding.vue, LineDecoration.vue, e55ceb7 / 344fdc0) ---- */
+/* ---- hero and line decoration ---- */
 hero-landing {
   display: grid;
   row-gap: 4rem;
@@ -74,7 +74,7 @@ hero-landing {
   hero-landing {
     grid-template-columns: repeat(12, 1fr);
     gap: 2rem;
-    min-height: 680px; /* was height: 100vh */
+    min-height: 680px;
   }
 }
 hero-landing .line-decoration {
@@ -158,7 +158,7 @@ hero-landing::after {
   height: var(--after-height);
 }
 
-/* hero cards (HeroCards.vue) */
+/* hero cards */
 .items {
   grid-column: 1 / -1;
   grid-row: 3 / span 1;

@@ -1,5 +1,5 @@
-/* Nested-triangle draw-on. Burooj, from a client's ecosystem site, July 2023.
-   .decoration-triangle and picture.loading-triangle are his; the stage and controls are for the demo. */
+/* Nested-triangle draw-on. From a client site, July 2023.
+   The stage and controls are demo only. */
 :root {
   --hue: 160;
   --black: hsla(0, 0%, 1%, 1);
@@ -35,7 +35,7 @@ legend { float: left; margin-right: 16px; opacity: 0.6; padding: 0; }
 label { cursor: pointer; }
 footer { margin-top: 28px; font-size: 13px; opacity: 0.55; }
 
-/* ---- the slice (LoadingScreen.vue + DecorationTriangle.vue) ---- */
+/* ---- triangle and loading screen ---- */
 .decoration-triangle {
   fill: none;
   stroke: var(--color);
@@ -47,12 +47,12 @@ footer { margin-top: 28px; font-size: 13px; opacity: 0.55; }
 }
 picture.loading-triangle {
   display: block;
-  position: relative; /* was absolute; inset: 0 over the viewport */
+  position: relative;
   aspect-ratio: 16 / 9;
   margin-top: 28px;
   border-radius: 10px;
   overflow: hidden;
   pointer-events: none;
-  background: var(--gradient-dark); /* original wrote this as background-color, which a gradient is not valid for */
+  background: var(--gradient-dark);
 }
 picture.loading-triangle svg { position: absolute; inset: 0; }

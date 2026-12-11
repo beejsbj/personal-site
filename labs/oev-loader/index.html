@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Logo-assembly loader: back.out letters, elastic.out bars (GSAP)</title>
   <style>
-    /* Logo-assembly loader. Burooj, from a client's ecosystem site, Feb-Mar 2024.
-       The overlay styles are his (.oev-loader); the stage, frame and button are for the demo. */
+    /* Logo-assembly loader. From a client site, Feb-Mar 2024.
+       The stage, frame and button are demo only. */
     :root {
       --black: #030303;
       --paper: var(--black);
@@ -40,7 +40,7 @@
     #replay:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     footer { margin-top: 28px; font-size: 13px; opacity: 0.55; max-width: 70ch; }
 
-    /* demo frame: stands in for the viewport the loader normally covers */
+    /* demo frame: the area the loader covers */
     .frame {
       position: relative;
       container-type: size;
@@ -60,23 +60,23 @@
       opacity: 0.9;
     }
 
-    /* ---- the slice (OEVLoader.vue <style>) ---- */
+    /* ---- loader overlay ---- */
     .oev-loader {
       pointer-events: none;
-      position: absolute; /* was fixed over the viewport */
+      position: absolute; /* covers the demo frame */
       z-index: 1000;
       background: var(--paper);
-      width: 100%;  /* was 100vw */
-      height: 100%; /* was 100vh */
+      width: 100%;
+      height: 100%;
       top: 0;
       left: 0;
       display: grid;
       place-content: center;
     }
     .oev-loader svg {
-      width: 70cqmin; /* was 70vmin */
+      width: 70cqmin;
       fill: var(--white);
-      overflow: visible; /* added: the tilted bars swing past the viewBox */
+      overflow: visible; /* the tilted bars swing past the viewBox */
     }
     .oev-loader rect,
     .oev-loader path {
@@ -135,12 +135,12 @@
     </div>
 
     <footer>
-      <p>By Burooj, from a client's ecosystem site, February&ndash;March 2024. The timeline values are his. The ring, bars and V are stand-in shapes drawn for this pen, not the client's mark.</p>
+      <p>By Burooj, from a client site, February&ndash;March 2024. The ring, bars and V are stand-in shapes, not the client's mark.</p>
     </footer>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script>
-    // Burooj's timeline (OEVLoader.vue:25-115), values unchanged. useGsap(gsap => ...) becomes plain gsap.
+    // Loader timeline.
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const replay = document.getElementById("replay");
 
@@ -239,7 +239,7 @@
     let timeline = null;
     if (!reduceMotion) {
       timeline = build();
-      // Added for the demo: replay from the start.
+      // demo only: replay from the start
       replay.addEventListener("click", () => timeline.restart());
     }
   </script>

@@ -1,5 +1,5 @@
-/* Gradient hairline borders. Burooj, from a client's ecosystem site, September 2023.
-   The tokens and the .border-gradient-* / .background-radial-* rules are his; the stage is for the demo. */
+/* Gradient hairline borders. From a client site, September 2023.
+   The stage is demo only. */
 :root {
   --hue: 166;
   --black: #030303;
@@ -70,7 +70,7 @@
     #040606;
 }
 
-/* ---- the slice (assets/styles/components.css:99-185) ---- */
+/* ---- border and background rules ---- */
 :is(.background-radial-green, .background-radial-blue, .background-radial-violet) {
   background: var(--background-gradient);
 }

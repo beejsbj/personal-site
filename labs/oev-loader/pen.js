@@ -1,4 +1,4 @@
-// Burooj's timeline (OEVLoader.vue:25-115), values unchanged. useGsap(gsap => ...) becomes plain gsap.
+// Loader timeline.
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const replay = document.getElementById("replay");
 
@@ -97,6 +97,6 @@ function build() {
 let timeline = null;
 if (!reduceMotion) {
   timeline = build();
-  // Added for the demo: replay from the start.
+  // demo only: replay from the start
   replay.addEventListener("click", () => timeline.restart());
 }

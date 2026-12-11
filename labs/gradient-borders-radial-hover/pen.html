@@ -2,7 +2,7 @@
   <header>
     <p class="eyebrow">CSS only &middot; no script</p>
     <h1>Gradient hairline borders</h1>
-    <p class="lede">The border is not a border. Each card has an <code>::after</code> pushed out by <code>inset: -1px</code> and sent behind the card with <code>z-index: -1</code>. The card's own <code>--paper</code> background hides all of it except the 1px rim. Hover a card: the wash from the top edge swells and brightens.</p>
+    <p class="lede">Each card's border is an <code>::after</code> pushed out by <code>inset: -1px</code> and sent behind the card with <code>z-index: -1</code>. The card's own <code>--paper</code> background hides all of it except the 1px rim. Hover a card: the wash from the top edge swells and brightens.</p>
   </header>
 
   <section class="cards">
@@ -14,7 +14,7 @@
     </article>
     <article class="card border-gradient-blue background-radial-blue" tabindex="0">
       <h2>Blue</h2>
-      <p>Same recipe, hue + 60. Only the custom properties change, never the rules.</p>
+      <p>Same recipe, hue + 60. Only the custom properties change.</p>
       <code>.border-gradient-blue</code>
       <code>.background-radial-blue</code>
     </article>
@@ -40,5 +40,5 @@
 .card:hover  { background: radial-gradient(208% 149% at 50% 0%, ...) }</pre>
   </section>
 
-  <footer>By Burooj, from a client's ecosystem site, September 2023.</footer>
+  <footer>By Burooj, from a client site, September 2023.</footer>
 </main>

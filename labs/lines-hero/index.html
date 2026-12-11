@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hero line decoration: lines scale in from the corner (GSAP)</title>
   <style>
-    /* Hero line decoration. Burooj, from a client's ecosystem site, May 2023 (e55ceb7).
-       hero-landing, .line-decoration and the path rules are his; the stage, copy and notes toggle are for the demo. */
+    /* Hero line decoration. From a client site, May 2023.
+       The stage, copy and notes toggle are demo only. */
     :root {
       --hue: 160;
       --black: hsla(0, 0%, 1%, 1);
@@ -69,7 +69,7 @@
       padding: 0 clamp(16px, 4vw, 48px);
     }
 
-    /* ---- the slice (HeroLanding.vue, LineDecoration.vue, e55ceb7 / 344fdc0) ---- */
+    /* ---- hero and line decoration ---- */
     hero-landing {
       display: grid;
       row-gap: 4rem;
@@ -82,7 +82,7 @@
       hero-landing {
         grid-template-columns: repeat(12, 1fr);
         gap: 2rem;
-        min-height: 680px; /* was height: 100vh */
+        min-height: 680px;
       }
     }
     hero-landing .line-decoration {
@@ -166,7 +166,7 @@
       height: var(--after-height);
     }
 
-    /* hero cards (HeroCards.vue) */
+    /* hero cards */
     .items {
       grid-column: 1 / -1;
       grid-row: 3 / span 1;
@@ -214,12 +214,12 @@
     <header>
       <p class="eyebrow">GSAP &middot; SVG &middot; the hero before the curves</p>
       <h1>A line of lines, top right</h1>
-      <p class="lede">An older hero decoration: nine parallel diagonals in the top-right corner. On load each line scales up from the bottom-right, in random order, 0.1s apart (<code>power4.out</code>). Hover a line and it changes colour. In 2023 the author also tried playing a guitar note when a line was hovered; that was never finished.</p>
+      <p class="lede">An older hero decoration: nine parallel diagonals in the top-right corner. On load each line scales up from the bottom-right, in random order, 0.1s apart (<code>power4.out</code>). Hover a line and it changes colour.</p>
       <div class="controls">
         <button id="replay" type="button">Replay</button>
         <label class="switch">
           <input type="checkbox" id="notes" />
-          <span>Added for this pen: notes on hover, which Burooj had planned</span>
+          <span>Notes on hover (added for this pen)</span>
         </label>
       </div>
     </header>
@@ -270,15 +270,15 @@
       </hero-landing>
     </div>
 
-    <footer>By Burooj, from a client's ecosystem site, May 2023. The hero copy and cards are stand-ins.</footer>
+    <footer>By Burooj, from a client site, May 2023. The hero copy and cards are stand-ins.</footer>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script>
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isMobile = matchMedia("(max-width: 767px)").matches; // stands in for ui.isMobile
+    const isMobile = matchMedia("(max-width: 767px)").matches;
     const replay = document.getElementById("replay");
 
-    // ---- Burooj's hero load timeline (HeroLanding.vue, e55ceb7), values unchanged ----
+    // ---- hero load timeline ----
     function build() {
       const pageLoad = gsap.timeline();
 
@@ -363,7 +363,7 @@
       replay.addEventListener("click", () => pageLoad.restart());
     }
 
-    // ---- Added for this pen: notes on hover (Burooj had planned this; his 27 May 2023 try used a guitar sample on one line) ----
+    // ---- added for this pen: notes on hover ----
     const svg = document.querySelector(".line-decoration svg");
     const lines = [...svg.querySelectorAll("path")].map((el) => {
       const m = el.getAttribute("d").match(/-?\d*\.?\d+/g).map(Number);
