@@ -1,0 +1,6 @@
+{
+  "title": "Hero line decoration: lines scale in from the corner (GSAP)",
+  "description": "A hero landing from a client site, May 2023: nine diagonal lines top right scale in from random with a stagger, then hover turns each one violet. Optional pentatonic notes on hover are added for this pen.",
+  "tags": ["gsap", "svg", "hero", "stagger", "web-audio"],
+  "scripts": ["https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"]
+}

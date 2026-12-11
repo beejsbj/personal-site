@@ -1,0 +1,6 @@
+{
+  "title": "Nested-triangle stroke draw-on (GSAP)",
+  "description": "A loading-screen draw-on: 31 nested triangle paths, strokeDasharray and strokeDashoffset 888 to 0, power2.in, stagger 0.05. From a client site, 2023. Replay and stroke-width toggle.",
+  "tags": ["gsap", "svg", "stroke-dashoffset", "loading", "stagger"],
+  "scripts": ["https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"]
+}
