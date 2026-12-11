@@ -6,17 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Stepped diagonal shadows (API3 swap UI, 2023)</title>
   <style>
-    /* Stepped diagonal shadows. API3 swap demo UI, October 2023 (styles/settings.css, 7a84e7d). */
+    /* Stepped diagonal shadows. API3 swap demo UI, October 2023. */
 
     :root {
-      /* Colour tokens the line shadow reads (original colors.css, hue 255, hsla values). */
+      /* Colour tokens the line shadow reads (hue 255). */
       --hue: 255;
       --color: hsla(var(--hue), 65%, 70%, 1);
       --color-light: hsla(var(--hue), 65%, 80%, 1);
       --color-lighter: hsla(var(--hue), 66%, 85%, 1);
       --color-lightest: hsla(var(--hue), 64%, 95%, 1);
 
-      /* Shadows, verbatim. */
+      /* Shadows. */
       --shadow-right: rgba(240, 46, 170, 0.4) 5px 5px,
         rgba(240, 46, 170, 0.3) 10px 10px, rgba(240, 46, 170, 0.2) 15px 15px,
         rgba(240, 46, 170, 0.1) 20px 20px, rgba(240, 46, 170, 0.05) 25px 25px;
@@ -30,7 +30,7 @@
         var(--paper) 30px -30px 0px -3px, var(--color-lighter) 30px -30px,
         var(--paper) 40px -40px 0px -3px, var(--color-lightest) 40px -40px;
 
-      /* The original's paper in light mode is a pale gradient. */
+      /* Paper colour in light mode. */
       --paper: hsla(var(--hue), 0%, 94%, 1);
       --ink: hsla(0, 0%, 1%, 1);
     }
@@ -59,9 +59,8 @@
 </head>
 <body>
   <!--
-    Stepped diagonal shadows by Burooj.
-    From the API3 swap demo UI, October 2023 (AamirAlam/swap-interface, styles/settings.css, commit 7a84e7d).
-    Builds on the swap-interface repo by AamirAlam; the styling is Burooj's.
+    Stepped diagonal shadows. From the API3 swap demo UI, October 2023.
+    Builds on the swap-interface repo by AamirAlam.
   -->
   <main class="stage">
     <h1>Stepped shadows</h1>

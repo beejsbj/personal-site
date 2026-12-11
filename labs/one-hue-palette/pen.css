@@ -1,8 +1,8 @@
 /* One hue, whole palette.
-   [data-mode=hsl]: TimesThreeDX styles/colors.css (f35fe25, Nov 2023). Values verbatim.
-   [data-mode=oklch]: personal-site styles/colors.css (c3c59ce, May 2024). Values verbatim. */
+   [data-mode=hsl]: November 2023.
+   [data-mode=oklch]: May 2024. */
 
-/* Shared neutrals and gradients are not part of the slice; the grays are the originals. */
+/* Shared neutrals and gradients are left out; only the grays are kept. */
 .board {
   --gray: hsla(0, 0%, 50%, 1);
   --gray-light: hsla(0, 0%, 71%, 1);

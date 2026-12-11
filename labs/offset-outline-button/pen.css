@@ -1,6 +1,6 @@
-/* Offset outline button. API3 swap demo UI, October 2023 (styles/components.css, 7a84e7d). */
+/* Offset outline button. API3 swap demo UI, October 2023. */
 
-/* Tokens the original took from settings.css and colors.css (hue 255). */
+/* Colour and size tokens (hue 255). */
 :root {
   --hue: 255;
   --black: hsla(0, 0%, 1%, 1);
@@ -13,7 +13,7 @@
   --corners: 0.25rem;
 }
 
-/* The button, as in the original. */
+/* The button. */
 button,
 a {
   cursor: pointer;
@@ -62,7 +62,7 @@ a {
   outline: unset;
 }
 
-/* From the original setup.css: buttons grow on hover and shrink when pressed. */
+/* Buttons grow on hover and shrink when pressed. */
 button:hover,
 button:focus {
   scale: 1.1;
