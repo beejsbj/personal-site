@@ -1,4 +1,4 @@
-// From TitleSign.jsx (be62143): pick two of the eight letters at random and give each its own loop.
+// Pick two of the eight letters at random and give each its own loop.
 const sign = document.querySelector("h1");
 const wall = document.querySelector(".wall");
 

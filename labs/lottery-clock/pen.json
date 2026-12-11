@@ -1,6 +1,6 @@
 {
   "title": "Lottery clock: a FlipDown countdown, restyled (qrng-lottery)",
-  "description": "Burooj's styling of the FlipDown flip-clock from the qrng-lottery app: Luckiest Guy digits, big white headings, and a desktop layout that scatters the four rotor groups at different scales and tilts.",
+  "description": "A restyled FlipDown flip-clock from the qrng-lottery app: Luckiest Guy digits, big white headings, and a desktop layout that scatters the four rotor groups at different scales and tilts.",
   "tags": ["flipdown", "countdown", "css", "flip-clock", "layout"],
   "scripts": ["https://cdn.jsdelivr.net/npm/flipdown@0.3.2/dist/flipdown.min.js"],
   "styles": ["https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap"]

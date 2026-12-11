@@ -1,5 +1,5 @@
 /* ROULETTE neon sign: flicker-in, then two random letters on their own loops.
-   Burooj, qrng-roulette, be62143 (March 2023). */
+   qrng-roulette, March 2023. */
 
 :root {
   --green: hsla(144, 100%, 41%, 1);
@@ -40,7 +40,7 @@ body {
 .credit { margin: 20px 0 0; color: #8a8cc0; font-size: 12px; max-width: 70ch; }
 .credit a { color: #b9bbff; }
 
-/* The sign's surface: the original's deep electric-navy paper, fading up from black as the page did. */
+/* The sign's surface: deep electric-navy paper, fading up from black. */
 .wall {
   display: grid;
   place-items: center;
@@ -50,7 +50,7 @@ body {
   animation: blackout-in 3s linear forwards;
 }
 
-/* ---- The slice, from the original site.css / typography.css / animation.css ---- */
+/* ---- The sign ---- */
 .attention-voice span {
   font-family: Tourney, sans-serif;
   font-size: clamp(2.00rem, calc(1.19rem + 4.07vw), 5.00rem);

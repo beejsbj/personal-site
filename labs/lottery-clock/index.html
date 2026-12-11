@@ -7,8 +7,8 @@
   <title>Lottery clock: a FlipDown countdown, restyled (qrng-lottery)</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&amp;display=swap" />
   <style>
-    /* Lottery clock: Burooj's styling of FlipDown. qrng-lottery, November 2022.
-       The structural rules are FlipDown 0.3.2's stylesheet (Peter Butcher, MIT); Burooj's edits are marked. */
+    /* Lottery clock: custom styling of FlipDown. qrng-lottery, November 2022.
+       The structural rules are FlipDown 0.3.2's stylesheet (Peter Butcher, MIT); custom styling is marked. */
 
     :root {
       --shade: hsla(0, 88%, 30%, 1);
@@ -20,7 +20,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background-color: var(--shade); /* the original page paper */
+      background-color: var(--shade); /* page paper */
       color: white;
       font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
@@ -35,7 +35,7 @@
     .credit a { color: white; }
     .flipdown { margin-left: auto; margin-right: auto; }
 
-    /* ---- Burooj's FlipDown styling ---- */
+    /* ---- custom styling ---- */
     /* THEMES */
 
     /********** Theme: dark **********/
@@ -327,9 +327,7 @@
     }
 
 
-    /* Burooj's "stuff i added": the four rotor groups, scattered, scaled and tilted.
-       In the original this sat in @media (min-width: 1180px) and applied to every .flipdown;
-       here it is the .flipdown--scatter class. */
+    /* added: the four rotor groups, scattered, scaled and tilted. */
     .flipdown--scatter {
       position: relative;
     }
@@ -387,7 +385,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/flipdown@0.3.2/dist/flipdown.min.js"></script>
   <script>
-    // As in the original: count down to seven days from now.
+    // Count down to seven days from now.
     var d = new Date();
     d.setUTCDate(d.getUTCDate() + 7);
     new FlipDown(d.getTime() / 1000, "flipdown-row").start();
