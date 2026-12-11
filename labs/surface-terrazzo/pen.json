@@ -1,0 +1,5 @@
+{
+  "title": "Surface: terrazzo (seeded chips in an SVG pattern)",
+  "description": "Part of Surfaces. Saffron terrazzo from a 120-unit SVG pattern: 90 chips, each a 4- to 6-sided polygon with jittered corners, sized so most are small, coloured from a weighted palette, all from one seeded LCG. Shown as the deck's swatch, a floor and a curved counter, with seed, chip count, and a toggle that wraps edge chips so the tile seams vanish. From a 2026 café concept deck, made with AI agents.",
+  "tags": ["svg", "pattern", "procedural", "terrazzo", "texture"]
+}
