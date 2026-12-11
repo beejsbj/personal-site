@@ -1,0 +1,65 @@
+:root {
+  --color-page: #d9d7d0;
+  --color-surface-strong: #e5b483;
+  --color-text: #302320;
+  --color-accent: #7c2621;
+  --radius-round: 50%;
+  --rule-width: 1px;
+  --space-2xs: 0.375rem;
+  --space-s: 1rem;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: "Lato", sans-serif;
+}
+.stage { padding: 12vh 0 0 12vw; }
+.credit { position: fixed; left: 12vw; bottom: 3vh; margin: 0; max-width: 60ch; font-size: 0.75rem; pointer-events: none; }
+
+/* decorative blobs */
+.decorative-blobs {
+  position: relative;
+  width: min(20rem, 70vw);
+  aspect-ratio: 280 / 290;
+}
+.decorative-blob {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+  will-change: transform;
+}
+.decorative-blob:focus-visible { outline-offset: 3px; }
+.decorative-blob[data-dragging="true"] { cursor: grabbing; }
+.decorative-blob:disabled { cursor: default; }
+.decorative-blobs__reset {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-2xs) var(--space-s);
+  border: var(--rule-width) solid var(--color-accent);
+  background: var(--color-page);
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.decorative-blobs[data-displaced="false"] .decorative-blobs__reset { display: none; }
+.decorative-blob--wine { top: 5.517%; left: 9.286%; width: 44.286%; aspect-ratio: 1; background: var(--color-accent); }
+.decorative-blob--peach-one { top: 14.138%; left: 57.143%; width: 33.571%; aspect-ratio: 1; background: var(--color-surface-strong); }
+.decorative-blob--peach-two { top: 41.724%; left: 2.857%; width: 39.286%; aspect-ratio: 1; background: var(--color-surface-strong); }
+.decorative-blob--peach-three { top: 51.379%; left: 45.714%; width: 48.571%; aspect-ratio: 1; background: var(--color-surface-strong); }
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  .decorative-blob { cursor: default; will-change: auto; }
+}
+@media (forced-colors: active) {
+  .decorative-blob { background: ButtonFace; border: var(--rule-width) solid ButtonText; }
+}
