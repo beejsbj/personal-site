@@ -1,6 +1,6 @@
 /* The page is Hion's black paper. Each lens keeps its own palette inside it:
-   Calling Card's black, blood red and paper (base.css) and Hion's two colours
-   (shell.css). --hion-tooth-k is set by the script: the paper's tooth, drawn
+   Calling Card's black, blood red and paper, and Hion's two colours.
+   --hion-tooth-k is set by the script: the paper's tooth, drawn
    once on a canvas. */
 :root {
   color-scheme: dark;
@@ -192,7 +192,7 @@ code { font: 500 0.88em/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; colo
 }
 .lens--ink .panel--ink figcaption { background: var(--cc-red); color: var(--cc-white); }
 
-/* Three inks: the panel. The cut-out's edge runs off the bottom, as it runs off the screen on the site. */
+/* Three inks: the panel. The cut-out's edge runs off the bottom. */
 .panel--ink svg {
   display: block;
   width: 100%;
@@ -200,14 +200,14 @@ code { font: 500 0.88em/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; colo
   overflow: hidden;
   background: #161616;
 }
-/* The cut-out is pasted down on the red band, as on the COMMAND screen. */
+/* The cut-out is pasted down on the red band. */
 .panel--ink svg[data-cut] {
   background:
     radial-gradient(circle, rgb(0 0 0 / 0.22) 0 1.7px, transparent 2.3px) 0 0 / 10px 10px,
     linear-gradient(170deg, var(--cc-red) 40%, var(--cc-red-deep));
 }
 
-/* portrait.ts and home.css: the white edge, the hard shadow, the hidden dots. */
+/* The white edge, the hard shadow, the hidden dots. */
 .cc-portrait__shadow { fill: var(--cc-black); }
 .cc-portrait__edge {
   fill: var(--cc-white);
@@ -217,8 +217,8 @@ code { font: 500 0.88em/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; colo
 }
 .cc-portrait__dots { mix-blend-mode: lighten; opacity: 0; }
 
-/* ---------- Hion: shell.css "Portraits and pictures" and the woven cover, as they are ---------- */
-/* (".hion-work:hover" becomes the figure's own hover and focus.) */
+/* ---------- Hion: portraits, pictures and the woven cover ---------- */
+/* Hover and focus on the figure itself. */
 .hion-picture {
   position: relative;
   margin: 0;

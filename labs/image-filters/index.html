@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aboreto&amp;family=Literata:ital,wght@0,400..800;1,400..600&amp;display=swap" />
   <style>
     /* The page is Hion's black paper. Each lens keeps its own palette inside it:
-       Calling Card's black, blood red and paper (base.css) and Hion's two colours
-       (shell.css). --hion-tooth-k is set by the script: the paper's tooth, drawn
+       Calling Card's black, blood red and paper, and Hion's two colours.
+       --hion-tooth-k is set by the script: the paper's tooth, drawn
        once on a canvas. */
     :root {
       color-scheme: dark;
@@ -201,7 +201,7 @@
     }
     .lens--ink .panel--ink figcaption { background: var(--cc-red); color: var(--cc-white); }
 
-    /* Three inks: the panel. The cut-out's edge runs off the bottom, as it runs off the screen on the site. */
+    /* Three inks: the panel. The cut-out's edge runs off the bottom. */
     .panel--ink svg {
       display: block;
       width: 100%;
@@ -209,14 +209,14 @@
       overflow: hidden;
       background: #161616;
     }
-    /* The cut-out is pasted down on the red band, as on the COMMAND screen. */
+    /* The cut-out is pasted down on the red band. */
     .panel--ink svg[data-cut] {
       background:
         radial-gradient(circle, rgb(0 0 0 / 0.22) 0 1.7px, transparent 2.3px) 0 0 / 10px 10px,
         linear-gradient(170deg, var(--cc-red) 40%, var(--cc-red-deep));
     }
 
-    /* portrait.ts and home.css: the white edge, the hard shadow, the hidden dots. */
+    /* The white edge, the hard shadow, the hidden dots. */
     .cc-portrait__shadow { fill: var(--cc-black); }
     .cc-portrait__edge {
       fill: var(--cc-white);
@@ -226,8 +226,8 @@
     }
     .cc-portrait__dots { mix-blend-mode: lighten; opacity: 0; }
 
-    /* ---------- Hion: shell.css "Portraits and pictures" and the woven cover, as they are ---------- */
-    /* (".hion-work:hover" becomes the figure's own hover and focus.) */
+    /* ---------- Hion: portraits, pictures and the woven cover ---------- */
+    /* Hover and focus on the figure itself. */
     .hion-picture {
       position: relative;
       margin: 0;
@@ -456,7 +456,7 @@
     <footer class="credit">
       <p>By Burooj, from the Calling Card and Hion lenses of burooj.dev, October 2026.</p>
       <p>Three inks is after the cut-out portraits of the Persona 5 menus (Atlus). Hion is after the hion lights of
-        Kilahito in Brandon Sanderson&rsquo;s <cite>Yumi and the Nightmare Painter</cite>. Sample photos: Burooj,
+        Kilahito in Brandon Sanderson&rsquo;s <cite>Yumi and the Nightmare Painter</cite>. Sample photos by Burooj,
         served from burooj.dev.</p>
     </footer>
   </main>
@@ -464,10 +464,10 @@
     // Image filters from burooj.dev: one photo, shown through three treatments
     // side by side. Pick a sample or give it your own photo (it never leaves the
     // browser) and the same image feeds all of them.
-    //   Three inks  : Calling Card lens (portrait.ts), one SVG filter.
-    //   Hion print  : Hion lens (shell.css), CSS filter and multiply blend.
-    //   Hion woven  : Hion lens (woven.ts, stitch.ts, fabric.ts), a Bayer dither into thread.
-    // Each treatment's values are the ones ported earlier; only the loading is shared.
+    //   Three inks  : Calling Card lens, one SVG filter.
+    //   Hion print  : Hion lens, CSS filter and multiply blend.
+    //   Hion woven  : Hion lens, a Bayer dither into thread.
+    // Only the loading is shared.
 
     const BASE = "https://burooj.dev/images/";
     const SAMPLES = {
@@ -478,7 +478,7 @@
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-    /* ---------- pastel.ts: colours, seeded randomness, marks ---------- */
+    /* ---------- Colours, seeded randomness, marks ---------- */
 
     const RGB = {
       c: [79, 233, 245],
@@ -552,7 +552,7 @@
       if (blob) document.documentElement.style.setProperty("--hion-tooth-k", `url("${URL.createObjectURL(blob)}")`);
     });
 
-    // Traced over the home portrait, burooj4.jpg (1260 x 2240), so the cut-out
+    // Traced over the portrait in burooj4.jpg (1260 x 2240), so the cut-out
     // only fits that photo.
     const SILHOUETTE =
       "M170 2240 L96 2080 L128 1960 L30 1840 L60 1720 L0 1620 L0 1470 L90 1432 L200 1398 L262 1372 L300 1330 L258 1252 L284 1182 L236 1160 L274 1090 L258 990 L294 880 L338 800 L420 735 L470 718 L540 664 L612 638 L662 622 L702 654 L782 688 L862 734 L932 800 L986 880 L1014 980 L1000 1062 L966 1122 L962 1230 L906 1310 L884 1398 L962 1450 L1082 1510 L1192 1580 L1260 1640 L1224 1760 L1260 1850 L1170 1990 L1210 2090 L1120 2240 L1010 2180 L880 2236 L720 2168 L560 2230 L420 2174 L290 2232 Z";
@@ -573,7 +573,7 @@
       const cut = Boolean(photo.traced && cutout.checked);
       const h = cut ? 2240 : Math.round((WIDTH * photo.h) / photo.w);
       const id = svg.id;
-      // portrait.ts: the "full" view, cropped to the shoulders up.
+      // The "full" view, cropped to the shoulders up.
       svg.setAttribute("viewBox", cut ? "-60 560 1380 1680" : `0 0 ${WIDTH} ${h}`);
       svg.setAttribute("preserveAspectRatio", "xMidYMin meet");
       svg.toggleAttribute("data-cut", cut);
@@ -607,7 +607,7 @@
         }`;
     }
 
-    /** micro.ts flashPortrait: the halftone flashes and the cut-out swells for a
+    /** The halftone flashes and the cut-out swells for a
      * frame, like the character reacting to the menu. Skipped under reduced motion. */
     function flash() {
       if (reduced.matches) return;
@@ -670,7 +670,7 @@
       }
     }
 
-    /* ---------- fabric.ts: which colour lies on top ---------- */
+    /* ---------- Fabric: which colour lies on top ---------- */
 
     /** Where both colours have crossed at (x, y): 1 cyan (the warp), 2 magenta (the weft). */
     function topAt(fabric, x, y) {
@@ -699,7 +699,7 @@
       }
     }
 
-    /* ---------- stitch.ts: the woven ground ---------- */
+    /* ---------- Stitch: the woven ground ---------- */
 
     const HUES = ["c", "m"];
     const VARIANTS = 4;
@@ -752,7 +752,7 @@
           const half = size * (0.68 + rand() * 0.06);
           const a = hi ? [pad - half, pad] : [pad, pad - half];
           const b = hi ? [pad + half, pad] : [pad, pad + half];
-          // (Arguments in the original's order, so the seeded draws line up:
+          // (Order matters, so the seeded draws line up:
           // alpha, then the float's points, then the mark's own seed.)
           const alpha = (heavy ? 0.8 : 0.24) + rand() * 0.08;
           const pts = float(a, b, rand, 0);
@@ -804,7 +804,7 @@
       ctx.globalAlpha = 1;
     }
 
-    /* ---------- woven.ts: weaving a cover ---------- */
+    /* ---------- Weaving a cover ---------- */
 
     const soon = (run) =>
       "requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 300 }) : setTimeout(run, 16);

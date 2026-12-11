@@ -1,10 +1,10 @@
 // Image filters from burooj.dev: one photo, shown through three treatments
 // side by side. Pick a sample or give it your own photo (it never leaves the
 // browser) and the same image feeds all of them.
-//   Three inks  : Calling Card lens (portrait.ts), one SVG filter.
-//   Hion print  : Hion lens (shell.css), CSS filter and multiply blend.
-//   Hion woven  : Hion lens (woven.ts, stitch.ts, fabric.ts), a Bayer dither into thread.
-// Each treatment's values are the ones ported earlier; only the loading is shared.
+//   Three inks  : Calling Card lens, one SVG filter.
+//   Hion print  : Hion lens, CSS filter and multiply blend.
+//   Hion woven  : Hion lens, a Bayer dither into thread.
+// Only the loading is shared.
 
 const BASE = "https://burooj.dev/images/";
 const SAMPLES = {
@@ -15,7 +15,7 @@ const SAMPLES = {
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-/* ---------- pastel.ts: colours, seeded randomness, marks ---------- */
+/* ---------- Colours, seeded randomness, marks ---------- */
 
 const RGB = {
   c: [79, 233, 245],
@@ -89,7 +89,7 @@ toothTile(RGB.k, 0.4, 17).toBlob((blob) => {
   if (blob) document.documentElement.style.setProperty("--hion-tooth-k", `url("${URL.createObjectURL(blob)}")`);
 });
 
-// Traced over the home portrait, burooj4.jpg (1260 x 2240), so the cut-out
+// Traced over the portrait in burooj4.jpg (1260 x 2240), so the cut-out
 // only fits that photo.
 const SILHOUETTE =
   "M170 2240 L96 2080 L128 1960 L30 1840 L60 1720 L0 1620 L0 1470 L90 1432 L200 1398 L262 1372 L300 1330 L258 1252 L284 1182 L236 1160 L274 1090 L258 990 L294 880 L338 800 L420 735 L470 718 L540 664 L612 638 L662 622 L702 654 L782 688 L862 734 L932 800 L986 880 L1014 980 L1000 1062 L966 1122 L962 1230 L906 1310 L884 1398 L962 1450 L1082 1510 L1192 1580 L1260 1640 L1224 1760 L1260 1850 L1170 1990 L1210 2090 L1120 2240 L1010 2180 L880 2236 L720 2168 L560 2230 L420 2174 L290 2232 Z";
@@ -110,7 +110,7 @@ function draw(svg) {
   const cut = Boolean(photo.traced && cutout.checked);
   const h = cut ? 2240 : Math.round((WIDTH * photo.h) / photo.w);
   const id = svg.id;
-  // portrait.ts: the "full" view, cropped to the shoulders up.
+  // The "full" view, cropped to the shoulders up.
   svg.setAttribute("viewBox", cut ? "-60 560 1380 1680" : `0 0 ${WIDTH} ${h}`);
   svg.setAttribute("preserveAspectRatio", "xMidYMin meet");
   svg.toggleAttribute("data-cut", cut);
@@ -144,7 +144,7 @@ function draw(svg) {
     }`;
 }
 
-/** micro.ts flashPortrait: the halftone flashes and the cut-out swells for a
+/** The halftone flashes and the cut-out swells for a
  * frame, like the character reacting to the menu. Skipped under reduced motion. */
 function flash() {
   if (reduced.matches) return;
@@ -207,7 +207,7 @@ function showPrints(next) {
   }
 }
 
-/* ---------- fabric.ts: which colour lies on top ---------- */
+/* ---------- Fabric: which colour lies on top ---------- */
 
 /** Where both colours have crossed at (x, y): 1 cyan (the warp), 2 magenta (the weft). */
 function topAt(fabric, x, y) {
@@ -236,7 +236,7 @@ function topAt(fabric, x, y) {
   }
 }
 
-/* ---------- stitch.ts: the woven ground ---------- */
+/* ---------- Stitch: the woven ground ---------- */
 
 const HUES = ["c", "m"];
 const VARIANTS = 4;
@@ -289,7 +289,7 @@ function stitches(size, dpr, heavy = false, strength = 1) {
       const half = size * (0.68 + rand() * 0.06);
       const a = hi ? [pad - half, pad] : [pad, pad - half];
       const b = hi ? [pad + half, pad] : [pad, pad + half];
-      // (Arguments in the original's order, so the seeded draws line up:
+      // (Order matters, so the seeded draws line up:
       // alpha, then the float's points, then the mark's own seed.)
       const alpha = (heavy ? 0.8 : 0.24) + rand() * 0.08;
       const pts = float(a, b, rand, 0);
@@ -341,7 +341,7 @@ function paintCrossing(ctx, st, x, y, bits, hang, fabric) {
   ctx.globalAlpha = 1;
 }
 
-/* ---------- woven.ts: weaving a cover ---------- */
+/* ---------- Weaving a cover ---------- */
 
 const soon = (run) =>
   "requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 300 }) : setTimeout(run, 16);
