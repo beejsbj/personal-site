@@ -1,4 +1,4 @@
-/* Tileable wood. Burooj, Dotfight, September 2026. Part of Surfaces. */
+/* Tileable wood. From Dotfight, September 2026. Part of Surfaces. */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -44,7 +44,7 @@ canvas { display: block; }
 }
 .show-seams .tile-four::after { opacity: 1; }
 
-/* the desk: Dotfight's desk canvas (page plus 1400 units round it, at 0.4) shown at
+/* the desk: the desk canvas (page plus 1400 units round it, at 0.4) shown at
    one desk pixel per CSS pixel, cropped round the top of the sheet */
 .desk { position: relative; height: 520px; overflow: hidden; border-radius: 10px; background: #000; box-shadow: inset 0 0 0 1px #2f261e; }
 .desk-world { position: absolute; left: 50%; top: -400px; width: 1520px; height: 1800px; margin-left: -760px; }

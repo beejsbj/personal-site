@@ -1,4 +1,4 @@
-// Lime plaster. The filters are the SVG in the HTML pane, as drawn in the deck;
+// Lime plaster. The filters are the SVG in the HTML pane;
 // this only moves their seeds and the plaster's frequency for the sliders.
 const $ = (id) => document.getElementById(id);
 

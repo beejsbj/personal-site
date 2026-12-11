@@ -1,7 +1,6 @@
-// Tileable wood, from Dotfight's src/textures.ts (woodTexture, deskTexture,
-// sheetShadow) at commit 0316d38. By Burooj, September 2026.
+// Tileable wood, from Dotfight, September 2026.
 
-/** mulberry32 (Tommy Ettinger, public domain): a small seeded generator, as in Dotfight src/geom.ts. */
+/** mulberry32 (Tommy Ettinger, public domain): a small seeded generator. */
 function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -55,7 +54,7 @@ function woodTexture(size = 512, seed = 5, dark = [58, 37, 25], light = [92, 59,
 // The desk around the sheet, painted once in page units at low resolution:
 // the wood, and the sheet's soft shadow on it.
 const DESK = { pad: 1400, S: 0.4 };
-const PAGE = { w: 1000, h: 1700 }; // Dotfight's page, in world units
+const PAGE = { w: 1000, h: 1700 }; // the page, in world units
 const SHADOW_PAD = 24;
 
 // A soft, feathered rectangle: the shadow a sheet of paper throws on the desk.
@@ -97,7 +96,7 @@ function deskTexture(canvas, wood, tileScale) {
   g.globalAlpha = 1;
 }
 
-// Dotfight's four wood desks (src/theme.ts and the desk switch in textures.ts):
+// The four wood desks:
 // seed, the grain's two tones, pore colour, ring count and how large the tile lies.
 const WOODS = {
   walnut: { seed: 5, dark: [58, 37, 25], light: [92, 59, 39], pore: [22, 12, 6], rings: 11, scale: 1.5 },
@@ -106,8 +105,8 @@ const WOODS = {
   birch: { seed: 33, dark: [186, 154, 110], light: [224, 198, 154], pore: [120, 90, 50], rings: 5, scale: 2.2 },
 };
 
-// Tiles are painted once and kept, so going back to a seed is instant. The
-// original kept one per theme; with free sliders the cache is capped.
+// Tiles are painted once and kept, so going back to a seed is instant. With
+// free sliders the cache is capped.
 const tiles = new Map();
 function cached(species, seed, rings) {
   const key = `${species}:${seed}:${rings}`;

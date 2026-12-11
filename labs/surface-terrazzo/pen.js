@@ -1,6 +1,5 @@
-// Saffron terrazzo, from the Coffee N Chai concept deck (round 1), September 2026.
-// The chip loop is the deck's, with its seed and count as arguments; `wrap` is
-// added for the demo and draws copies of edge chips on the far side of the tile.
+// Saffron terrazzo, from the Coffee N Chai concept deck, September 2026.
+// `wrap` is added for this pen and draws copies of edge chips on the far side of the tile.
 
 const NS = "http://www.w3.org/2000/svg";
 const colors = ["#E0892B", "#E0892B", "#C8421B", "#6B3FA0", "#8A62C0", "#3B2418", "#B8683A", "#D9C8AE", "#9A8F80"];

@@ -1,14 +1,12 @@
-// Ten skies, mixed in OKLab. Day Shaper (beejsbj/dayshaper, master 63d988d):
-// src/color.js, src/sky.js and src/moon.js as written (ES module syntax removed),
-// and the sky half of src/scene.js. By Burooj with his agents, September 2026.
+// Ten skies, mixed in OKLab. From Day Shaper, September 2026. By Burooj, with AI agents.
 
-/* ---- src/engine.js: the ring of 24 hours ---- */
+/* ---- the ring of 24 hours ---- */
 const DAY = 24;
 const mod24 = (t) => ((t % DAY) + DAY) % DAY;
 /** signed shortest distance on the ring, in (-12, 12] */
 const wrapDelta = (d) => { d = mod24(d); return d > DAY / 2 ? d - DAY : d; };
 
-/* ---- src/color.js ---- */
+/* ---- colour ---- */
 /* Colour mixing in OKLab so the sky moves through light, not through grey:
    navy → peach crosses violet and rose instead of mud. */
 
@@ -85,7 +83,7 @@ function mixDeep(a, b, t) {
   return t < 0.5 ? a : b;
 }
 
-/* ---- src/sky.js ---- */
+/* ---- sky ---- */
 /* The sky: ten moments lifted from the mood board, pinned to the real sun.
    Each moment is a whole atmosphere — gradient, ridges, haze, stars, clouds,
    ink, and the orb's material — and the sky at any minute is an OKLab blend of
@@ -245,7 +243,7 @@ function sunHeight(t, sun) {
   return -Math.sin(((into - D) / N) * Math.PI);
 }
 
-/* ---- src/moon.js ---- */
+/* ---- moon ---- */
 /* The moon as it really is tonight: its phase from the synodic month, and a
    rough window when it is above the horizon (it transits about 50 minutes
    later each day: at noon when new, at midnight when full). Pure. */
@@ -286,7 +284,7 @@ function moonPath(phase, r, cx = 0, cy = 0, south = false) {
   return `M${f(cx)} ${f(cy - r)}A${f(r)} ${f(r)} 0 0 ${outer} ${f(cx)} ${f(cy + r)}A${f(rx)} ${f(r)} 0 0 ${term} ${f(cx)} ${f(cy - r)}Z`;
 }
 
-/* ---- src/scene.js: the atmosphere (sky, ridges, stars, clouds, moon, low sun) ---- */
+/* ---- the atmosphere (sky, ridges, stars, clouds, moon, low sun) ---- */
 
 /* Smooth hills from a few summed sines; deterministic so the land never jumps. */
 function ridge(width, height, base, amp, seed, steps = 48) {
@@ -306,7 +304,7 @@ function ridge(width, height, base, amp, seed, steps = 48) {
   return d + `L${width} ${pts[pts.length - 1][1].toFixed(1)}L${width} ${height}Z`;
 }
 
-// In the app the scene fills the screen; here it fills one window, so sizes come from the window.
+// The scene fills one window, so sizes come from the window.
 function createScene(root) {
   const ridges = root.querySelector(".ridges");
   const W = 400, H = 200;
@@ -386,12 +384,12 @@ function createScene(root) {
 const $ = (id) => document.getElementById(id);
 const scene = $("scene");
 const view = createScene(scene);
-const moon = moonPhase(new Date()); // tonight's real phase, as the app shows it
+const moon = moonPhase(new Date()); // tonight's real phase
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const hhmm = (t) => { const m = Math.round(mod24(t) * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 const LABELS = { midnight: "midnight", predawn: "predawn", dawn: "dawn", sunrise: "sunrise", morning: "morning", noon: "noon", afternoon: "afternoon", golden: "golden hour", dusk: "dusk", bluehour: "blue hour" };
 
-// a fixed day instead of the app's location: sunrise and sunset from the two sliders, noon between them
+// a fixed day: sunrise and sunset from the two sliders, noon between them
 function sunFor() {
   const sunrise = Number($("sunrise").value), sunset = Number($("sunset").value);
   return { sunrise, sunset, noon: (sunrise + sunset) / 2, polar: null };
@@ -447,7 +445,7 @@ $("time").addEventListener("input", (e) => {
 });
 for (const id of ["sunrise", "sunset"]) $(id).addEventListener("input", () => { scene.classList.add("playing"); render(); scene.classList.remove("playing"); });
 
-/* play the day: 24 s for 24 hours (12 s with reduced motion), as in the app */
+/* play the day: 24 s for 24 hours (12 s with reduced motion) */
 let play = null;
 function frame(now) {
   if (!play) return;

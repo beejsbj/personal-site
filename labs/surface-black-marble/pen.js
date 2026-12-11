@@ -1,5 +1,5 @@
-// Black marble. The tile itself is pure CSS (--bp-marble in the CSS pane, verbatim
-// from the site). This script only takes that one data URI apart to show each
+// Black marble. The tile itself is pure CSS (--bp-marble in the CSS pane). This script
+// only takes that one data URI apart to show each
 // noise layer alone, and swaps the two feTurbulence seeds for the sliders.
 
 const root = document.documentElement;
@@ -24,7 +24,7 @@ function apply() {
   $("seed-b-out").value = b;
   const va = seeded(veins, a);
   const sb = seeded(speck, b);
-  if (a === 6 && b === 2) root.style.removeProperty("--bp-marble"); // the original, untouched
+  if (a === 6 && b === 2) root.style.removeProperty("--bp-marble"); // the default, untouched
   else root.style.setProperty("--bp-marble", url(va, sb));
   $("layer-a").style.setProperty("--layer", url(va));
   $("layer-b").style.setProperty("--layer", url(sb));

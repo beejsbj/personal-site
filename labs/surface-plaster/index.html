@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Surface: lime plaster (one feTurbulence, one colour matrix)</title>
   <style>
-    /* Lime plaster. Burooj, Coffee N Chai concept deck (round 1), September 2026. Part of Surfaces. */
+    /* Lime plaster. From the Coffee N Chai concept deck, September 2026. Part of Surfaces. */
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; background: #17120e; color: #f1e8da; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
     .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -30,7 +30,7 @@
     .controls output { min-width: 4ch; color: #f6d9a8; }
     .controls input[type="range"] { accent-color: #e0892b; width: 120px; }
 
-    /* ---- the deck's page: the Kong concept's paper, panel and mono captions ---- */
+    /* ---- the page: paper, panel and mono captions ---- */
     .sheet {
       position: relative;
       isolation: isolate;
@@ -39,7 +39,7 @@
       background: #F3EBDD;
       color: #2B1A12;
     }
-    /* the deck's noise veil (body::before in the original): warm fine grain, multiplied */
+    /* noise veil: warm fine grain, multiplied */
     .sheet::before {
       content: "";
       position: absolute;
@@ -164,7 +164,7 @@
     <p class="credit">By Burooj, from the Coffee N Chai concept deck (now Koffee &amp; Kahwa), September 2026. Part of Surfaces.</p>
   </main>
   <script>
-    // Lime plaster. The filters are the SVG in the HTML pane, as drawn in the deck;
+    // Lime plaster. The filters are the SVG in the HTML pane;
     // this only moves their seeds and the plaster's frequency for the sliders.
     const $ = (id) => document.getElementById(id);
 

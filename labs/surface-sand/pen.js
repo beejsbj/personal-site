@@ -1,6 +1,5 @@
-// Sand and gypsum: the texture layer of a procedural pattern engine Burooj built
-// (October 2026).
-// textureDefs and textureOverlay are copied as written; each swatch is its own
+// Sand and gypsum: the texture layer of a procedural pattern engine (October 2026).
+// textureDefs and textureOverlay make the texture; each swatch is its own
 // inline SVG, so the demo gives every swatch's ids a suffix.
 
 /* ----------------------------------------------- seeded randomness */
@@ -41,7 +40,7 @@ function seedWord(rng) {
 }
 
 /* ----------------------------------------------- colour */
-// the engine's grounds and structure colours (the rest of its palette is not used by the texture)
+// grounds and structure colours
 const P = {
   gypsum: '#EFE6D6', paleSand: '#E3D3B8', dune: '#D4B98F', limestone: '#CBBFAE',
   tuwaiq: '#A38C73', mudBrick: '#9A6A46', date: '#6A4430', umber: '#43302A', basalt: '#2F2925',
@@ -105,7 +104,7 @@ let uid = 0;
 function swatch(w, h, ground, k, seed, only) {
   const cw = { ground, onDark: luminance(ground) < 0.45 };
   const tag = `s${uid++}`;
-  // as composeBands does: the texture's stream is the seed plus ':tex'; u (26) is not read by textureDefs
+  // the texture's stream is the seed plus ':tex'; u (26) is not read by textureDefs
   let overlay = textureOverlay(w, h, k);
   if (only) overlay = overlay.split('\n').filter((line) => line.includes(`#${only})`)).join('\n');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${only || 'finish'} on ${ground}"><defs>${textureDefs(makeRng(seed + ':tex'), 26, cw)}</defs><rect width="${w}" height="${h}" fill="${ground}"/>${overlay}</svg>`;
@@ -133,7 +132,7 @@ function paint() {
   uid = 0;
   $('big').innerHTML = swatch(1120, 300, ground, k, seed);
   $('big-cap').textContent = seed === 'ghaf-611' && ground === P.gypsum && Math.abs(k - 2.88) < 0.01
-    ? 'Gypsum marble, the engine\'s texture-only finish: "Speckle and grain alone. For shells, boxes and the inside of a lid." One unit to one pixel.'
+    ? 'Gypsum marble, texture only: speckle and grain alone. One unit to one pixel.'
     : `${NAMES[ground]}, seed ${seed}, strength ${k.toFixed(2)}. One unit to one pixel.`;
   $('grounds').innerHTML = Object.keys(NAMES).map((g) => cell(swatch(180, 180, g, 1, seed), `${NAMES[g]} <code>${g}</code>`)).join('');
   $('strengths').innerHTML = [0, 0.6, 1, 1.6, 2.88].map((s) => cell(swatch(210, 210, P.dune, s, seed), `strength ${s}`)).join('');
