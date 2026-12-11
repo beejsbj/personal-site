@@ -1,0 +1,6 @@
+{
+  "title": "Stamp on select (e4p, 2022)",
+  "description": "Radio choices shake in place until one is picked. Hover tilts and enlarges a choice; picking it slams a black SELECTED stamp down over the label at an angle. Pure CSS state: :checked + label::after and two keyframes. Hand-written in 2022 for the e4p 57 Exercises project.",
+  "tags": ["css", "radio", "keyframes", "form", "stamp"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Bungee&display=swap"]
+}
