@@ -1,4 +1,4 @@
-/* Stamp on select. From e4p (57 Exercises), style.css and animation.css, July 2022 (aa2066b "animation of stamp"). */
+/* Stamp on select. From e4p (57 Exercises), July 2022. */
 
 * { box-sizing: border-box; }
 body {
@@ -94,7 +94,7 @@ form {
   content: "SELECTED";
   opacity: 1;
   color: white;
-  font-family: Expose, Bungee, sans-serif; /* 'Expose' is the original local font */
+  font-family: Expose, Bungee, sans-serif; /* 'Expose' is a local font */
   font-size: 1.8rem;
   background-color: black;
   animation: stamp 0.4s ease-in;
@@ -104,7 +104,7 @@ form {
   transform: rotate(30deg) scale(0.9);
 }
 
-/* animation.css */
+/* animation */
 @keyframes stamp {
   0% {
     opacity: 0;

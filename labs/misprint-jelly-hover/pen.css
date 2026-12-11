@@ -1,6 +1,6 @@
-/* Misprint jelly hover. From e4p (57 Exercises), animation.css and list.php, July to November 2022. */
+/* Misprint jelly hover. From e4p (57 Exercises), July to November 2022. */
 
-/* Setup + the page surface from e4p style.css (the red page the black list sits on). */
+/* Setup and page surface (the red page the black list sits on). */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -49,7 +49,7 @@ a { padding: 25px; }
 
 li:hover {
   background-color: hsla(358, 92%, 30%, 0);
-  font-family: Bungee, expose, sans-serif; /* 'expose' is the original local font */
+  font-family: Bungee, expose, sans-serif; /* 'expose' is a local font */
   color: black;
   text-transform: uppercase;
 }
@@ -68,7 +68,7 @@ li:hover .ex-number {
   color: white;
 }
 
-/* animation.css ***************************************/
+/* animation ***************************************/
 li:hover .ex-name {
   animation: tiltBounce 0.2s ease;
   animation-fill-mode: forwards;
