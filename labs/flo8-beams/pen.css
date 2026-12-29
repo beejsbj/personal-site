@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b0d0c; color: hsl(160 10% 85%); font-family: system-ui, sans-serif; }
+.page { max-width: 800px; margin: 0 auto; padding: 24px 16px 20px; }
+h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+.sub { margin: 0 0 14px; font-size: 13px; color: hsl(160 10% 60%); }
+code { font-size: 12px; color: hsl(160 10% 80%); }
+
+.stage {
+  position: relative; width: 100%; max-width: 760px; height: 360px; margin: 0 auto;
+  background: hsl(160 10% 10%); border-radius: 14px; overflow: hidden;
+}
+.node {
+  position: absolute; height: 72px; padding: 12px 14px;
+  background: hsl(160 10% 5%); border: 1px solid hsl(160 10% 24%); border-radius: 12px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / .4);
+}
+.node h3 { margin: 0; font-size: 14px; }
+.node p { margin: 4px 0 0; font-size: 12px; color: hsl(160 10% 60%); }
+
+/* centred on the card edge */
+.port {
+  position: absolute; width: 8px; height: 8px; border-radius: 50%;
+  background: hsl(160 10% 95%); z-index: 50;
+}
+.port.left { left: -4px; top: 50%; translate: 0 -50%; }
+.port.right { right: -4px; top: 50%; translate: 0 -50%; }
+.port.top { top: -4px; left: 50%; translate: -50% 0; }
+.port.bottom { bottom: -4px; left: 50%; translate: -50% 0; }
+.port.low { top: 78%; }
+
+.beam { position: absolute; left: 0; top: 0; pointer-events: none; transform: translateZ(0); }
+
+.credit { text-align: center; font-size: 11px; color: hsl(160 10% 60%); margin: 14px 0 0; }
+.credit a { color: inherit; }
