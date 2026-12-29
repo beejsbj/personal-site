@@ -25,6 +25,7 @@ import {
   type Geometry,
   type Pose,
 } from "./camera";
+import { alignFaces, rememberColumn } from "./face-scroll";
 
 const JOURNEY_KEY = "prism:journey";
 const EXITS_KEY = "prism:exits";
@@ -326,14 +327,7 @@ export function createPrism(): Prism {
       if (outside) rest(index);
     };
 
-    // Each face opens at the same place in the story as the page we left.
-    const ratio = hostScroll / hostRange;
-    frames.forEach((frame) => {
-      const win = frame?.contentWindow;
-      if (!win) return;
-      const range = win.document.documentElement.scrollHeight - innerHeight;
-      win.scrollTo(0, Math.max(0, ratio * range));
-    });
+    alignFaces(document, frames, hostScroll / hostRange);
 
     const render = () => {
       const lens = LENSES[index];
@@ -400,6 +394,7 @@ export function createPrism(): Prism {
       }
       const lens = LENSES[index];
       const previous = LENSES[origin];
+      const restoreColumn = rememberColumn(frames[index]?.contentDocument);
       const faceScroll = frames[index]?.contentWindow?.scrollY ?? 0;
       root.dataset.entering = "";
       await move(false, IN_MS, "cubic-bezier(.7,0,.2,1)");
@@ -417,6 +412,7 @@ export function createPrism(): Prism {
       html.setAttribute("data-prism-settled", "");
       await setLens(lens.id);
       scrollTo({ top: faceScroll, behavior: "instant" });
+      restoreColumn?.(document);
       await frame();
       await frame();
       afterimage(previous, lens, exits);
