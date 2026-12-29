@@ -1,0 +1,131 @@
+/* Stamp on select. From e4p (57 Exercises), July 2022. */
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: hsla(360, 88%, 30%, 1.00);
+}
+
+main { max-width: 640px; margin: 0 auto; padding: 72px 24px; }
+h1 {
+  text-align: center;
+  margin: 0 0 8px;
+  color: white;
+  font: 400 2.4rem Bungee, expose, sans-serif;
+}
+.hint, .credit {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+  font: 13px/1.5 monospace;
+}
+.hint { margin: 0 0 64px; }
+.credit { margin-top: 72px; }
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 80px;
+}
+
+/* Input ************************************************/
+.input-field {
+  font-family: monospace;
+  text-align: center;
+  position: relative;
+  display: block;
+  transition: 0.2s;
+  color: #9b9b9b;
+}
+
+/*Radio*/
+.radio-list {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+}
+
+.radio-list > .input-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.radio-list input[type="radio"] {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  margin: 0;
+  display: none;
+}
+.input-field input[type="radio"] + label {
+  width: 100%;
+  opacity: 0.6;
+  font-weight: 300;
+  font-size: 1.2rem;
+  margin: 0;
+  border: 3px solid black;
+  padding: 5px;
+  border-radius: 5px;
+  animation: 0.3s pickmeBounce infinite;
+  cursor: pointer;
+}
+
+.input-field input[type="radio"] + label:hover {
+  animation: none;
+  transform: rotate(-4deg) scale(1.5);
+  opacity: 1;
+  color: white;
+}
+
+.input-field input[type="radio"]:checked + label {
+  opacity: 1;
+  color: white;
+  font-size: 1.8rem;
+  position: relative;
+  transform: rotate(-4deg);
+  border: 0px;
+  animation: 5s pickmeBounce infinite;
+}
+
+.input-field input[type="radio"]:checked + label:after {
+  content: "SELECTED";
+  opacity: 1;
+  color: white;
+  font-family: Expose, Bungee, sans-serif; /* 'Expose' is a local font */
+  font-size: 1.8rem;
+  background-color: black;
+  animation: stamp 0.4s ease-in;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: rotate(30deg) scale(0.9);
+}
+
+/* animation */
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%) scale(4) rotate(30deg);
+  }
+  50% {
+    transform: translateY(0) scale(0.9) rotate(30deg);
+    opacity: 1;
+  }
+}
+
+@keyframes pickmeBounce {
+  20% { transform: scale(1.05) translate(1px, 1px); }
+  40% { transform: scale(1.05) translate(-1px, 1px); }
+  60% { transform: scale(1.05) translate(1px, -1px); }
+  80% { transform: scale(1.05) translate(-1px, -1px); }
+}
+
+/* Still frame for reduced motion: no shaking and no slam, the stamp just sits on the label. */
+@media (prefers-reduced-motion: reduce) {
+  .input-field input[type="radio"] + label,
+  .input-field input[type="radio"]:checked + label,
+  .input-field input[type="radio"]:checked + label:after { animation: none; }
+}
