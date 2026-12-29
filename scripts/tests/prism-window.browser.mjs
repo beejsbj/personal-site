@@ -266,6 +266,9 @@ test(
   { skip, timeout: 20 * 60_000 },
   async (t) => {
     const { chromium: browserType } = await import("playwright-core");
+    const { checkStageControls } = await import(
+      "./lib/prism-stage-controls.mjs"
+    );
     assert.ok(
       existsSync("dist/client/index.html"),
       "build first: dist/client is missing",
@@ -273,6 +276,9 @@ test(
     const server = await serveRuntimeFixture();
     const browser = await browserType.launch({ executablePath: executable });
     try {
+      await t.test("first journey controls and late faces", (t) =>
+        checkStageControls(t, browser, server.base),
+      );
       for (const size of Object.keys(SIZES))
         for (const lens of LENSES) {
           await t.test(
