@@ -390,6 +390,89 @@ test(
   },
 );
 
+test(
+  "prism teardown interrupts a turn and a step into another lens",
+  { skip, timeout: 120_000 },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => browser.close());
+    for (const action of ["turn", "step in"])
+      await t.test(action, async (t) => {
+        const page = await browser.newPage(SIZES.desktop);
+        t.after(() => page.close());
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        await page.goto(server.base + "/?lens=daylight&prism=open");
+        await page.waitForSelector(".prism-enter:focus");
+        if (action === "step in") {
+          await page.keyboard.press("ArrowRight");
+          await until(
+            page,
+            "turning to Calling Card",
+            () =>
+              document.querySelector(
+                '.prism-face.is-front[data-face="calling-card"]',
+              ) &&
+              !document.querySelector(".prism-body").getAnimations().length,
+          );
+        }
+
+        // Fire Astro's teardown in the same task as the click so even a
+        // slow browser interrupts the camera before its promise settles.
+        const state = await page.evaluate(async (action) => {
+          const root = document.getElementById("prism-stage");
+          root
+            .querySelector(action === "turn" ? '[data-go="1"]' : ".prism-enter")
+            .click();
+          const moving = root
+            .querySelector(".prism-body")
+            .getAnimations().length;
+          const swap = new Event("astro:before-swap");
+          swap.newDocument = document.implementation.createHTMLDocument();
+          document.dispatchEvent(swap);
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+          let keyReachedPage = false;
+          document.addEventListener(
+            "keydown",
+            () => {
+              keyReachedPage = true;
+            },
+            { once: true },
+          );
+          document.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+          );
+          const html = document.documentElement;
+          return {
+            moving: moving > 0,
+            detached: !root.isConnected,
+            open: html.classList.contains("prism-is-open"),
+            idle: html.hasAttribute("data-prism-idle"),
+            inert: document.body.inert,
+            lens: html.dataset.lens,
+            saved: localStorage.getItem("prism:lens"),
+            keyReachedPage,
+          };
+        }, action);
+        assert.deepEqual(state, {
+          moving: true,
+          detached: true,
+          open: false,
+          idle: false,
+          inert: false,
+          lens: "daylight",
+          saved: "daylight",
+          keyReachedPage: true,
+        });
+        assert.deepEqual(errors, []);
+      });
+  },
+);
+
 /** Turning the prism once all the way round, how often the compositor drew
  * a face with tiles it hadn't painted yet ("checkerboard": blank, then
  * filled in, the pop-in Burooj saw). Faces turned away used to be culled,

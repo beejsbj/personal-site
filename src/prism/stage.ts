@@ -226,6 +226,8 @@ export function createPrism(): Prism {
     // the page as it is, not held and inert under a prism that is gone.
     if (stage !== root) return;
 
+    const controller = new AbortController();
+    const { signal } = controller;
     const layout = () => {
       geometry = measure();
       applyGeometry(root, geometry);
@@ -316,13 +318,16 @@ export function createPrism(): Prism {
       unready();
       const shading = shade(at, to, timing);
       await Promise.all([camera.finished, page?.finished]).catch(() => {});
+      camera.cancel();
+      page?.cancel();
+      shading.forEach((animation) => animation.cancel());
+      // Releasing the live page cancels its animation and wakes this await.
+      // A torn-down prism must not pose or idle the page that replaced it.
+      if (signal.aborted) return;
       at = to;
       body.style.transform = bodyPose(geometry, at);
       held?.set(pagePose(geometry, at, origin));
       shadeStill(at);
-      camera.cancel();
-      page?.cancel();
-      shading.forEach((animation) => animation.cancel());
       if (outside) rest(index);
     };
 
@@ -403,6 +408,7 @@ export function createPrism(): Prism {
       const faceScroll = frames[index]?.contentWindow?.scrollY ?? 0;
       root.dataset.entering = "";
       await move(false, IN_MS, "cubic-bezier(.7,0,.2,1)");
+      if (signal.aborted) return;
       if (index === origin) {
         // Back where you were: the face was the page all along. Let go of
         // it exactly as it is; nothing reloads, nothing replays.
@@ -416,16 +422,19 @@ export function createPrism(): Prism {
       letGo();
       html.setAttribute("data-prism-settled", "");
       await setLens(lens.id);
+      if (signal.aborted) return;
       scrollTo({ top: faceScroll, behavior: "instant" });
       await frame();
       await frame();
+      if (signal.aborted) return;
       afterimage(previous, lens, exits);
-      await root.animate([{ opacity: 1 }, { opacity: 0 }], {
+      const fade = root.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: reduced() ? 0 : 320,
         easing: "ease-out",
         fill: "forwards",
-      }).finished;
-      close();
+      });
+      await fade.finished.catch(() => {});
+      if (!signal.aborted) close();
     };
 
     const onKey = (event: KeyboardEvent) => {
@@ -474,8 +483,6 @@ export function createPrism(): Prism {
       else if (target.closest(".prism-enter")) stepIn();
     };
 
-    const controller = new AbortController();
-    const { signal } = controller;
     // While the prism is open it owns the keyboard: the live page under it
     // must not also turn a page on → or go back on Esc. Keys still do what
     // they do on the prism's own buttons.
@@ -516,6 +523,10 @@ export function createPrism(): Prism {
     closing = () => {
       closing = undefined;
       controller.abort();
+      unready();
+      root
+        .getAnimations({ subtree: true })
+        .forEach((animation) => animation.cancel());
       letGo();
     };
 
@@ -525,6 +536,7 @@ export function createPrism(): Prism {
     html.classList.add("prism-is-open");
     // Anything floating over the page (a B/J peek) leaves before it is held.
     document.dispatchEvent(new Event("prism:open"));
+    if (signal.aborted) return;
     layout();
     render();
     body.style.transition = "none";
@@ -544,8 +556,10 @@ export function createPrism(): Prism {
     await frame();
     await frame();
     await new Promise((resolve) => setTimeout(resolve, 90));
+    if (signal.aborted) return;
     root.classList.add("is-open");
     await move(true, OUT_MS, "cubic-bezier(.6,0,.15,1)");
+    if (signal.aborted) return;
     root.querySelector<HTMLElement>(".prism-enter")?.focus({
       preventScroll: true,
     });
