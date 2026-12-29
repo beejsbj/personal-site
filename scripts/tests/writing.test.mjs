@@ -210,7 +210,14 @@ test("bad continuations never replace the complete archive or grant access via R
 });
 
 test("observed exclusions survive archive-only refreshes and broken continuations", async () => {
-  for (const mode of ["overlap", "failure", "paid", "deleted", "denied"]) {
+  for (const mode of [
+    "overlap",
+    "failure",
+    "paid",
+    "deleted",
+    "denied",
+    "mixed",
+  ]) {
     const f = fixture();
     await f.source.getPost("hello");
     f.advance(300001);
@@ -224,6 +231,7 @@ test("observed exclusions survive archive-only refreshes and broken continuation
           posts: [mode === "failure" ? privatePost : post()],
           nextCursor: "next",
         };
+      if (mode === "mixed") return [privatePost];
       return mode === "overlap"
         ? { posts: [privatePost], nextCursor: null }
         : mode === "denied"
@@ -249,6 +257,7 @@ test("observed exclusions survive archive-only refreshes and broken continuation
 test("malformed archive records cannot mask explicit revocations", async () => {
   for (const posts of [
     [{ slug: "hello", is_published: false }],
+    [post(), post("hello", { is_published: "false" })],
     [null, post("hello", { audience: "only_paid" })],
     [
       post("missing-title", { title: null }),
