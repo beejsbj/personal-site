@@ -47,7 +47,8 @@ export function useSource(source: {
 
 export function currentRoute(): Route {
   if (pretend) return pretend();
-  const path = location.pathname.replace(/\/+$/, "") || "/";
+  // Only a single trailing slash is equivalent to the canonical URL.
+  const path = location.pathname.replace(/([^/])\/$/, "$1");
   const { kind, slug } = kindOf(location.pathname);
   // Even detached copies can load hidden media. Only fallbackBody needs one.
   const main =
@@ -99,6 +100,7 @@ let active:
       shell: LensShell;
       controller: AbortController;
       content: SiteContent;
+      notFound?: boolean;
     }
   | undefined;
 let pending: Promise<void> = Promise.resolve();
@@ -125,8 +127,10 @@ async function mount(lens: string) {
       )
         return;
       const refresh =
-        (route.kind === "writing" || route.kind === "writing-entry") &&
-        writingChanged(active.content, data);
+        active.notFound !== route.notFound ||
+        ((route.kind === "writing" || route.kind === "writing-entry") &&
+          writingChanged(active.content, data));
+      active.notFound = route.notFound;
       Object.assign(active.content, data);
       return await active.shell.update({ ...route, refresh });
     } catch (error) {
@@ -151,7 +155,13 @@ async function mount(lens: string) {
       return;
     const shell = module.default;
     const settled = document.documentElement.hasAttribute("data-prism-settled");
-    active = { lens, shell, controller, content: data };
+    active = {
+      lens,
+      shell,
+      controller,
+      content: data,
+      notFound: route.notFound,
+    };
     root.dataset.shell = lens;
     const listeners = new Set<(idle: boolean) => void>();
     const prismWatchers = new Set<(open: boolean) => void>();

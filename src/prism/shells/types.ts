@@ -296,7 +296,7 @@ export interface Route {
   kind: RouteKind;
   path: string;
   slug?: string;
-  /** Live writing changed on the same URL; rebuild the retained screen. */
+  /** The server's 404 status or live writing changed at the same path. */
   refresh?: boolean;
   /** Document title of the page. */
   title: string;

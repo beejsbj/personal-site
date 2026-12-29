@@ -215,6 +215,56 @@ test(
 
       // Vercel serves this document for missing paths outside the handler.
       const body = await (await fetch(`${base}/404.html`)).text();
+      if (SHELLS.includes("cut-paper"))
+        await t.test(
+          "a client-side 404 replaces the current project",
+          async () => {
+            const context = await browser.newContext({
+              reducedMotion: "reduce",
+            });
+            const project = `${base}/projects/dayshaper`;
+            const { page, errors } = await visit(
+              context,
+              `${project}?lens=cut-paper`,
+              "cut-paper",
+            );
+            // Navigate through Astro, keeping the same shell mounted.
+            const follow = (href) =>
+              page.evaluate((href) => {
+                const link = document.createElement("a");
+                link.href = href;
+                document.body.append(link);
+                link.click();
+              }, href);
+            const screen = '#cp-main [data-screen="project"]';
+            const missing = '[data-part="page.title"][data-ref="not-found"]';
+            await page.waitForSelector(screen);
+            const shell = await page.locator("#cp-main").elementHandle();
+            for (const url of [`${project}//`, `${project}?missing=1`]) {
+              await page.route(url, (route) =>
+                route.fulfill({ status: 404, contentType: "text/html", body }),
+              );
+              await follow(url);
+              await page.waitForSelector(`#main-content ${missing}`, {
+                state: "attached",
+              });
+              await page.waitForSelector(`#cp-main ${missing}`, {
+                timeout: 5000,
+              });
+              assert.equal(await page.locator(screen).count(), 0);
+              await follow(project);
+              await page.waitForSelector(screen, { timeout: 5000 });
+              assert.equal(
+                await page.locator(`#cp-main ${missing}`).count(),
+                0,
+              );
+              assert.ok(await shell.evaluate((node) => node.isConnected));
+            }
+            assert.deepEqual(errors, []);
+            await context.close();
+          },
+        );
+
       for (const lens of SHELLS)
         await t.test(`${lens} respects the rendered 404`, async () => {
           const context = await browser.newContext({ reducedMotion: "reduce" });
