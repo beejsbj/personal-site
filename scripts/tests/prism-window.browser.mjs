@@ -17,9 +17,8 @@
  * view, Back Page's book coming onto the desk or ink being written in, and
  * Hion's arriving page. Same server and Chromium as prism-parity.browser.mjs. */
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { findChromium } from "./lib/chromium.mjs";
 import test from "node:test";
 import { serveRuntimeFixture } from "./lib/runtime-fixture.mjs";
 
@@ -33,24 +32,6 @@ const SIZES = {
     hasTouch: true,
   },
 };
-
-function chromium() {
-  if (process.env.PRISM_CHROMIUM) return process.env.PRISM_CHROMIUM;
-  const cache = join(homedir(), "Library/Caches/ms-playwright");
-  if (!existsSync(cache)) return null;
-  const found = readdirSync(cache)
-    .filter((name) => name.startsWith("chromium_headless_shell-"))
-    .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))
-    .map((name) =>
-      join(
-        cache,
-        name,
-        "chrome-headless-shell-mac-arm64/chrome-headless-shell",
-      ),
-    )
-    .find((path) => existsSync(path));
-  return found ?? null;
-}
 
 /** Runs in every frame (the page and each face): logs each entrance as it
  * starts. */
@@ -256,7 +237,7 @@ const faceEntrances = (page) =>
     ),
   );
 
-const executable = chromium();
+const executable = findChromium();
 const skip = executable
   ? false
   : "no Chromium: set PRISM_CHROMIUM or install a Playwright headless shell";
