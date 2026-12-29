@@ -209,6 +209,43 @@ test("bad continuations never replace the complete archive or grant access via R
   }
 });
 
+test("observed exclusions survive archive-only refreshes and broken continuations", async () => {
+  for (const mode of ["overlap", "failure", "paid", "deleted", "denied"]) {
+    const f = fixture();
+    await f.source.getPost("hello");
+    f.advance(300001);
+    const privatePost = post("hello", { audience: "only_paid" });
+    f.routes((url) => {
+      if (url.pathname !== "/api/v1/archive") return 503;
+      if (mode === "paid") return { posts: [privatePost], nextCursor: null };
+      if (mode === "deleted") return { posts: [], nextCursor: null };
+      if (!url.searchParams.has("cursor"))
+        return {
+          posts: [mode === "failure" ? privatePost : post()],
+          nextCursor: "next",
+        };
+      return mode === "overlap"
+        ? { posts: [privatePost], nextCursor: null }
+        : mode === "denied"
+          ? 403
+          : 503;
+    });
+    if (mode === "denied")
+      await assert.rejects(f.source.getArchive(), ContentUnavailable);
+    else assert.deepEqual(await f.source.getArchive(), [], mode);
+    f.advance(300001);
+    f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+    for (const source of [f.source, f.fresh()]) {
+      if (mode === "denied")
+        await assert.rejects(source.getPosts(), ContentUnavailable);
+      else assert.deepEqual(await source.getPosts(), [], mode);
+      await assert.rejects(source.getPost("hello"), ContentUnavailable);
+    }
+    f.advance(3600001);
+    await assert.rejects(f.source.getPosts(), ContentUnavailable);
+  }
+});
+
 test("body is fetched lazily and sanitised into the shared entry contract", async () => {
   const f = fixture();
   f.routes((url) =>

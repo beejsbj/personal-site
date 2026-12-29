@@ -213,6 +213,16 @@ test("built writing routes render natively and update without rebuilding", async
     assert.equal(api.writing.entryStatus, "unavailable");
     assert.equal(api.writing.entry, undefined);
     assert.equal(api.projects.length, ownProjects);
+    fixture.state.feed =
+      "<rss><channel><item><title>Recent</title><link>https://buroojs.substack.com/p/recent</link><pubDate>Wed, 01 Jan 2025 00:00:00 GMT</pubDate></item></channel></rss>";
+    assert.match(
+      await (await get("/writing/")).text(),
+      /href="\/writing\/recent"/,
+    );
+    response = await get("/writing/sitemap.xml");
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("retry-after"), "60");
     assert.deepEqual(
       fixture.foreign,
       [],

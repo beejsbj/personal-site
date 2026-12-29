@@ -80,6 +80,7 @@ export async function serveRuntimeFixture({
       return actualFetch(input, options);
     }
     requests.push(url.pathname);
+    if (url.pathname === "/feed" && state.feed) return new Response(state.feed);
     if (state.outage) return new Response("", { status: 500 });
     if (url.pathname === "/api/v1/archive") {
       const params = url.searchParams;

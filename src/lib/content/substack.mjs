@@ -95,8 +95,11 @@ export function createSubstackSource({
       if (previous && !previous.tombstone && now() - previous.at < FRESH)
         return previous;
       try {
-        return await write(part, await load());
+        return await write(part, await load(previous?.value));
       } catch (error) {
+        // A later network failure cannot lift an earlier archive denial.
+        if (part === "archive" && previous?.tombstone)
+          throw new SourceError("Archive access has not been restored.", 403);
         // Known 4xx/deletion/private responses must never reveal an old public body.
         const transient =
           !(error instanceof SourceError) ||
@@ -160,11 +163,14 @@ export function createSubstackSource({
     }
   }
   const published = (post) =>
-    post.audience === "everyone" && post.is_published !== false;
+    post.audience === "everyone" &&
+    (post.is_published === undefined || post.is_published === true);
   function metadata(post) {
     const date = new Date(post.post_date);
     if (
-      !SLUG.test(post.slug ?? "") ||
+      typeof post.slug !== "string" ||
+      !SLUG.test(post.slug) ||
+      typeof post.post_date !== "string" ||
       typeof post.title !== "string" ||
       !post.title.trim() ||
       !Number.isFinite(date.getTime())
@@ -195,15 +201,30 @@ export function createSubstackSource({
       },
     };
   }
-  async function archive() {
+  // A partial walk cannot establish publication, but an explicit denial
+  // takes effect immediately, even when the next page is unreachable.
+  async function archive(previous = []) {
+    const excluded = new Set();
+    try {
+      const posts = await walkArchive(excluded);
+      const listed = new Set(posts.map((post) => post.slug));
+      for (const post of previous)
+        if (!listed.has(post.slug)) excluded.add(post.slug);
+      return posts;
+    } finally {
+      // Persist revocations even for sitemap-only refreshes. Do not touch
+      // timestamps on unaffected stale entries.
+      for (const slug of excluded) await forget(`post:${slug}`);
+    }
+  }
+  async function walkArchive(excluded) {
     const result = new Map();
     const seen = new Set();
-    const excluded = new Set();
     const cursors = new Set();
     const limit = 12;
     let cursor;
     let legacy;
-    for (let pageNumber = 0; pageNumber < 200; pageNumber++) {
+    for (let pageNumber = 0; pageNumber * limit < 10_000; pageNumber++) {
       const params = new URLSearchParams({ sort: "new", limit: String(limit) });
       if (cursor) params.set("cursor", cursor);
       else if (legacy) params.set("offset", String(pageNumber * limit));
@@ -215,12 +236,6 @@ export function createSubstackSource({
       if (!Array.isArray(page) || page.length > limit)
         throw new ContentUnavailable("Substack archive changed shape.");
       const next = legacy ? null : response.nextCursor;
-      if (next !== null) {
-        if (typeof next !== "string" || !next.trim() || cursors.has(next))
-          throw new ContentUnavailable("Invalid or repeated archive cursor.");
-        cursors.add(next);
-        cursor = next;
-      }
       let discovered = 0;
       for (const post of page) {
         if (
@@ -229,17 +244,28 @@ export function createSubstackSource({
           typeof post.audience !== "string"
         )
           throw new ContentUnavailable("Substack archive changed shape.");
-        // Validate excluded post slugs too, so malformed source data cannot
-        // silently replace a healthy archive with a partial one.
+        // Record denials even if the private metadata is incomplete.
+        if (
+          !published(post) &&
+          typeof post.slug === "string" &&
+          SLUG.test(post.slug)
+        )
+          excluded.add(post.slug);
         const entry = metadata(post);
         if (!seen.has(entry.slug)) discovered += 1;
         seen.add(entry.slug);
         // Overlapping pages can straddle an access change. Denial wins
         // regardless of which copy arrived first.
         if (!published(post)) {
-          excluded.add(entry.slug);
+          if (result.has(entry.slug)) discovered += 1;
           result.delete(entry.slug);
         } else if (!excluded.has(entry.slug)) result.set(entry.slug, entry);
+      }
+      if (next !== null) {
+        if (typeof next !== "string" || !next.trim() || cursors.has(next))
+          throw new ContentUnavailable("Invalid or repeated archive cursor.");
+        cursors.add(next);
+        cursor = next;
       }
       if (discovered === 0 && (page.length || next))
         throw new ContentUnavailable(
@@ -257,16 +283,27 @@ export function createSubstackSource({
   async function feed(onSite) {
     return parseFeed(await text("/feed"), base, { onSite });
   }
+  async function visiblePosts(posts) {
+    // This is only needed for stale or RSS lists. Their contents can
+    // predate a denial from an interrupted archive walk or an article.
+    const visible = await Promise.all(
+      posts.map(async (post) => !(await read(`post:${post.slug}`))?.tombstone),
+    );
+    return posts.filter((_, i) => visible[i]);
+  }
+  async function completeIndex() {
+    const snapshot = await cached("archive", archive);
+    const authoritative = now() - snapshot.at < FRESH;
+    return {
+      posts: authoritative
+        ? snapshot.value
+        : await visiblePosts(snapshot.value),
+      authoritative,
+    };
+  }
   async function getIndex() {
     try {
-      const snapshot = await cached("archive", archive);
-      const posts = snapshot.value;
-      return {
-        posts,
-        authoritative: Boolean(
-          snapshot && !snapshot.tombstone && now() - snapshot.at < FRESH,
-        ),
-      };
+      return await completeIndex();
     } catch (error) {
       // The official feed is a recent-post fallback, never a full-history claim.
       // Do not substitute it for an authoritative access-denied archive response.
@@ -277,8 +314,10 @@ export function createSubstackSource({
       )
         throw new ContentUnavailable(error.message, { cause: error });
       try {
-        const posts = (await cachedValue("feed", feed)).map(
-          ({ body, ...post }) => post,
+        const posts = await visiblePosts(
+          (await cachedValue("feed", () => feed())).map(
+            ({ body, ...post }) => post,
+          ),
         );
         if (!posts.length)
           throw new ContentUnavailable(
@@ -367,7 +406,7 @@ export function createSubstackSource({
     }
   }
   // A recent feed is useful to readers, but cannot enumerate a sitemap.
-  const getArchive = () => cachedValue("archive", archive);
+  const getArchive = async () => (await completeIndex()).posts;
   return { getPosts, getPost, getArchive };
 }
 
