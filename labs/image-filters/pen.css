@@ -1,0 +1,343 @@
+/* The page is Hion's black paper. Each lens keeps its own palette inside it:
+   Calling Card's black, blood red and paper, and Hion's two colours.
+   --hion-tooth-k is set by the script: the paper's tooth, drawn
+   once on a canvas. */
+:root {
+  color-scheme: dark;
+  --cc-red: #e5191c;
+  --cc-red-deep: #a80d10;
+  --cc-black: #0a0a0a;
+  --cc-white: #fff;
+  --hion-black: #060408;
+  --hion-c: rgb(79 233 245);
+  --hion-m: rgb(255 92 200);
+  --hion-cl: rgb(214 251 255);
+  --hion-text: rgb(205 240 245);
+  --hion-tooth-k: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  background: var(--hion-black);
+  color: var(--hion-text);
+  font: 500 16px/1.5 "Literata", Georgia, serif;
+}
+.stage {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: 32px 22px 36px;
+}
+figure { margin: 0; }
+code { font: 500 0.88em/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--hion-cl); }
+
+/* ---------- Head ---------- */
+.head { margin-bottom: 22px; }
+.eyebrow {
+  margin: 0 0 6px;
+  font: 400 12px/1.2 "Aboreto", Georgia, serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--hion-m);
+}
+.title {
+  margin: 0;
+  font: 400 clamp(34px, 5vw, 54px)/1 "Aboreto", Georgia, serif;
+  letter-spacing: 0.02em;
+  color: var(--hion-c);
+}
+.lede { margin: 10px 0 0; max-width: 42em; }
+
+/* ---------- Controls: one photo for every treatment ---------- */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.samples { display: flex; gap: 8px; }
+.samples button,
+.upload > span,
+.fabric select {
+  display: inline-block;
+  padding: 6px 14px 7px;
+  border: 1.5px solid var(--hion-c);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hion-c);
+  font: 400 12px/1.2 "Aboreto", Georgia, serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.samples button[aria-pressed="true"] { background: var(--hion-c); color: var(--hion-black); }
+.upload { position: relative; cursor: pointer; }
+.upload > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  border-style: dashed;
+  border-color: var(--hion-m);
+  color: var(--hion-m);
+}
+.upload small {
+  font: italic 500 13px/1 "Literata", Georgia, serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgb(205 240 245 / 0.65);
+}
+.upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.samples button:focus-visible,
+.upload input:focus-visible + span,
+.fabric select:focus-visible,
+.toggle input:focus-visible + span,
+.hion-picture:focus-visible {
+  outline: 2px solid var(--hion-cl);
+  outline-offset: 3px;
+}
+/* A file held over the page. */
+.is-dragging .upload > span { background: var(--hion-m); border-style: solid; color: var(--hion-black); }
+.is-dragging .upload small { color: var(--hion-black); }
+.is-dragging .stage { outline: 2px dashed var(--hion-m); outline-offset: -6px; }
+
+.status { min-height: 1.5em; margin: 12px 0 0; font-size: 14px; color: rgb(205 240 245 / 0.75); }
+.status.is-error { color: #ff7a7a; font-weight: 600; }
+.privacy { margin: 0 0 8px; font-size: 13px; font-style: italic; color: rgb(205 240 245 / 0.55); }
+
+/* ---------- One row per lens: what it is, then the panels ---------- */
+.lens {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) repeat(2, minmax(0, 300px));
+  gap: 28px;
+  align-items: start;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid rgb(205 240 245 / 0.18);
+}
+.lens__panels { display: contents; }
+.lens__from {
+  margin: 0 0 4px;
+  font: 400 11px/1.3 "Aboreto", Georgia, serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hion-m);
+}
+.lens__info h2 {
+  margin: 0 0 8px;
+  font: 400 30px/1.05 "Aboreto", Georgia, serif;
+  letter-spacing: 0.02em;
+  color: var(--hion-c);
+}
+.lens__tech { margin: 0 0 12px; font-size: 14px; color: rgb(205 240 245 / 0.82); }
+.lens__note { min-height: 1.4em; margin: 10px 0 0; font-size: 13px; font-style: italic; color: rgb(205 240 245 / 0.6); }
+.fabric { display: inline-flex; align-items: center; gap: 8px; }
+.fabric > span { font: italic 500 15px/1 "Literata", Georgia, serif; color: var(--hion-m); }
+.fabric select { border-color: var(--hion-m); color: var(--hion-text); background: var(--hion-black); }
+
+/* The first lens speaks in Calling Card's voice: Impact, skewed, red and white. */
+.lens--ink .lens__info h2 {
+  display: inline-block;
+  padding: 0.04em 0.28em 0.08em;
+  font: 900 36px/1 Impact, "Haettenschweiler", "Arial Narrow Bold", system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  background: var(--cc-white);
+  color: var(--cc-black);
+  box-shadow: 0.14em 0.12em 0 var(--cc-red);
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+.lens--ink .lens__from { margin-bottom: 12px; color: #ff4a4a; font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0.2em; }
+.toggle { position: relative; display: inline-block; cursor: pointer; }
+.toggle input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.toggle span {
+  display: inline-block;
+  padding: 7px 14px 8px;
+  border: 2px solid var(--cc-white);
+  background: var(--cc-black);
+  color: var(--cc-white);
+  font: 800 13px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+}
+.toggle input:checked + span { background: var(--cc-white); color: var(--cc-black); }
+.toggle input:disabled + span { opacity: 0.35; cursor: not-allowed; }
+
+/* The photo, as the prints crop it. */
+.plain__frame {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #111;
+}
+.plain__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.lens--ink figcaption {
+  justify-self: start;
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px 4px;
+  background: var(--cc-white);
+  color: var(--cc-black);
+  font: 800 12px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+.lens--ink .panel--ink figcaption { background: var(--cc-red); color: var(--cc-white); }
+
+/* Three inks: the panel. The cut-out's edge runs off the bottom. */
+.panel--ink svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #161616;
+}
+/* The cut-out is pasted down on the red band. */
+.panel--ink svg[data-cut] {
+  background:
+    radial-gradient(circle, rgb(0 0 0 / 0.22) 0 1.7px, transparent 2.3px) 0 0 / 10px 10px,
+    linear-gradient(170deg, var(--cc-red) 40%, var(--cc-red-deep));
+}
+
+/* The white edge, the hard shadow, the hidden dots. */
+.cc-portrait__shadow { fill: var(--cc-black); }
+.cc-portrait__edge {
+  fill: var(--cc-white);
+  stroke: var(--cc-white);
+  stroke-width: 52;
+  stroke-linejoin: miter;
+}
+.cc-portrait__dots { mix-blend-mode: lighten; opacity: 0; }
+
+/* ---------- Hion: portraits, pictures and the woven cover ---------- */
+/* Hover and focus on the figure itself. */
+.hion-picture {
+  position: relative;
+  margin: 0;
+}
+
+.hion-picture__frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--hion-c);
+  isolation: isolate;
+  aspect-ratio: 4 / 5;
+}
+
+.hion-picture[data-hue="m"] .hion-picture__frame {
+  background: var(--hion-m);
+}
+
+.hion-picture__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.12) brightness(1.04);
+  mix-blend-mode: multiply;
+  transition:
+    filter 0.5s ease,
+    mix-blend-mode 0.5s;
+}
+
+/* A woven cover: the picture's light woven into the page's fabric on black
+   paper; reach for it and the picture comes back. */
+.hion-woven-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+@keyframes hion-woven-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hion-woven-cover {
+  animation: hion-woven-in 0.6s ease;
+}
+
+/* Black paper until it is woven (or found unweavable, and shown plain). */
+[data-woven-cover] .hion-picture__frame:not([data-woven-state="plain"]) {
+  background: var(--hion-black);
+}
+
+[data-woven-cover] .hion-picture__frame:not([data-woven-state="plain"]) img {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.hion-picture:is(:hover, :focus-within)[data-woven-cover] .hion-picture__frame {
+  background: var(--hion-c);
+}
+
+.hion-picture:is(:hover, :focus-within)[data-woven-cover][data-hue="m"] .hion-picture__frame {
+  background: var(--hion-m);
+}
+
+.hion-picture:is(:hover, :focus-within)[data-woven-cover] .hion-picture__frame img {
+  opacity: 1;
+}
+
+.hion-picture:is(:hover, :focus-within) .hion-woven-cover {
+  opacity: 0;
+}
+
+/* The paper's tooth over the print. */
+.hion-picture__frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--hion-tooth-k) 0 0 / 128px 128px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.hion-picture:is(:hover, :focus-within) .hion-picture__frame img {
+  filter: none;
+  mix-blend-mode: normal;
+}
+
+.hion-picture__caption {
+  margin-top: 0.4em;
+  font: italic 500 calc(1.5rem * 0.82) / 1.1 "Literata", Georgia, serif;
+  color: var(--hion-m);
+  text-align: right;
+}
+
+/* As the lens holds still under reduced motion: no fades. */
+@media (prefers-reduced-motion: reduce) {
+  .hion-picture *,
+  .hion-picture *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* The print crops the portrait to 4:5 at 50% 30%; the weave crops from the centre. */
+.hion-picture[data-kind="print"] .hion-picture__frame img { object-position: 50% 30%; }
+
+.credit { margin-top: 28px; font-size: 13px; color: rgb(205 240 245 / 0.55); }
+.credit p { margin: 0 0 3px; }
+
+@media (max-width: 860px) {
+  .lens { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .lens__info { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .lens { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,106 @@
+<main class="stage">
+  <header class="head">
+    <p class="eyebrow">svg filter &middot; css blend &middot; canvas dither</p>
+    <h1 class="title">Image filters</h1>
+    <p class="lede">One photo, three treatments from burooj.dev, side by side: posterised to three inks, printed in one
+      colour on black paper, and woven into thread. Pick a sample or bring your own.</p>
+  </header>
+
+  <div class="controls">
+    <div class="samples" role="group" aria-label="Photo">
+      <button type="button" data-sample="wall" aria-pressed="true">Wall</button>
+      <button type="button" data-sample="sea" aria-pressed="false">Sea</button>
+      <button type="button" data-sample="meadow" aria-pressed="false">Meadow</button>
+    </div>
+    <label class="upload">
+      <input type="file" accept="image/*" id="upload" />
+      <span>Your own photo<small>choose a file or drop one anywhere</small></span>
+    </label>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <p class="privacy">A photo you add stays in your browser. It is read here and never uploaded.</p>
+
+  <section class="lens lens--ink" aria-labelledby="h-ink">
+    <div class="lens__info">
+      <p class="lens__from">Calling Card lens of burooj.dev &middot; Oct 2026</p>
+      <h2 id="h-ink">Three inks</h2>
+      <p class="lens__tech">One SVG filter: <code>feColorMatrix</code> to luminance, a 1.6 blur, then
+        <code>feComponentTransfer</code> in discrete steps of 10 black, 8 red and 12 white. On the Wall portrait,
+        a hand-traced jagged cut-out.</p>
+      <label class="toggle">
+        <input type="checkbox" id="cutout" checked />
+        <span>Cut-out</span>
+      </label>
+      <p class="lens__note" id="ink-note"></p>
+    </div>
+    <div class="lens__panels">
+      <figure class="plain">
+        <span class="plain__frame"><img alt="" crossorigin="anonymous" data-plain /></span>
+        <figcaption>the photo</figcaption>
+      </figure>
+      <figure class="panel panel--ink">
+        <svg id="three-inks" role="img" aria-label="The photo in three inks"></svg>
+        <figcaption>three inks</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="lens lens--hion" aria-labelledby="h-print">
+    <div class="lens__info">
+      <p class="lens__from">Hion lens of burooj.dev &middot; Oct 2026</p>
+      <h2 id="h-print">Hion print</h2>
+      <p class="lens__tech">CSS: <code>grayscale(1) contrast(1.12) brightness(1.04)</code> multiplied into a cyan or
+        magenta frame, with the paper&rsquo;s tooth, a grain drawn once on a canvas, over it. Reach for a print and
+        the picture comes back.</p>
+    </div>
+    <div class="lens__panels">
+      <figure class="hion-picture" data-kind="print" data-hue="c" tabindex="0">
+        <span class="hion-picture__frame"><img alt="" crossorigin="anonymous" data-print="cyan" /></span>
+        <figcaption class="hion-picture__caption">in cyan</figcaption>
+      </figure>
+      <figure class="hion-picture" data-kind="print" data-hue="m" tabindex="0">
+        <span class="hion-picture__frame"><img alt="" crossorigin="anonymous" data-print="magenta" /></span>
+        <figcaption class="hion-picture__caption">in magenta</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="lens lens--hion" aria-labelledby="h-woven">
+    <div class="lens__info">
+      <p class="lens__from">Hion lens of burooj.dev &middot; Oct 2026</p>
+      <h2 id="h-woven">Hion woven</h2>
+      <p class="lens__tech">Canvas: the photo&rsquo;s light sampled once per crossing and ordered-dithered with a 4x4
+        Bayer matrix into floats of thread. Dark is bare paper, mid tones one colour, the brightest both, the weave
+        choosing which lies on top.</p>
+      <label class="fabric">
+        <span>Weave</span>
+        <select id="fabric">
+          <option value="plain" selected>plain (home)</option>
+          <option value="twill">twill (projects)</option>
+          <option value="basket">basket (lab)</option>
+          <option value="satin">satin (about)</option>
+          <option value="broken">broken twill (resume)</option>
+          <option value="herringbone">herringbone (writing)</option>
+          <option value="loose">loose (lost)</option>
+        </select>
+      </label>
+      <p class="lens__note" id="weave-note"></p>
+    </div>
+    <div class="lens__panels">
+      <figure class="hion-picture" data-kind="woven" data-woven-cover data-hue="c" tabindex="0">
+        <span class="hion-picture__frame"><img alt="" crossorigin="anonymous" data-woven="cyan" /></span>
+        <figcaption class="hion-picture__caption">woven, cyan</figcaption>
+      </figure>
+      <figure class="hion-picture" data-kind="woven" data-woven-cover data-hue="m" tabindex="0">
+        <span class="hion-picture__frame"><img alt="" crossorigin="anonymous" data-woven="magenta" /></span>
+        <figcaption class="hion-picture__caption">woven, magenta</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <footer class="credit">
+    <p>Made by Burooj for burooj.dev, 2026; the woven Hion was made with AI agents.</p>
+    <p>Three inks is after the Persona 5 menus. Hion is after the hion lights of Kilahito in Brandon Sanderson&rsquo;s
+      <cite>Yumi and the Nightmare Painter</cite>. Photos of Burooj.</p>
+  </footer>
+</main>

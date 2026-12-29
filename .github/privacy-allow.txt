@@ -23,3 +23,10 @@ derived src/content.config.ts
 derived src/content/pages/home.md
 derived src/content/site/config.json
 derived src/prism/fixtures.ts
+#
+# The image-filters lab pen loads the owner's own portrait from the live site; the image's
+# file name contains the login. Listed by file.
+derived labs/image-filters/README.md
+derived labs/image-filters/codepen-prefill.html
+derived labs/image-filters/index.html
+derived labs/image-filters/pen.js
