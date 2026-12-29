@@ -97,7 +97,7 @@ Fonts only, from jsDelivr, pinned to the versions in the game's `package.json`:
 
 ## Put it on CodePen
 
-Not published yet. A later stage creates the pen. To make a copy by hand, open `codepen-prefill.html`
+To make a copy by hand, open `codepen-prefill.html`
 and press **Open in CodePen**, or paste the three pen files into a new pen and add the four stylesheet
 URLs above under CSS settings.
 
