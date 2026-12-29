@@ -773,7 +773,56 @@ test(
           });
         }
 
-      if (LENSES.includes("hion"))
+      if (LENSES.includes("hion")) {
+        await t.test(
+          "a failure from an earlier visit cannot reset the same path",
+          async (t) => {
+            const page = await browser.newPage(options);
+            t.after(() => page.close());
+            const first = Promise.withResolvers();
+            await page.route("**/prism/content.json", first.resolve, {
+              times: 1,
+            });
+            await page.goto(`${server.base}/?lens=hion`);
+            const stale = await first.promise;
+
+            // Follow the server-rendered link while the shell is loading.
+            // Wait for both Astro swaps before failing the original request.
+            const paths = await page.evaluate(async () => {
+              const visit = async (navigate) => {
+                const loaded = new Promise((done) =>
+                  document.addEventListener("astro:page-load", done, {
+                    once: true,
+                  }),
+                );
+                navigate();
+                await loaded;
+                return location.pathname;
+              };
+              const away = await visit(() =>
+                document
+                  .querySelector('.site-header nav a[href="/about"]')
+                  .click(),
+              );
+              const back = await visit(() => history.back());
+              return [away, back];
+            });
+            assert.deepEqual(paths, ["/about", "/"]);
+            assert.equal(stale.request().failure(), null);
+            await unavailable(stale);
+            await page.waitForSelector(
+              'html[data-lens="hion"][data-shell-ready]',
+              {
+                timeout: 7000,
+              },
+            );
+            assert.equal(
+              await page.evaluate(() => localStorage.getItem("prism:lens")),
+              "hion",
+            );
+          },
+        );
+
         await t.test(
           "an active shell loses content on navigation",
           async (t) => {
@@ -796,6 +845,7 @@ test(
             );
           },
         );
+      }
     } finally {
       await browser.close();
       await server.close();

@@ -130,8 +130,13 @@ async function mount(lens: string) {
 
   const root = shellRoot();
   const route = currentRoute();
+  // Back can revisit this path and lens while the first visit is loading.
+  // Astro replaces the main content on each swap but keeps the shell root.
+  const main = document.getElementById("main-content");
   const current = () =>
-    html.dataset.lens === lens && currentRoute().path === route.path;
+    html.dataset.lens === lens &&
+    document.getElementById("main-content") === main &&
+    currentRoute().path === route.path;
   // Race the waits themselves. A late import or response cannot resume
   // mounting after the deadline, even if the visitor retries the same lens.
   let timer = 0;
