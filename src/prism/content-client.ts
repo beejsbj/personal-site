@@ -1,5 +1,12 @@
 import type { SiteContent } from "./shells/types";
 
+// Same-origin windows share the symbol registry. Only the iframe elements
+// built for this stage get a reader. A cross-origin child's frameElement is null.
+const metadata = Symbol.for("prism.faceMetadata");
+type Face = HTMLIFrameElement & {
+  [metadata]?: (child: Window) => Promise<SiteContent> | undefined;
+};
+
 /** Shared API loader. Article bodies are requested lazily, keyed by slug,
  * and never reused as the body of another route. Rejected requests are evicted
  * so a transient failure does not freeze every lens for the rest of a visit.
@@ -11,8 +18,12 @@ export function createContentLoader(
 ) {
   const cached = new Map<string, { at: number; value: SiteContent }>();
   const pending = new Map<string, Promise<SiteContent>>();
-  return {
-    async load(slug?: string, fresh = false, stale = false): Promise<SiteContent> {
+  const cache = {
+    async load(
+      slug?: string,
+      fresh = false,
+      stale = false,
+    ): Promise<SiteContent> {
       const key = slug ?? "";
       const previous = cached.get(key);
       if (!fresh && previous && now() - previous.at < 60_000)
@@ -44,19 +55,57 @@ export function createContentLoader(
           delete value.writing.entry;
           delete value.writing.entryStatus;
         }
-        cached.delete(key);
-        cached.set(key, { at: now(), value });
-        while (cached.size > 32) cached.delete(cached.keys().next().value!);
         return value;
       })();
       pending.set(key, request);
       try {
-        return await request;
+        const value = await request;
+        // A previous opening may finish after its successor has started.
+        if (pending.get(key) === request) {
+          cached.delete(key);
+          cached.set(key, { at: now(), value });
+          while (cached.size > 32) cached.delete(cached.keys().next().value!);
+        }
+        return value;
       } finally {
-        pending.delete(key);
+        if (pending.get(key) === request) pending.delete(key);
       }
     },
   };
+
+  async function load(
+    slug?: string,
+    fresh = false,
+    stale = false,
+    face?: Window,
+  ) {
+    if (face && slug === undefined && !fresh) {
+      const frame = face.frameElement as Face | null;
+      const shared = frame?.[metadata]?.(face);
+      if (shared) return shared;
+    }
+    // Shells update their content in place. Never give one the cached object.
+    return structuredClone(await cache.load(slug, fresh, stale));
+  }
+
+  function shareMetadata(frames: (Face | null)[]) {
+    for (const frame of frames) {
+      if (!frame) continue;
+      frame[metadata] = (child) =>
+        frame.isConnected &&
+        frame.contentDocument &&
+        frame.contentWindow === child
+          ? load()
+          : undefined;
+    }
+    return () => {
+      for (const frame of frames) if (frame) delete frame[metadata];
+      pending.delete("");
+      cached.delete("");
+    };
+  }
+
+  return { load, shareMetadata };
 }
 
 /** A same-URL sync should rebuild only when live writing actually changed. */

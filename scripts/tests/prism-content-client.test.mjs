@@ -80,6 +80,116 @@ test("concurrent content requests deduplicate and rejected requests can recover"
   assert.equal(requests, 2);
 });
 
+function makeFace() {
+  const child = {};
+  child.frameElement = {
+    isConnected: true,
+    contentDocument: {},
+    contentWindow: child,
+  };
+  return child;
+}
+
+test("only registered same-origin faces share metadata, never writing or mutable objects", async () => {
+  const first = makeFace();
+  const second = makeFace();
+  let now = 0;
+  let requests = 0;
+  const host = createContentLoader(
+    async () => {
+      requests++;
+      return Response.json(payload("unexpected-body"));
+    },
+    () => now,
+  );
+  const local = [];
+  const loader = createContentLoader(async (path) => {
+    local.push(path);
+    return Response.json(payload(path.endsWith("=one") ? "one" : undefined));
+  });
+  const release = host.shareMetadata([
+    first.frameElement,
+    null,
+    second.frameElement,
+  ]);
+  const read = (child) => loader.load(undefined, false, false, child);
+  const [page, a, b] = await Promise.all([
+    host.load(),
+    read(first),
+    read(second),
+  ]);
+  assert.equal(requests, 1);
+  a.writing.posts.push("edit");
+  page.writing.entry = { slug: "private-to-host" };
+  assert.deepEqual(b, payload());
+  assert.deepEqual(await read(first), payload());
+  assert.deepEqual(local, []);
+  now = 60_001;
+  await read(second);
+  assert.equal(requests, 2);
+
+  await loader.load(undefined, true, false, first);
+  await loader.load(undefined, true, false, first);
+  const article = await loader.load("one", true, false, first);
+  assert.equal(article.writing.entry.slug, "one");
+  assert.deepEqual(local, [
+    "/prism/content.json",
+    "/prism/content.json",
+    "/prism/content.json?writing=one",
+  ]);
+
+  second.frameElement.contentDocument = null;
+  const expectLocal = async (child) => {
+    const independent = createContentLoader(async () =>
+      Response.json({
+        ...payload(),
+        site: { local: true },
+      }),
+    );
+    const data = await independent.load(undefined, false, false, child);
+    assert.equal(data.site.local, true);
+  };
+  await expectLocal(second);
+  await expectLocal(makeFace());
+  await expectLocal({ frameElement: first.frameElement });
+  await expectLocal({ frameElement: null });
+  release();
+  await expectLocal(first);
+});
+
+test("failed face requests retry and late responses cannot prime a later opening", async () => {
+  const first = makeFace();
+  const next = makeFace();
+  const pending = [];
+  const loader = createContentLoader(
+    () => new Promise((resolve) => pending.push(resolve)),
+  );
+  const face = createContentLoader(() => assert.fail("unexpected local fetch"));
+  const read = (child) => face.load(undefined, false, false, child);
+  const release = loader.shareMetadata([first.frameElement]);
+  const failed = Promise.all([
+    assert.rejects(read(first)),
+    assert.rejects(loader.load()),
+  ]);
+  assert.equal(pending.length, 1);
+  pending[0](new Response("", { status: 503 }));
+  await failed;
+  const retry = read(first);
+  assert.equal(pending.length, 2);
+  release();
+  const close = loader.shareMetadata([next.frameElement]);
+  const opening = read(next);
+  assert.equal(pending.length, 3);
+  pending[1](Response.json({ ...payload(), site: { old: true } }));
+  await retry;
+  const entering = loader.load();
+  assert.equal(pending.length, 3);
+  pending[2](Response.json(payload()));
+  assert.deepEqual(await entering, payload());
+  assert.deepEqual(await opening, payload());
+  close();
+});
+
 test("articles are lazy, slug-keyed and never carried into the index", async () => {
   const requests = [];
   const loader = createContentLoader(async (input) => {
