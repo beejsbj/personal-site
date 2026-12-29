@@ -58,6 +58,7 @@ let live: Live | undefined;
  * made (the threads are growing; the main thread should have room). */
 const WOVEN = 270;
 
+const controls = "main, a[href], button, input, textarea, select, summary, [tabindex]";
 const still = () => ctx.reducedMotion || ctx.face;
 
 /** The paper's tooth, for CSS: chalky text and thread underlines. */
@@ -87,7 +88,7 @@ function later(signal: AbortSignal, delay: number, run: () => void) {
   signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
 }
 
-function show(route: Route, first: boolean, previous?: HTMLElement) {
+function show(route: Route, first: boolean, previous?: HTMLElement, focus = -1) {
   const controller = new AbortController();
   // The screen ends with the lens, and lets go of the lens when it ends first.
   const endWithLens = () => controller.abort();
@@ -117,7 +118,8 @@ function show(route: Route, first: boolean, previous?: HTMLElement) {
     });
   }
   stage.replaceChildren(page);
-  nav.setCurrent(route.path);
+  // Repainting the same page must not dismiss a focused phone menu.
+  if (!previous) nav.setCurrent(route.path);
   // Which side the threads drop on, so the screen's head keeps clear of them.
   const drop = nav.origin();
   if (drop) {
@@ -240,6 +242,9 @@ function show(route: Route, first: boolean, previous?: HTMLElement) {
     }
   };
   // Settled: drawn before it is first painted, so nothing is seen arriving.
+  // Restore the prior focus before track.start begins revealing newly
+  // focused links. A reader can scroll well beyond a still-focused link.
+  if (focus >= 0) page.querySelectorAll<HTMLElement>(controls)[focus]?.focus({ preventScroll: true });
   if (settled) begin();
   else requestAnimationFrame(begin);
   // Keyboard travel ahead of the drawing brings the drawing with it.
@@ -271,12 +276,10 @@ function motionChanged() {
   const { page, route, controller } = live;
   const x = scrollX;
   const y = scrollY;
-  const controls = "main, a[href], button, input, textarea, select, summary, [tabindex]";
   const focus = [...page.querySelectorAll(controls)].findIndex((el) => el === document.activeElement);
   controller.abort();
-  show(route, true, page);
+  show(route, true, page, focus);
   window.scrollTo({ left: x, top: y, behavior: "instant" });
-  if (focus >= 0) live.page.querySelectorAll<HTMLElement>(controls)[focus]?.focus({ preventScroll: true });
 }
 
 /** The screen you are on lets go: its drawing reels back up toward the

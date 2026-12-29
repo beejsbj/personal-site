@@ -391,12 +391,15 @@ test(
       await checkPlace();
       assert.equal(await page.locator(".hion-glints").count(), 0);
       assert.equal(
-        await page.locator(".hion").evaluate(
-          (el) =>
-            el
-              .getAnimations({ subtree: true })
-              .filter((animation) => animation.playState === "running").length,
-        ),
+        await page
+          .locator(".hion")
+          .evaluate(
+            (el) =>
+              el
+                .getAnimations({ subtree: true })
+                .filter((animation) => animation.playState === "running")
+                .length,
+          ),
         0,
       );
       await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -410,6 +413,52 @@ test(
       await page.locator('.hion-nav a[href="/"]').click();
       await page.waitForSelector('#hion-main[data-kind="home"]:focus');
       assert.equal(await page.locator(".hion-glints").count(), 0);
+      await page.setViewportSize({ width: 390, height: 844 });
+      const menu = page.locator(".hion-pull");
+      await menu.click();
+      await page.waitForSelector('.hion-nav a[href="/projects"]:focus');
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        await page.emulateMedia({ reducedMotion });
+        await page.waitForSelector(
+          reducedMotion === "reduce"
+            ? ".hion[data-still]"
+            : ".hion:not([data-still])",
+        );
+        assert.equal(await menu.getAttribute("aria-expanded"), "true");
+        assert.ok(
+          await page.locator('.hion-nav a[href="/projects"]:focus').isVisible(),
+        );
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(
+        `${process.env.BASE ?? server.base}/about/resume?lens=hion`,
+      );
+      const role = page.locator(".hion-timeline__track a[href]").first();
+      await role.focus();
+      const frame = () =>
+        page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => done())),
+            ),
+        );
+      await frame();
+      const bottom = await page.evaluate(() => {
+        scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+        return scrollY;
+      });
+      assert.ok(bottom > 0);
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        await page.emulateMedia({ reducedMotion });
+        await page.waitForSelector(
+          reducedMotion === "reduce"
+            ? ".hion[data-still]"
+            : ".hion:not([data-still])",
+        );
+        await frame();
+        assert.ok(await role.evaluate((el) => el === document.activeElement));
+        assert.ok(Math.abs((await page.evaluate(() => scrollY)) - bottom) <= 1);
+      }
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
