@@ -99,6 +99,15 @@
   border: var(--rule-width) solid var(--color-border);
   background: var(--color-surface);
 }
+@media (min-width: 48rem) {
+  .media-rail:has(.media-rail__item--portrait) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+  .media-rail__item:not(.media-rail__item--portrait) {
+    grid-column: 1 / -1;
+  }
+}
 .media-rail__item img,
 .media-rail__item video {
   width: 100%;

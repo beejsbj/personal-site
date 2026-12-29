@@ -260,7 +260,11 @@ test("responsive list art and portrait stay within 390px transfer budgets", asyn
     const page = readFileSync(join(outputDir, path), "utf8");
     const covers = [...page.matchAll(/<img\b[^>]*>/gi)]
       .map(([tag]) => attributes(tag))
-      .filter((img) => img.src.startsWith("/images/projects/"));
+      .filter(
+        (img) =>
+          img.src.startsWith("/images/projects/") ||
+          img.src === "/images/speedbreaker/hero.png",
+      );
     assert.ok(covers.length > 0);
     let bytes = 0;
     for (const cover of covers) {
