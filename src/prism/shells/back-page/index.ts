@@ -124,9 +124,9 @@ class App {
       this.paged = first;
       this.pagedRoute = this.route;
     }
-    this.view = 0;
+    this.view = this.fragment(first)?.view ?? 0;
     this.setBook(this.paged.book);
-    const pages = this.pagesAt(this.paged, 0);
+    const pages = this.pagesAt(this.paged, this.view);
     if (this.sheet) this.book.setLoose(this.sheet.loose!, false);
     this.book.setDepth(this.depth());
     this.book.main.setAttribute("aria-label", this.current().label);
@@ -150,6 +150,8 @@ class App {
       });
       this.listen();
     }
+    if (first.fragments && !ctx.face)
+      this.queue = this.queue.then(() => this.followFragment());
   }
 
   buildFor(route: Route): Build {
@@ -166,6 +168,26 @@ class App {
 
   current() {
     return this.sheet ?? this.paged;
+  }
+
+  fragment(ch: Chapter) {
+    if (this.ctx.face || this.ctx.signal.aborted || ch.key !== location.pathname.replace(/\/$/, "")) return;
+    const hit = ch.fragments?.get(location.hash);
+    if (hit) return { target: hit.target, view: this.book.geo.spread ? Math.floor(hit.page / 2) : hit.page };
+  }
+
+  /** A fragment can name a page that isn't in the document yet. */
+  followFragment(reset = false) {
+    if (this.sheet || this.busy || this.ctx.signal.aborted) return;
+    const hit = this.fragment(this.paged);
+    if (!hit && !(reset && !location.hash)) return;
+    const view = hit?.view ?? 0;
+    if (view !== this.view) {
+      this.view = view;
+      this.book.place(this.pagesAt(this.paged, view));
+      this.settle(false);
+    }
+    this.focusPage(hit?.target);
   }
 
   /** The open chapter, written again (a new window size). */
@@ -202,9 +224,10 @@ class App {
     this.paged.rank = rankOf(this.pagedRoute, this.order);
     if (this.sheet) this.sheet.rank = rankOf(this.route, this.order);
     const was = this.current();
-    // the runtime may hand us the page we're already on: nothing to turn
+    // Astro can finish a same-article swap with a different query and hash.
     if (route.path === this.route.path && !route.refresh) {
       this.route = route;
+      this.followFragment();
       return;
     }
     this.route = route;
@@ -223,7 +246,8 @@ class App {
       this.sheet = null;
       this.book.setLoose(null, true);
     }
-    let view = land ? this.views(ch) - 1 : 0;
+    const hit = this.fragment(ch);
+    let view = hit?.view ?? (land ? this.views(ch) - 1 : 0);
     if (ch.book !== this.bookKey) {
       // on a phone the book opens by swinging its own cover away, so Hello's
       // printed cover (its first page there) is skipped rather than shown twice
@@ -238,7 +262,7 @@ class App {
     if (ch.key === this.paged.key) {
       this.paged = ch;
       this.pagedRoute = route;
-      this.view = Math.min(this.view, this.views(ch) - 1);
+      this.view = hit?.view ?? Math.min(this.view, this.views(ch) - 1);
       this.book.place(this.pagesAt(ch, this.view));
       this.settle();
       return;
@@ -288,10 +312,24 @@ class App {
     this.book.setDepth(this.depth());
     this.renderCorners();
     this.announce();
-    if (focus && !this.ctx.face) this.focusPage();
+    if (focus && !this.ctx.face) this.focusPage(this.fragment(this.current())?.target);
   }
 
-  focusPage() {
+  focusPage(fragment?: HTMLElement) {
+    if (fragment && this.book.main.contains(fragment)) {
+      for (let el = fragment.parentElement; el && el !== this.book.main; el = el.parentElement) {
+        if (el instanceof HTMLDetailsElement && !el.querySelector(":scope > summary")?.contains(fragment))
+          el.open = true;
+      }
+      // Opening a disclosure can change the measured height of this page.
+      const flow = fragment.closest<HTMLElement>(".bp-flow");
+      if (flow && flow.scrollHeight > flow.clientHeight + 2)
+        flow.closest(".bp-page")?.setAttribute("data-oversize", "");
+      if (fragment.tabIndex < 0) fragment.tabIndex = -1;
+      fragment.focus({ preventScroll: true });
+      fragment.scrollIntoView({ block: "nearest" });
+      return;
+    }
     const scope = this.sheet?.loose ?? this.book.main;
     const heading = scope.querySelector<HTMLElement>("h1");
     const target = heading && heading.getClientRects().length ? heading : this.book.main;
@@ -478,8 +516,29 @@ class App {
       { signal },
     );
 
-    // a finger drags the page over, and the leaf follows it
     const main = this.book.main;
+    // Astro can push a same-page hash without a hashchange. Let the
+    // router own history, then check the resulting URL after the click.
+    const follow = (href: string, reset = false) => {
+      this.queue = this.queue.then(() => {
+        if (href === location.href && this.paged.key === location.pathname.replace(/\/$/, ""))
+          this.followFragment(reset);
+      });
+    };
+    main.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link || !this.paged.fragments?.has(link.hash)) return;
+      const href = link.href;
+      requestAnimationFrame(() => follow(href));
+    }, { signal });
+    addEventListener("hashchange", (event) => {
+      const old = new URL(event.oldURL, location.href);
+      const reset = old.pathname === location.pathname && this.paged.fragments?.has(old.hash);
+      follow(event.newURL, reset);
+    }, { signal });
+
+    // a finger drags the page over, and the leaf follows it
     let start: { x: number; y: number; t: number; id: number } | null = null;
     let drag: { turn: ReturnType<Book["turn"]>; step: 1 | -1 } | null = null;
     let crossing: 1 | -1 | 0 = 0;
@@ -563,14 +622,18 @@ class App {
     const geo: Geometry = measure();
     const before = this.book.geo;
     const firstPage = before.spread ? this.view * 2 : this.view;
+    const hit = this.fragment(this.current());
+    const onTarget = hit?.view === this.view;
+    const focused = hit?.target === document.activeElement;
     this.book.layout(geo);
     if (sameShape(before, geo)) return;
     this.paged = this.rebuild();
     const page = Math.min(firstPage, this.paged.pages.length - 1);
-    this.view = geo.spread ? Math.floor(page / 2) : page;
+    const landing = onTarget ? this.fragment(this.current()) : undefined;
+    this.view = landing?.view ?? (geo.spread ? Math.floor(page / 2) : page);
     this.book.place(this.pagesAt(this.paged, this.view));
     this.renderShelf();
-    this.settle(false);
+    this.settle(focused);
   }
 }
 

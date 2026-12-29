@@ -125,6 +125,104 @@ async function visit(context, url, lens) {
   return { page, errors };
 }
 
+test(
+  "Back Page follows article fragments across spreads and single pages",
+  { timeout: 90_000 },
+  async (t) => {
+    if (skip || !SHELLS.includes("back-page") || ONLY === "fixtures")
+      return t.skip(skip || "Back Page routes excluded");
+    const { chromium: browserType } = await import("playwright-core");
+    const { fixturePost } = await import("./lib/runtime-fixture.mjs");
+    const article = [
+      '<p><a id="citation" href="#note">Read note</a> <a href="#part">Contents</a></p>',
+      '<p><a href="https://buroojs.substack.com/p/second-post#part">Next post</a></p>',
+      '<ol id="contents">' +
+        "<li>Text before the heading.</li>".repeat(70) +
+        "</ol>",
+      '<h2 id="part">Section</h2>',
+      "<p>Text before the note.</p>".repeat(48),
+      '<details><summary>Footnotes</summary><p><a id="note" href="#citation">Return to text</a></p></details>',
+    ].join("");
+    const server = await serveRuntimeFixture({
+      posts: ["first-post", "second-post"].map((slug) =>
+        fixturePost(slug, { body_html: article }),
+      ),
+    });
+    t.after(() => server.close());
+    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion: "reduce",
+    });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const spread = page.locator("#bp-main");
+    async function landed(id, post = "first-post") {
+      await page.waitForFunction(
+        ({ id, post }) => {
+          const target = document.activeElement;
+          const flow = target?.closest("#bp-main .bp-flow");
+          if (
+            !flow ||
+            location.hash !== "#ss-" + id ||
+            target.dataset.bpFragment !== "ss-" + id ||
+            target.closest("[data-ref]")?.dataset.ref !== post
+          )
+            return false;
+          const rect = target.getBoundingClientRect();
+          const view = flow.getBoundingClientRect();
+          return (
+            rect.height > 0 &&
+            rect.top >= view.top - 1 &&
+            rect.bottom <= view.bottom + 1
+          );
+        },
+        { id, post },
+      );
+      assert.equal(await page.locator("#ss-" + id).count(), 1);
+      assert.equal(
+        await spread.locator('[data-bp-fragment="ss-' + id + '"]').count(),
+        1,
+      );
+    }
+    await page.goto(server.base + "/writing/first-post?lens=back-page#ss-note");
+    await landed("note");
+    assert.equal(await spread.locator('[href="#ss-note"]').count(), 0);
+    await page.keyboard.press("Enter");
+    await landed("citation");
+    await page.keyboard.press("Enter");
+    await landed("note");
+    await page.evaluate(() => history.back());
+    await landed("citation");
+    await page.evaluate(() => history.forward());
+    await landed("note");
+
+    // Both leaves contain part of this list, but only its start is a target.
+    await page.evaluate(() => {
+      location.hash = "#ss-contents";
+    });
+    await landed("contents");
+    assert.equal(await spread.locator("ol").count(), 2);
+    await page.evaluate(() => {
+      location.hash = "#ss-note";
+    });
+    await landed("note");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('.bp-book[data-mode="single"]');
+    await landed("note");
+    await page.keyboard.press("Enter");
+    await landed("citation");
+    await spread.getByText("Contents", { exact: true }).click();
+    await landed("part");
+    await page.evaluate(() => history.back());
+    await landed("citation");
+    await spread.getByText("Next post").click();
+    await landed("part", "second-post");
+    assert.deepEqual(errors, []);
+  },
+);
+
 /** Run jobs a few at a time. */
 async function pool(jobs, size = 4) {
   const results = [];
