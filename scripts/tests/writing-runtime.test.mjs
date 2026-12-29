@@ -200,3 +200,21 @@ test("built writing routes render natively and update without rebuilding", async
     await fixture.close();
   }
 });
+
+test("successive built handlers read only their own fixture archive", async () => {
+  for (const word of ["first", "second"]) {
+    const fixture = await serveRuntimeFixture({
+      posts: [fixturePost("shared-slug", { body_html: `<p>${word} body</p>` })],
+    });
+    try {
+      const html = await (await fixture.fetch("/writing/shared-slug")).text();
+      assert.ok(fixture.requests.includes("/api/v1/archive"));
+      assert.ok(fixture.requests.includes("/api/v1/posts/shared-slug"));
+      assert.ok(html.includes(`${word} body`));
+      assert.deepEqual(fixture.foreign, []);
+      fixture.advance(15_000);
+    } finally {
+      await fixture.close();
+    }
+  }
+});

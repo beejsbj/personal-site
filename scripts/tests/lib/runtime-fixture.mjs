@@ -52,6 +52,17 @@ function isolateRuntimeCache() {
   };
 }
 
+// The imported handler is process-wide. Its source retains the first fetch
+// and Date.now references, so those functions must follow the active server.
+// Advance past both the fresh and stale windows between fixture archives.
+let upstream;
+let clock = 0;
+const fixtureNow = () => clock;
+function fixtureFetch(...args) {
+  if (!upstream) throw new Error("Writing fixture is closed");
+  return upstream(...args);
+}
+
 /** Real emitted Vercel handler and static assets, with a deterministic public
  * upstream. No source credentials, deployment, shared cache or external
  * content is used: any other outbound request is recorded in `foreign`. */
@@ -62,16 +73,18 @@ export async function serveRuntimeFixture({
     fixturePost("second-post", { post_date: "2026-01-01T00:00:00Z" }),
   ],
 } = {}) {
+  if (upstream) throw new Error("Close the previous runtime fixture first");
   const actualFetch = globalThis.fetch;
   const actualNow = Date.now;
   const restoreEnv = isolateRuntimeCache();
-  let time = actualNow();
+  clock = Math.max(actualNow(), clock + 3_600_001);
   const state = { posts, outage: false };
   const requests = [];
   const foreign = [];
   let base;
-  Date.now = () => time;
-  globalThis.fetch = async (input, options) => {
+  Date.now = fixtureNow;
+  globalThis.fetch = fixtureFetch;
+  upstream = async (input, options) => {
     const url = new URL(
       typeof input === "string" || input instanceof URL ? input : input.url,
     );
@@ -134,13 +147,14 @@ export async function serveRuntimeFixture({
     foreign,
     fetch: (path) => actualFetch(`${base}${path}`),
     advance: (ms) => {
-      time += ms;
+      clock += ms;
     },
     async close() {
+      await new Promise((done) => server.close(done));
+      upstream = undefined;
       globalThis.fetch = actualFetch;
       Date.now = actualNow;
       restoreEnv();
-      await new Promise((done) => server.close(done));
     },
   };
 }
