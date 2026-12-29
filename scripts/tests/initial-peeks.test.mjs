@@ -463,3 +463,50 @@ test("phones: text with no room anywhere still means no peek", () => {
   assert.equal(h.stage(), undefined);
   assert.equal(h.document.body.children.length, 0);
 });
+
+test("navigation removes the peek before the snapshot and pauses retries until abort", () => {
+  const h = harness();
+  h.advance(h.PEEK.firstDelay[0]);
+  assert.ok(h.stage());
+  const signal = new Surface();
+  h.document.emit("astro:before-preparation", { signal });
+  assert.equal(h.stage(), undefined);
+  assert.equal(h.timers.size, 0);
+  h.advance(h.PEEK.cooldown[1]);
+  assert.equal(
+    h.stage(),
+    undefined,
+    "history traversal can run without a cover",
+  );
+  signal.emit("abort");
+  h.advance(0);
+  assert.ok(h.stage(), "the original page can peek again");
+});
+
+test("a swap drops the old preparation listener and a cached page can resume", () => {
+  const h = harness();
+  const signal = new Surface();
+  h.document.emit("astro:before-preparation", { signal });
+  h.document.emit("astro:before-swap");
+  assert.equal(signal.count("abort"), 0);
+  assert.equal(h.timers.size, 0);
+  h.document.emit("astro:page-load");
+  h.document.emit("astro:before-preparation", { signal: new Surface() });
+  h.window.emit("pageshow", { persisted: true });
+  h.advance(h.PEEK.firstDelay[0]);
+  assert.ok(h.stage());
+  assert.equal(h.document.count("pointermove"), 1);
+});
+
+test("compact peeks let taps reach linked pictures and duck on document pointerdown", () => {
+  const css = readFileSync(
+    new URL("../../src/design/unique/PeekingInitials.astro", import.meta.url),
+    "utf8",
+  );
+  assert.match(css, /\.initial-peek \{[^}]*pointer-events: none/);
+  assert.doesNotMatch(css, /pointer-events: auto/);
+  const h = harness({ compact: true });
+  h.advance(h.PEEK.compact.firstDelay[0]);
+  h.document.emit("pointerdown");
+  assert.equal(h.letter().dataset.peek, "duck");
+});

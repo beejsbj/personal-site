@@ -84,6 +84,7 @@ export function installPageTransition() {
   const motion = window.matchMedia(MOTION);
   const root = document.documentElement;
   let cover: HTMLElement | undefined;
+  let coveredBody: HTMLElement | undefined;
   // A pill or text link stands in for itself while its seed is up: the
   // cover takes the pointer, so the link loses its hover underneath.
   let stand: HTMLElement | undefined;
@@ -122,9 +123,14 @@ export function installPageTransition() {
     root.style.removeProperty("--page-y");
     if (!root.getAttribute("style")) root.removeAttribute("style");
   };
-  const drop = () => {
+  const releasePage = () => {
     stand?.style.removeProperty("visibility");
     stand = undefined;
+    if (coveredBody) coveredBody.inert = false;
+    coveredBody = undefined;
+  };
+  const drop = () => {
+    releasePage();
     cover?.remove();
     cover = undefined;
     origin = undefined;
@@ -227,6 +233,12 @@ export function installPageTransition() {
     const width = face?.getBoundingClientRect().width ?? 0;
     if (width) element.style.setProperty("--page-ball-r", `${width / 2}px`);
     mark(root);
+    // The skip link also sits behind the cover, outside the site frame.
+    // Only release the body if this transition made it inert.
+    if (!document.body.inert) {
+      coveredBody = document.body;
+      coveredBody.inert = true;
+    }
 
     const title = element.querySelector(".page-cover__title");
     const played = new Promise<void>((resolve) => {
@@ -245,7 +257,12 @@ export function installPageTransition() {
     });
     const load = event.loader;
     event.loader = async () => {
-      await Promise.all([load(), played]);
+      try {
+        await Promise.all([load(), played]);
+      } catch (error) {
+        if (cover === element) drop();
+        throw error;
+      }
     };
   });
 
@@ -255,8 +272,7 @@ export function installPageTransition() {
     // The old snapshot is already taken, so the link can come back (it may
     // be persisted into the next page).
     cover = undefined;
-    stand?.style.removeProperty("visibility");
-    stand = undefined;
+    releasePage();
     if (!origin) return;
     mark(event.newDocument.documentElement);
     origin = undefined;

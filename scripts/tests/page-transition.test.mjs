@@ -105,3 +105,110 @@ test("pills and text swell as a pill, balls as a circle", () => {
     /\.page-cover__ball \{[^}]*max-width: var\(--page-ball-max\)/,
   );
 });
+
+/** Fire the router events with the cover animation completed immediately.
+ * Loading and swapping remain under the test's control. */
+function navigation() {
+  class Element extends EventTarget {
+    inert = false;
+    dataset = {};
+    classList = { contains: () => false };
+    style = { setProperty() {}, removeProperty() {} };
+    getAttribute() {}
+    setAttribute() {}
+    removeAttribute() {}
+    hasAttribute() {
+      return false;
+    }
+    append() {}
+    remove() {}
+    closest() {
+      return this;
+    }
+    querySelector() {
+      return null;
+    }
+  }
+  const body = new Element();
+  const document = Object.assign(new EventTarget(), {
+    body,
+    documentElement: new Element(),
+    createElement: () => new Element(),
+  });
+  const window = Object.assign(new EventTarget(), {
+    innerHeight: 800,
+    innerWidth: 1200,
+    matchMedia: () => ({ matches: true }),
+    setTimeout: (finish) => queueMicrotask(finish),
+    clearTimeout() {},
+  });
+  const context = {
+    exports: {},
+    document,
+    window,
+    Element,
+    getComputedStyle: () => ({ fontSize: "18px" }),
+  };
+  vm.runInNewContext(compiled, context);
+  context.exports.installPageTransition();
+  const prepare = (loader = async () => {}, navigationType = "push") => {
+    const controller = new AbortController();
+    const sourceElement = Object.assign(
+      new Element(),
+      link({ ball: true, box: rect(0, 0, 80, 80) }),
+    );
+    const event = Object.assign(new Event("astro:before-preparation"), {
+      sourceElement,
+      navigationType,
+      signal: controller.signal,
+      loader,
+    });
+    document.dispatchEvent(event);
+    return { abort: () => controller.abort(), load: event.loader };
+  };
+  const swap = () =>
+    document.dispatchEvent(
+      Object.assign(new Event("astro:before-swap"), {
+        newDocument: { documentElement: new Element() },
+      }),
+    );
+  const restore = () =>
+    window.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+  return { body, prepare, swap, restore };
+}
+
+test("a slow cover blocks keyboard input until the outgoing page swaps", async () => {
+  const page = navigation();
+  const destination = Promise.withResolvers();
+  const pending = page.prepare(() => destination.promise).load();
+  await Promise.resolve();
+  assert.equal(page.body.inert, true, "still covered after the animation");
+  destination.resolve();
+  await pending;
+  assert.equal(page.body.inert, true, "still covered before the snapshot");
+  page.swap();
+  assert.equal(page.body.inert, false);
+  page.prepare(undefined, "traverse");
+  assert.equal(page.body.inert, false, "no cover on history traversal");
+});
+
+test("cover cleanup restores only the input it blocked", async () => {
+  const page = navigation();
+  page.prepare().abort();
+  assert.equal(page.body.inert, false);
+  const failed = page.prepare(async () => {
+    throw new Error("failed");
+  });
+  await assert.rejects(failed.load(), /failed/);
+  assert.equal(page.body.inert, false);
+  page.prepare();
+  failed.abort();
+  assert.equal(page.body.inert, true, "stale abort left the next cover alone");
+  page.restore();
+  assert.equal(page.body.inert, false);
+  page.body.inert = true;
+  page.prepare().abort();
+  assert.equal(page.body.inert, true, "already inert before preparation");
+});

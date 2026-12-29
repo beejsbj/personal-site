@@ -127,6 +127,7 @@ export function installInitialPeeks() {
     const mountedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastScroll = -Infinity;
+    let preparing = false;
     let active:
       | {
           stage: HTMLElement;
@@ -151,7 +152,7 @@ export function installInitialPeeks() {
     };
     const schedule = (at = nextAt) => {
       clearTimer();
-      if (!motion.matches) return;
+      if (!motion.matches || preparing) return;
       const now = Date.now();
       const wait = Math.max(at - now, mountedAt + timing().settle - now, 0);
       timer = setTimeout(() => attempt(false), wait);
@@ -295,7 +296,7 @@ export function installInitialPeeks() {
 
     const attempt = (forced: boolean) => {
       timer = undefined;
-      if (!motion.matches || active) return;
+      if (!motion.matches || active || preparing) return;
       // Only Daylight peeks: never over another lens, a prism face or the
       // open prism (where the page may be live on its face).
       const root = document.documentElement;
@@ -365,9 +366,6 @@ export function installInitialPeeks() {
       void letter.getBoundingClientRect();
       letter.dataset.peek = "in";
       active.hold = setTimeout(() => leave("out"), PEEK.hold);
-      letter.addEventListener("pointerenter", () => leave("duck"), {
-        signal,
-      });
     };
 
     // Noticed: an approaching pointer, a tap, a scroll.
@@ -400,6 +398,25 @@ export function installInitialPeeks() {
         if (!document.hidden) return;
         removeNow();
         schedule();
+      },
+      { signal },
+    );
+    // By astro:before-swap the outgoing snapshot has already been taken.
+    // History traversal can prepare for a long time without a cover.
+    document.addEventListener(
+      "astro:before-preparation",
+      (event) => {
+        preparing = true;
+        clearTimer();
+        removeNow();
+        event.signal.addEventListener(
+          "abort",
+          () => {
+            preparing = false;
+            schedule();
+          },
+          { signal, once: true },
+        );
       },
       { signal },
     );
@@ -453,4 +470,7 @@ export function installInitialPeeks() {
   mount();
   document.addEventListener("astro:before-swap", () => cleanup?.());
   document.addEventListener("astro:page-load", mount);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) mount();
+  });
 }
