@@ -18,6 +18,7 @@
   .page-cover {
     --page-ball-r: 0;
     --page-ball-size: auto;
+    --page-ball-height: var(--page-ball-size);
     --page-ball-font: var(--text-lead);
     --cover-paint: var(--color-accent);
     --cover-ink: var(--color-accent-contrast);
@@ -55,6 +56,7 @@
   /* A ball link: the cover ball takes its exact size and serif label. */
   .page-cover[data-from="ball"] .page-cover__ball {
     width: var(--page-ball-size);
+    height: var(--page-ball-height);
     min-width: 0;
     max-width: none;
     padding: 0;
