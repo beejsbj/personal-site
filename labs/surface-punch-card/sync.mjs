@@ -59,6 +59,9 @@ ${indent(js, "    ")}
 </html>
 `;
 
+// CodePen splits external resources on semicolons, including those in font weight lists.
+const externalUrls = (urls) => urls.map((url) => url.replaceAll(";", "%3B")).join(";");
+
 // The JSON sits in a script tag with "<" escaped, so the payload can never close the tag.
 const payload = JSON.stringify({
   title,
@@ -67,8 +70,8 @@ const payload = JSON.stringify({
   html,
   css,
   js,
-  ...(styles.length && { css_external: styles.join(";") }),
-  ...(scripts.length && { js_external: scripts.join(";") }),
+  ...(styles.length && { css_external: externalUrls(styles) }),
+  ...(scripts.length && { js_external: externalUrls(scripts) }),
   editors: "111",
 }).replace(
   /</g,
