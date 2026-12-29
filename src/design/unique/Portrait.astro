@@ -94,11 +94,11 @@ const { src, alt, caption, href, ...data } = Astro.props;
   @keyframes portrait-in {
     from {
       opacity: 0;
-      transform: scale(var(--press-scale));
+      scale: var(--press-scale);
     }
     to {
       opacity: 1;
-      transform: none;
+      scale: 1;
     }
   }
   @keyframes ring-breathe {

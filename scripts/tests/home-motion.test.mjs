@@ -258,3 +258,15 @@ test("Astro navigation disconnects observers, clears marks and remounts singly",
   h.tick();
   assert.match(h.portrait.style["--tilt-y"], /deg$/);
 });
+
+test("portrait entry leaves the live tilt transform intact", () => {
+  const portrait = readFileSync(
+    new URL("../../src/design/unique/Portrait.astro", import.meta.url),
+    "utf8",
+  );
+  const entrance = portrait
+    .split("@keyframes portrait-in")[1]
+    .split("@keyframes")[0];
+  assert.match(entrance, /scale: var\(--press-scale\)/);
+  assert.doesNotMatch(entrance, /transform:/);
+});
