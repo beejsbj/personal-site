@@ -405,6 +405,8 @@ test(
       assert.equal(await page.locator(".hion[data-still]").count(), 0);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.waitForSelector(".hion[data-still]");
+      // A downward scroll tucks the navigation away. Reveal it before leaving.
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
       await page.locator('.hion-nav a[href="/"]').click();
       await page.waitForSelector('#hion-main[data-kind="home"]:focus');
       assert.equal(await page.locator(".hion-glints").count(), 0);
