@@ -233,6 +233,20 @@ export function createSubstackSource({
       // mid-walk or infer the end of a cursor archive from its page length.
       legacy ??= Array.isArray(response);
       const page = legacy ? response : response?.posts;
+      // An unrelated malformed item must not hide a sibling's revocation.
+      // Scan the entire supplied page before rejecting any of its metadata.
+      if (Array.isArray(page)) {
+        for (const post of page) {
+          if (
+            typeof post?.slug === "string" &&
+            SLUG.test(post.slug) &&
+            (post.is_published === false ||
+              (typeof post.audience === "string" &&
+                post.audience !== "everyone"))
+          )
+            excluded.add(post.slug);
+        }
+      }
       if (!Array.isArray(page) || page.length > limit)
         throw new ContentUnavailable("Substack archive changed shape.");
       const next = legacy ? null : response.nextCursor;
@@ -244,13 +258,6 @@ export function createSubstackSource({
           typeof post.audience !== "string"
         )
           throw new ContentUnavailable("Substack archive changed shape.");
-        // Record denials even if the private metadata is incomplete.
-        if (
-          !published(post) &&
-          typeof post.slug === "string" &&
-          SLUG.test(post.slug)
-        )
-          excluded.add(post.slug);
         const entry = metadata(post);
         if (!seen.has(entry.slug)) discovered += 1;
         seen.add(entry.slug);

@@ -246,6 +246,28 @@ test("observed exclusions survive archive-only refreshes and broken continuation
   }
 });
 
+test("malformed archive records cannot mask explicit revocations", async () => {
+  for (const posts of [
+    [{ slug: "hello", is_published: false }],
+    [null, post("hello", { audience: "only_paid" })],
+    [
+      post("missing-title", { title: null }),
+      post("hello", { is_published: false }),
+    ],
+  ]) {
+    const f = fixture();
+    await f.source.getPost("hello");
+    f.advance(300001);
+    f.routes(() => ({ posts, nextCursor: null }));
+    assert.deepEqual(await f.source.getArchive(), []);
+    f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+    for (const source of [f.source, f.fresh()]) {
+      assert.deepEqual(await source.getArchive(), []);
+      await assert.rejects(source.getPost("hello"), ContentUnavailable);
+    }
+  }
+});
+
 test("body is fetched lazily and sanitised into the shared entry contract", async () => {
   const f = fixture();
   f.routes((url) =>
