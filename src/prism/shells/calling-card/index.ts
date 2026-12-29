@@ -86,6 +86,7 @@ function closePanel(restore = true) {
   const { opener, panel: open } = panel;
   panel = undefined;
   stage.inert = false;
+  open.el.inert = true;
   open.el.dataset.state = "closing";
   const done = () => open.el.remove();
   if (ctx?.reducedMotion) done();
@@ -120,7 +121,19 @@ function onKey(event: KeyboardEvent) {
   if (isTyping(event.target)) return;
   if (!event.repeat) pressPrompt(screen.el, event.key);
   if (panel) {
-    if (event.key === "Escape" || event.key === "Backspace") {
+    const { el, focus } = panel.panel;
+    if (el.closest("[inert]")) return;
+    if (event.key === "Tab") {
+      // The heading gets initial focus but isn't in the tab order.
+      const controls = el.querySelectorAll<HTMLElement>("button:enabled, a[href]");
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      const active = document.activeElement;
+      if (active === focus || !el.contains(active) || active === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    } else if (event.key === "Escape" || event.key === "Backspace") {
       event.preventDefault();
       closePanel();
     }
