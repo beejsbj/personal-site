@@ -25,7 +25,7 @@ import {
   type Geometry,
   type Pose,
 } from "./camera";
-import { alignFaces, rememberColumn } from "./face-scroll";
+import { alignFaces, awaitingShell } from "./face-scroll";
 
 const JOURNEY_KEY = "prism:journey";
 const EXITS_KEY = "prism:exits";
@@ -45,7 +45,7 @@ const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
  * live page's face is this document. */
 function setIdle(face: HTMLIFrameElement | null, idle: boolean) {
   const doc = face ? face.contentDocument : document;
-  doc?.documentElement.toggleAttribute("data-prism-idle", idle);
+  doc?.documentElement?.toggleAttribute("data-prism-idle", idle);
 }
 
 const read = <T>(storage: Storage, key: string, fallback: T): T => {
@@ -327,8 +327,6 @@ export function createPrism(): Prism {
       if (outside) rest(index);
     };
 
-    alignFaces(document, frames, hostScroll / hostRange);
-
     const render = () => {
       const lens = LENSES[index];
       journey.add(lens.id);
@@ -394,7 +392,7 @@ export function createPrism(): Prism {
       }
       const lens = LENSES[index];
       const previous = LENSES[origin];
-      const restoreColumn = rememberColumn(frames[index]?.contentDocument);
+      const restoreColumn = landingFor(frames[index]);
       const faceScroll = frames[index]?.contentWindow?.scrollY ?? 0;
       root.dataset.entering = "";
       await move(false, IN_MS, "cubic-bezier(.7,0,.2,1)");
@@ -498,6 +496,8 @@ export function createPrism(): Prism {
       { signal },
     );
 
+    const landingFor = alignFaces(document, frames, hostScroll / hostRange, signal);
+
     function close() {
       closing = undefined;
       controller.abort();
@@ -589,10 +589,7 @@ function shellsReady(faces: (HTMLIFrameElement | null)[], timeout = 1500) {
     const check = () => {
       const pending = faces.some((face) => {
         const root = face?.contentDocument?.documentElement;
-        return (
-          root?.hasAttribute("data-lens-shell") &&
-          !root.hasAttribute("data-shell-ready")
-        );
+        return root && awaitingShell(root);
       });
       if (!pending || performance.now() - start > timeout) resolve();
       else setTimeout(check, 50);
