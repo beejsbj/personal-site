@@ -1,6 +1,6 @@
 ---
 title: "Speedbreaker"
-summary: "An Android app that gives you a breath before opening the apps you choose. After the pause you can continue, leave, or take a detour."
+summary: "An Android app that gives you a breath before opening the apps you choose. You can continue, leave, or take a detour."
 year: 2026
 dateLabel: "Sep–Oct 2026"
 role: "Product, design & development"
@@ -52,11 +52,11 @@ hidden: false
 
 Opening Instagram to answer a message and opening it out of habit look identical to a phone. A tap is a tap.
 
-I built Speedbreaker to put the decision back in that gap. A ring grows and shrinks through one breath. The pause lasts twelve seconds by default, adjustable from eight seconds to a minute. Then the choices appear. You can answer the message, head home, or take a detour to a book in Kindle. You pick the shortcuts.
+I built Speedbreaker to put the decision back in that gap. A ring grows and shrinks through one breath. The breath lasts twelve seconds by default, adjustable from eight seconds to a minute. After the first eight seconds you can leave, pause Speedbreaker or take a detour to a book in Kindle. You pick the shortcuts. Continue unlocks when the full breath ends.
 
 ## When the pause has to give way
 
-The tricky part was deciding when to get out of the way. Android’s accessibility service tells Speedbreaker when a selected app comes into view. During a breath, ordinary taps can’t dismiss the pause. A detected call or the emergency dialler needs to take priority immediately. On Samsung phones, setup also walks through the battery settings that can put the service to sleep.
+The tricky part was deciding when to get out of the way. Android’s accessibility service tells Speedbreaker when a selected app comes into view. For the first eight seconds, Home, Back and Recents can’t dismiss the breathing screen. A detected call or the emergency dialler needs to take priority immediately. On Samsung phones, setup also walks through the battery settings that can put the service to sleep.
 
 ## What counts
 

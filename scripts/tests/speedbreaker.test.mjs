@@ -11,6 +11,8 @@ test("Speedbreaker is listed with the upstream release, cover and three screens"
     new URL("speedbreaker/index.html", projects),
     "utf8",
   );
+  assert.match(page, /After the first eight seconds you can leave/);
+  assert.match(page, /Continue unlocks when the full breath ends/);
   for (const path of ["", "/releases/latest"]) {
     assert.ok(
       page.includes(`href="https://github.com/beejsbj/speedbreaker${path}"`),
