@@ -6,8 +6,7 @@
  * hovering a clip auditions it. Every route is a view of the session, and
  * route changes land on the next eighth note behind a sweep of the
  * playhead. Sound is opt-in and never plays in a prism face. */
-// Carried inside the persistent root rather than <head>: the client router
-// swaps <head> on navigation and would drop a lazily injected stylesheet.
+import { shellStyle } from "../style";
 import css from "./shell.css?inline";
 import type { LensShell, Route, RouteKind, ShellContext } from "../types";
 import { closeSound, hush, stopAudition } from "./audio";
@@ -187,10 +186,7 @@ const shell: LensShell = {
     live.clear();
     setNewTabNote(context.content.lenses["cut-paper"].opensInNewTab);
     frame = buildFrame(context);
-    const style = document.createElement("style");
-    style.dataset.shellStyle = "cut-paper";
-    style.textContent = css;
-    context.root.replaceChildren(style, frame.app);
+    context.root.replaceChildren(shellStyle("cut-paper", css), frame.app);
     frame.light(context.route.kind);
     frame.wipe.style.setProperty("--note", noteVar(DEGREE[context.route.kind] ?? 6));
     const first = show(context.route);

@@ -428,6 +428,72 @@ async function lateTiles(browser, base, lens, size) {
 const LATE_TILES = 16;
 
 test(
+  "shell CSS arrives with the first view and survives navigation",
+  { skip },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = process.env.BASE ? null : await serveRuntimeFixture();
+    const browser = await browserType.launch({ executablePath: executable });
+    try {
+      for (const lens of LENSES.filter((id) => id !== "daylight")) {
+        await t.test(lens, async () => {
+          const page = await browser.newPage({ reducedMotion: "reduce" });
+          try {
+            await page.addInitScript((lens) => {
+              localStorage.setItem("prism:lens", lens);
+              const check = () => {
+                if (!document.documentElement?.hasAttribute("data-shell-ready"))
+                  return;
+                const style = document.querySelector(
+                  "#lens-shell style[data-shell-style]",
+                );
+                if (
+                  style?.dataset.shellStyle !== lens ||
+                  !style.sheet?.cssRules.length
+                )
+                  window.unstyled = true;
+              };
+              new MutationObserver(check).observe(document, {
+                attributes: true,
+                attributeFilter: ["data-shell-ready"],
+                childList: true,
+                subtree: true,
+              });
+            }, lens);
+            await page.goto(`${process.env.BASE ?? server.base}/`);
+            await page.waitForSelector("html[data-shell-ready]");
+            const sheet = await page
+              .locator("#lens-shell style[data-shell-style]")
+              .elementHandle();
+            await page.evaluate(() => {
+              const link = document.createElement("a");
+              link.href = "/projects";
+              document.body.append(link);
+              link.click();
+            });
+            await page.waitForURL("**/projects");
+            await page.waitForSelector(
+              "#lens-shell [data-part='page.title'][data-ref='projects']",
+            );
+            assert.ok(
+              await sheet.evaluate(
+                (el) => el.isConnected && el.sheet.cssRules.length > 0,
+              ),
+            );
+            assert.equal(await page.evaluate(() => !!window.unstyled), false);
+          } finally {
+            await page.close();
+          }
+        });
+      }
+    } finally {
+      await browser.close();
+      await server?.close();
+    }
+  },
+);
+
+test(
   "turning the prism paints no face late",
   { skip, timeout: 20 * 60_000 },
   async (t) => {

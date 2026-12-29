@@ -25,12 +25,13 @@ import { h } from "./dom";
 import { mountMicro } from "./micro";
 import { mountSoldiers } from "./soldiers";
 import { BOOKS, shelfOf, type BookKey } from "./themes";
-import "./shell.css";
-import "./themes.css";
-import "./books.css";
-import "./composition.css";
-import "./micro.css";
-import "./soldiers.css";
+import { shellStyle } from "../style";
+import css from "./shell.css?inline";
+import themesCss from "./themes.css?inline";
+import booksCss from "./books.css?inline";
+import compositionCss from "./composition.css?inline";
+import microCss from "./micro.css?inline";
+import soldiersCss from "./soldiers.css?inline";
 
 async function fontsReady() {
   const wanted = [
@@ -84,7 +85,7 @@ class App {
       h("div", { class: "bp-pen bp-pen--blue", "aria-hidden": "true" }),
       h("div", { class: "bp-pen bp-pen--red", "aria-hidden": "true" }),
     );
-    this.root.replaceChildren(this.desk);
+    this.root.replaceChildren(shellStyle("back-page", css, themesCss, booksCss, compositionCss, microCss, soldiersCss), this.desk);
     this.book = new Book(this.desk, ctx.reducedMotion, this.copy.books.label);
     this.desk.append(this.live);
     mountMicro(ctx, this.book, this.desk);

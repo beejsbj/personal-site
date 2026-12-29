@@ -33,7 +33,8 @@ import { weaveCovers } from "./woven";
 import { buildScreen, footer } from "./screens";
 import { ACROSS, createTrack } from "./track";
 import { compose } from "./weave";
-import "./shell.css";
+import { shellStyle } from "../style";
+import css from "./shell.css?inline";
 
 interface Live {
   path: string;
@@ -357,7 +358,7 @@ const shell: LensShell = {
       } as typeof native;
       signal.addEventListener("abort", () => Reflect.deleteProperty(document, "startViewTransition"), { once: true });
     }
-    root.replaceChildren(world);
+    root.replaceChildren(shellStyle("hion", css), world);
     // The line is drawn once: shown as a still (dom.ts).
     for (const canvas of world.querySelectorAll<HTMLCanvasElement>(".hion-nav canvas")) showStill(canvas);
     // Let the faces arrive before measuring words to hang them.
