@@ -1,7 +1,7 @@
 import { articleHash, sanitizeSubstackHtml } from "./substack-html.mjs";
 
 export class ContentUnavailable extends Error {}
-class SourceError extends Error {
+class SourceError extends ContentUnavailable {
   constructor(message, status) {
     super(message);
     this.status = status;
