@@ -1,0 +1,344 @@
+/* Page flip: Dotfight's rulebook, September 2026. The desk, the lamp, the exercise book and
+   its squared paper, then the book: leaves, folds, shadows.
+   pen.js sets --pw/--ph (a page), --sx (where the spine is) and --L (a box big enough to
+   clip along any fold). */
+
+:root {
+  --paper: #f3efe4;
+  --blue: #1b3899;
+  --red: #c01e2a;
+  --pencil: #4a4642;
+  --lead: #6a655f;
+  --body-ink: #262c4f;
+  --grid: rgba(84, 128, 168, 0.26);
+  --margin: rgba(200, 64, 64, 0.5);
+  --kraft: #9a6f45;
+  --hand: "Caveat", "Patrick Hand", cursive;
+  --print: "Patrick Hand", "Caveat", sans-serif;
+  --type: "Special Elite", "Courier New", monospace;
+  --mx: 42px; /* the margin column */
+  --sq: 21px; /* a square of the grid */
+}
+@media (min-width: 700px) {
+  :root { --mx: 66px; --sq: 23px; }
+}
+
+* { box-sizing: border-box; }
+html { background: #140c07; -webkit-text-size-adjust: 100%; }
+/* the book is the whole page: nothing scrolls, scrolling turns the leaves */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  margin: 0; position: relative; padding: 0; touch-action: pinch-zoom;
+  background: var(--wood, none) 0 0 / 640px, #3a2618;
+  font-family: var(--print); color: var(--body-ink);
+}
+body::before { /* the desk sits in the lamp's shadow */
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(rgba(14, 8, 4, 0.55), rgba(14, 8, 4, 0.55));
+}
+a { color: inherit; }
+
+/* the lamp: warm where you're reading, falling into the dark room at the edges */
+.lamp, .dark { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.lamp {
+  background: radial-gradient(ellipse 125% 95% at 42% 26%,
+    rgba(255, 206, 140, 0.07) 0%, rgba(120, 76, 34, 0.06) 36%, rgba(40, 24, 10, 0.32) 72%, rgba(12, 7, 3, 0.62) 100%);
+}
+/* the room is dark until the lamp clicks on */
+.dark { background: #0b0706; opacity: 0; animation: lampOn 1.1s steps(1, end) both; }
+@keyframes lampOn {
+  0% { opacity: 0.95; }
+  38% { opacity: 0.25; }
+  44% { opacity: 0.8; }
+  52% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dark { animation: none; opacity: 0; } }
+
+/* until the pages are bound, show only the desk, and the lamp waits to click on over the book */
+html:not(.ready) main, html:not(.ready) header.book, html:not(.ready) .stage, html:not(.ready) .turner { visibility: hidden; }
+html:not(.ready) .dark { animation-play-state: paused; }
+
+/* on the desk: the credit and how to turn */
+.credit, .hint {
+  position: fixed; top: calc(env(safe-area-inset-top) + 12px); z-index: 41; margin: 0;
+  font-family: var(--hand); font-weight: 700; font-size: 18px; line-height: 1;
+  color: rgba(243, 239, 228, 0.8); padding: 9px 14px 10px; border-radius: 22px;
+  background: radial-gradient(circle at 40% 35%, rgba(255, 240, 215, 0.1), rgba(0, 0, 0, 0.25));
+  box-shadow: inset 0 0 0 1.5px rgba(243, 239, 228, 0.18);
+}
+.credit { left: 12px; max-width: calc(100% - 24px); }
+.credit a { text-underline-offset: 3px; }
+.hint { right: 12px; color: rgba(243, 239, 228, 0.6); }
+@media (max-width: 760px) { .hint { display: none; } }
+
+/* --- the book's cover --------------------------------------------------------- */
+
+/* bound: the exercise book's label and the contents slip, on the cover's side of the first leaf */
+header.book {
+  position: absolute; inset: 0; margin: 0;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px;
+  padding: 26px 22px 26px 36px; border-radius: 0 7px 7px 0;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 230, 190, 0.16), transparent 60%),
+    repeating-linear-gradient(92deg, rgba(60, 35, 15, 0.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-3deg, rgba(255, 240, 210, 0.04) 0 2px, transparent 2px 7px),
+    var(--kraft);
+  box-shadow: inset 12px 0 14px -8px rgba(0, 0, 0, 0.45);
+}
+header.book::before { /* the stitched spine */
+  content: ""; position: absolute; left: 12px; top: 10px; bottom: 10px;
+  border-left: 2px dashed rgba(40, 22, 10, 0.35);
+}
+.label {
+  position: relative; width: min(100%, 430px); margin: 0 6px 0 0;
+  background: #fbf8f0; padding: 14px 16px 10px; border-radius: 10px;
+  box-shadow: inset 0 0 0 3px #fbf8f0, inset 0 0 0 4.5px #3a5fa8, inset 0 0 0 7px #fbf8f0, inset 0 0 0 8px #3a5fa8, 0 2px 3px rgba(0, 0, 0, 0.25);
+  transform: rotate(1deg);
+}
+.label .school { margin: 0; font-family: var(--type); font-size: 11px; letter-spacing: 0.12em; color: #3a5fa8; text-align: center; }
+.label h1 { margin: 2px 0 8px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 0.95; color: var(--blue); text-align: center; transform: rotate(-2deg); }
+.label h1 em { font-style: normal; color: var(--red); }
+.label .field { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 2px 0 0; border-bottom: 1.5px solid rgba(58, 95, 168, 0.5); font-family: var(--type); font-size: 13px; color: #3a5fa8; }
+.label .field span { width: 64px; flex: none; }
+.label .field b { font-family: var(--hand); font-weight: 700; font-size: 25px; line-height: 1.05; color: var(--blue); }
+/* the book's number, written in the corner and ringed */
+.label .vol {
+  position: absolute; top: -13px; right: -8px; margin: 0; width: 36px; height: 36px; background: #fbf8f0; display: grid; place-items: center;
+  font-family: var(--hand); font-weight: 700; font-size: 27px; line-height: 1; color: var(--red);
+  border: 2px solid rgba(192, 30, 42, 0.75); border-radius: 52% 46% 55% 43% / 58% 50% 52% 44%; transform: rotate(-8deg);
+}
+
+/* the contents: a slip of squared paper tucked into the cover */
+.slip {
+  position: relative; width: min(100% - 8px, 450px); margin: 0 -2px 0 6px; padding: 12px 12px 12px 34px;
+  background:
+    linear-gradient(90deg, transparent 22px, var(--margin) 22px 23.5px, transparent 23.5px),
+    repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(var(--grid) 0 1px, transparent 1px 16px),
+    var(--paper);
+  transform: rotate(1.3deg);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(0, 0, 0, 0.2);
+  clip-path: polygon(0 1%, 8% 0, 16% 1.2%, 25% 0, 33% 0.8%, 42% 0, 51% 1%, 60% 0, 69% 1.1%, 78% 0, 87% 0.9%, 100% 0, 100% 100%, 0 100%);
+}
+.slip-title { margin: 0 0 4px; font-family: var(--type); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #3a5fa8; }
+.slip ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 14px; counter-reset: c; }
+.slip li { counter-increment: c; break-inside: avoid; }
+.slip a {
+  display: block; padding: 2px 0 2px 1.3em; text-indent: -1.3em; text-decoration: none;
+  font-family: var(--hand); font-weight: 700; font-size: 21px; line-height: 1.08; color: var(--blue);
+}
+.slip a::before { content: counter(c); display: inline-block; width: 1.3em; text-indent: 0; font-weight: 400; color: var(--red); }
+.slip a:hover, .slip a:focus-visible { text-decoration: underline; text-decoration-color: rgba(27, 56, 153, 0.35); text-underline-offset: 3px; }
+
+@media (min-width: 760px) {
+  .label h1 { font-size: 54px; }
+}
+
+/* --- the desk: an area for the book between the credit and the controls ---------------- */
+
+/* its own layer on the desk: turning leaves stay under the lamp's light and the buttons */
+.stage { position: fixed; inset: 0; z-index: 1; overflow: clip; touch-action: pinch-zoom; }
+.area {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 62px); bottom: calc(env(safe-area-inset-bottom) + 58px);
+  left: calc(env(safe-area-inset-left) + 10px); right: calc(env(safe-area-inset-right) + 10px);
+}
+.bk { position: absolute; top: 0; height: var(--ph); will-change: transform; }
+.staging { position: absolute; left: 0; top: 0; visibility: hidden; }
+
+/* --- a leaf: its front and its back, each inside a box that clips along the fold ----- */
+/* .leaves and main stay unpositioned, so every leaf is placed (and stacked) against the book */
+.clip { position: absolute; left: var(--sx); top: 0; width: var(--L); height: var(--L); transform-origin: 0 0; pointer-events: none; }
+/* a leaf lying still needs no clipping box: without one it's no great empty layer */
+.leaf:not(.t) .clip { width: 0; height: 0; }
+.unclip { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.side {
+  position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); overflow: clip;
+  transform-origin: 0 0; opacity: 0; pointer-events: none;
+}
+.leaf.f .side.recto, .leaf.b .side.verso, .leaf.t .side { opacity: 1; pointer-events: auto; will-change: transform; }
+.leaf.b .side.verso { transform: translateX(calc(-1 * var(--pw))); }
+.leaf.t .clip { overflow: clip; will-change: transform; }
+.leaf.t .unclip { will-change: transform; }
+/* the lifted leaf casts a soft shadow under the lamp */
+.leaf.t .side.verso { box-shadow: 0 0 22px rgba(18, 10, 3, 0.34), 0 0 4px rgba(18, 10, 3, 0.28); }
+
+/* the lifted part's shadow on the rest of its leaf: soft, darkest where it's highest */
+.cast {
+  display: none; position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); transform-origin: 0 0; pointer-events: none; opacity: 0;
+  background: rgba(30, 17, 5, 0.2); box-shadow: 0 0 28px 14px rgba(30, 17, 5, 0.2);
+  will-change: transform, opacity;
+}
+.leaf.t .cast { display: block; }
+/* the bend along the fold: shadow in the crease, light on the curve, fading out */
+.crease {
+  display: none; position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; pointer-events: none;
+  background: linear-gradient(to left, rgba(46, 28, 10, 0.3), rgba(46, 28, 10, 0.1) 5%, rgba(255, 244, 218, 0.34) 13%, rgba(255, 244, 218, 0.1) 32%, rgba(46, 28, 10, 0.07) 60%, transparent);
+  will-change: transform, opacity; z-index: 5;
+}
+.leaf.t .crease { display: block; }
+/* ...and its shadow on the page it's uncovering */
+.under-clip { position: absolute; left: var(--sx); top: 0; width: var(--pw); height: var(--ph); overflow: clip; pointer-events: none; z-index: 90; }
+.under {
+  position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; opacity: 0;
+  background: linear-gradient(to right, rgba(22, 12, 3, 0.42), rgba(22, 12, 3, 0.16) 30%, transparent);
+  will-change: transform, opacity;
+}
+
+/* --- pages ------------------------------------------------------------------------------ */
+
+/* squared paper with a red margin and a ruled head */
+.pg {
+  background:
+    var(--grain, none) 0 0 / 320px,
+    linear-gradient(90deg, transparent calc(var(--mx) - 1px), var(--margin) calc(var(--mx) - 1px) calc(var(--mx) + 0.8px), transparent calc(var(--mx) + 0.8px)),
+    linear-gradient(var(--paper) 0 52px, rgba(84, 128, 168, 0.42) 52px 53.6px, transparent 53.6px),
+    repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px var(--sq)),
+    repeating-linear-gradient(var(--grid) 0 1px, transparent 1px var(--sq)),
+    var(--paper);
+  background-position: 0 0, 0 0, 0 0, 0 53px, 0 53px, 0 0;
+}
+.pg { display: flex; flex-direction: column; padding: 0 18px 22px calc(var(--mx) + 14px); color: var(--body-ink); }
+.pg .flow { flex: 1 1 auto; min-height: 0; display: flow-root; }
+/* the binding: every page darkens into the spine, fronts on the left, backs on the right */
+.side::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4;
+  background: linear-gradient(to right, rgba(58, 36, 14, 0.26), rgba(58, 36, 14, 0.09) 2.5%, rgba(58, 36, 14, 0.02) 8%, transparent 14%),
+    linear-gradient(to left, rgba(40, 24, 8, 0.07), transparent 3%);
+}
+.side.verso::after {
+  background: linear-gradient(to left, rgba(58, 36, 14, 0.26), rgba(58, 36, 14, 0.09) 2.5%, rgba(58, 36, 14, 0.02) 8%, transparent 14%),
+    linear-gradient(to right, rgba(40, 24, 8, 0.07), transparent 3%);
+}
+.sign { margin-top: 18px; }
+
+/* the back of a single page: its own squares, and the ink of the front showing through, reversed */
+.pg.ghost { padding: 0; }
+.pg.ghost .ink {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  padding: 0 18px 22px calc(var(--mx) + 14px); transform: scaleX(-1); opacity: 0.085;
+}
+
+/* the cover, bound, and the inside of the cover */
+.side.cover { background: var(--kraft); }
+.side.inside {
+  background:
+    radial-gradient(ellipse at 70% 30%, rgba(255, 230, 190, 0.12), transparent 60%),
+    repeating-linear-gradient(88deg, rgba(60, 35, 15, 0.05) 0 1px, transparent 1px 5px),
+    color-mix(in srgb, var(--kraft) 82%, #e8d4b4);
+}
+
+/* --- the book itself: boards, the thickness of the paper, the spine ------------------------ */
+.board {
+  position: absolute; top: -5px; height: calc(var(--ph) + 12px); pointer-events: none;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 230, 190, 0.14), transparent 60%),
+    repeating-linear-gradient(92deg, rgba(60, 35, 15, 0.05) 0 1px, transparent 1px 4px),
+    var(--kraft);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.6), 0 3px 2px rgba(0, 0, 0, 0.4);
+}
+.board.r { left: calc(var(--sx) - 3px); width: calc(var(--pw) + 12px); border-radius: 2px 8px 8px 2px; }
+.board.l { left: calc(var(--sx) - var(--pw) - 9px); width: calc(var(--pw) + 12px); border-radius: 8px 2px 2px 8px; }
+.single .board.l { display: none; }
+/* one page at a time: the spine of the exercise book shows at the left, stitched */
+.single .board.r { left: -13px; width: calc(var(--pw) + 22px); border-radius: 5px 8px 8px 5px; }
+.single .board.r::before { content: ""; position: absolute; left: 5px; top: 10px; bottom: 10px; border-left: 2px dashed rgba(40, 22, 10, 0.4); }
+.edges { position: absolute; top: 0; width: var(--pw); height: var(--ph); background: #eee8da; pointer-events: none; }
+.edges.r { left: var(--sx); }
+.edges.l { left: calc(var(--sx) - var(--pw)); }
+
+/* --- turning controls, on the desk under the book -------------------------------------------- */
+.turner {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 8px); transform: translateX(-50%); z-index: 41;
+  display: flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 240, 215, 0.08), rgba(0, 0, 0, 0.28));
+  box-shadow: inset 0 0 0 1.5px rgba(243, 239, 228, 0.14);
+}
+.turner button {
+  min-width: 44px; min-height: 44px; padding: 4px 10px 6px; border: 0; background: none; cursor: pointer;
+  font-family: var(--hand); font-weight: 700; font-size: 21px; line-height: 1; color: rgba(243, 239, 228, 0.86);
+  -webkit-tap-highlight-color: transparent;
+}
+.turner .prev, .turner .next { font-size: 34px; padding-bottom: 9px; }
+.turner button:disabled { opacity: 0.28; cursor: default; }
+.turner .where { min-width: 4.4em; text-align: center; font-family: var(--hand); font-size: 19px; color: rgba(243, 239, 228, 0.6); white-space: nowrap; }
+
+/* --- what's written on the pages ------------------------------------------------------------- */
+
+.head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  height: 53px; margin: 0; padding-top: 17px;
+  font-family: var(--print); font-size: 15px; color: rgba(84, 128, 168, 0.85); white-space: nowrap;
+}
+.head span { border-bottom: 1px solid rgba(84, 128, 168, 0.55); padding-right: 6px; }
+.head b { font-family: var(--hand); font-weight: 700; font-size: 23px; color: var(--blue); padding-left: 6px; display: inline-block; transform: rotate(-2deg); }
+
+.rule { position: relative; padding-top: 26px; }
+/* section numbers, written in the margin like an exercise's question numbers */
+.rule::before {
+  content: attr(data-no) "."; position: absolute; top: 27px; left: calc(-1 * var(--mx) - 14px); width: calc(var(--mx) - 6px);
+  text-align: right; font-family: var(--hand); font-weight: 700; font-size: 26px; line-height: 1; color: var(--red);
+}
+h2 {
+  position: relative; width: fit-content; margin: 0 0 12px;
+  font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; color: var(--blue);
+}
+h2::after { /* ruled off in red, by hand */
+  content: ""; position: absolute; left: -3px; right: -12px; bottom: -7px; height: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.2 C 40 3.6, 90 4.8, 130 3.9 S 185 3.2, 199 2.4' fill='none' stroke='%23c01e2a' stroke-opacity='.7' stroke-width='1.8' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+
+p, li { font-size: 19px; line-height: 1.5; }
+p { margin: 0 0 12px; }
+strong { font-weight: 400; color: var(--blue); background: linear-gradient(transparent 62%, rgba(27, 56, 153, 0.09) 62% 92%, transparent 92%); }
+
+/* pencil: numbers, never hidden */
+.lab { font-family: var(--hand); font-size: 18px; line-height: 1.2; color: var(--lead); white-space: normal; }
+.lab::before { content: "("; }
+.lab::after { content: ")"; }
+
+ul.points { margin: 0 0 10px; padding: 0; list-style: none; }
+ul.points > li { position: relative; padding-left: 24px; margin-bottom: 8px; }
+ul.points > li::before { content: "–"; position: absolute; left: 4px; top: -3px; font-family: var(--hand); font-weight: 700; font-size: 26px; color: var(--blue); }
+
+figure { margin: 14px -10px 12px -24px; }
+figure svg { display: block; width: 100%; height: auto; mix-blend-mode: multiply; overflow: visible; }
+figcaption { margin-top: 2px; font-family: var(--hand); font-size: 17px; color: var(--lead); text-align: right; transform: rotate(-0.6deg); }
+
+/* the drawings: ballpoint and pencil */
+figure .ink, figure .flap { fill: none; stroke: var(--blue); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+figure .flap { fill: rgba(27, 56, 153, 0.05); }
+figure .ink-dot, figure .ink-dot circle { fill: var(--blue); }
+figure .red-dot { fill: var(--red); }
+figure .red { fill: none; stroke: var(--red); stroke-width: 1.8; stroke-linecap: round; }
+figure .pencil { fill: none; stroke: rgba(58, 56, 54, 0.62); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+figure .spine { stroke-width: 2.6; }
+figure .dash { stroke-dasharray: 5 5; }
+figure .note { font-family: var(--hand); font-size: 17px; fill: rgba(58, 56, 54, 0.85); }
+figure .red-note { fill: var(--red); }
+
+.sum { font-family: var(--hand); font-weight: 700; font-size: 29px; line-height: 1.2; color: var(--blue); }
+.sum small { font-weight: 400; font-size: 20px; color: var(--lead); }
+.sum > span { display: block; }
+.big {
+  display: inline-block; font-family: var(--hand); font-weight: 700; font-size: 33px; line-height: 1.1; color: var(--red);
+  transform: rotate(-1.5deg); padding-bottom: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2 3.5 C 60 2.2, 120 3.6, 197 2.2 M 6 8 C 70 6.6, 140 7.8, 190 6.4' fill='none' stroke='%23c01e2a' stroke-opacity='.75' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 100% / 100% 10px no-repeat;
+}
+
+.sign { text-align: right; }
+.signed {
+  display: inline-block; margin: 0 6px 10px 0; padding-bottom: 8px;
+  font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1; color: var(--blue); transform: rotate(-3deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M4 8 C 60 9, 120 6, 160 5 S 190 2, 198 1' fill='none' stroke='%231b3899' stroke-opacity='.8' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 100% / 100% 12px no-repeat;
+}
+
+:focus-visible { outline: 2px dashed var(--red); outline-offset: 3px; }
+
+/* wider pages: a touch more type, and drawings that don't take the whole page */
+@media (min-width: 700px) {
+  p, li { font-size: 20.5px; }
+  .lab { font-size: 19.5px; }
+  figcaption { font-size: 19px; }
+  figure { max-width: 520px; margin: 18px auto 14px; }
+}

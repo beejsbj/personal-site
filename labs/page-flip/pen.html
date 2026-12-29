@@ -1,0 +1,181 @@
+<!--
+  Page flip, from Dotfight's rulebook, September 2026.
+  The cover and the pages below are bound into leaves by pen.js. Scroll, swipe or drag, use the
+  arrow keys, or tap a page's outer edge.
+-->
+
+<!-- the lamp over the desk, and the room before it clicks on -->
+<div class="lamp" aria-hidden="true"></div>
+<div class="dark" aria-hidden="true"></div>
+
+<p class="credit">Made by Burooj for <a href="https://dotfight.vercel.app/rules">Dotfight</a>, 2026.</p>
+<p class="hint" aria-hidden="true">scroll, drag, ← →, or tap an edge</p>
+
+<header class="book">
+  <div class="label">
+    <p class="school">EXERCISE BOOK · SQUARED</p>
+    <h1>Dot<em>fight</em></h1>
+    <p class="field"><span>Name</span><b>Burooj</b></p>
+    <p class="field"><span>Subject</span><b>A page, turning</b></p>
+    <p class="field"><span>Class</span><b>after lights out</b></p>
+    <p class="vol" aria-label="Book 1">1</p>
+  </div>
+  <nav class="slip" aria-label="Contents">
+    <p class="slip-title">contents</p>
+    <ol>
+      <li><a href="#position">One number</a></li>
+      <li><a href="#lift">The lift</a></li>
+      <li><a href="#fold">The fold</a></li>
+      <li><a href="#ink">Ink through</a></li>
+      <li><a href="#shadows">Shadows</a></li>
+      <li><a href="#settle">Settling</a></li>
+      <li><a href="#flurry">A flurry</a></li>
+    </ol>
+  </nav>
+</header>
+
+<main>
+  <!-- page 1 -->
+  <article class="side pg">
+    <p class="head"><span>Page No. <b>1</b></span><span>Date <b>27 · 9 · 26</b></span></p>
+    <div class="flow">
+      <section id="position" class="rule" data-no="1">
+        <h2>One number</h2>
+        <p>The whole book is <strong>one number</strong>: how many leaves are turned. At 2.4, leaf 2 is 40% of the way over.</p>
+        <p class="sum"><span>2.4 <small>= leaf 2, 40% over</small></span></p>
+        <p>Scrolling, swiping, the arrow keys and a tap at a page's edge all move that number, so a turn follows your finger and then settles.</p>
+        <figure>
+          <svg viewBox="0 0 320 90" role="img" aria-label="A pencil number line from 0 to 4, with the book's position marked in blue at 2.4.">
+            <path class="pencil" d="M28 56 C110 55.4 210 56.6 294 55.8" />
+            <path class="pencil" d="M40 50 L40 62 M100 50 L100 62 M160 50 L160 62 M220 50 L220 62 M280 50 L280 62" />
+            <text class="note" x="35" y="82">0</text><text class="note" x="96" y="82">1</text><text class="note" x="156" y="82">2</text>
+            <text class="note" x="216" y="82">3</text><text class="note" x="276" y="82">4</text>
+            <path class="ink" d="M162 44 C170 41.5 178 41.5 184 44" />
+            <circle class="ink-dot" cx="184" cy="56" r="4.2" />
+            <path class="red" d="M184 14 L184 46 M178 38 L184 46 L190 38" />
+            <text class="note red-note" x="194" y="22">you are here</text>
+          </svg>
+          <figcaption>fig. 1 · the book at 2.4</figcaption>
+        </figure>
+      </section>
+    </div>
+  </article>
+
+  <!-- page 2 -->
+  <article class="side pg">
+    <p class="head"><span>Page No. <b>2</b></span><span>Date <b>27 · 9 · 26</b></span></p>
+    <div class="flow">
+      <section id="lift" class="rule" data-no="2">
+        <h2>The lift</h2>
+        <p>A leaf is bound at one edge, so <strong>the whole leaf lifts about the spine</strong> as it goes over, most at the middle of its turn. You see it from just above the book, in perspective. <span class="lab">0.55 rad at mid-turn; the eye 2.1 pages up</span></p>
+        <figure>
+          <svg viewBox="0 0 320 120" role="img" aria-label="A book seen from the side: a leaf rising from the spine and curling over, the angle it lifts marked in pencil.">
+            <path class="pencil" d="M24 104 C90 103.4 210 104.6 298 103.8" />
+            <path class="pencil dash" d="M204 104 A54 54 0 0 0 196.1 75.8" />
+            <text class="note" x="209" y="96">0.55</text>
+            <path class="ink" d="M150 104 C178 87.5 206 70.5 228 56 C242 47 252 36 250 25 C248 15 238 14 234 21" />
+            <circle class="ink-dot" cx="150" cy="104" r="3.4" />
+            <text class="note" x="104" y="122">spine</text>
+            <path class="pencil" d="M78 14 L78 46 M72 38 L78 46 L84 38" />
+            <text class="note" x="34" y="14">you, above</text>
+          </svg>
+          <figcaption>fig. 2 · bound at one edge</figcaption>
+        </figure>
+      </section>
+    </div>
+  </article>
+
+  <!-- page 3 -->
+  <article class="side pg">
+    <p class="head"><span>Page No. <b>3</b></span><span>Date <b>27 · 9 · 26</b></span></p>
+    <div class="flow">
+      <section id="fold" class="rule" data-no="3">
+        <h2>The fold</h2>
+        <p>The corner swings over in a shallow arc. <strong>The fold is the line halfway</strong> between where the corner was and where it is now, and the folded part stands up off the page about it.</p>
+        <figure>
+          <svg viewBox="0 0 320 170" role="img" aria-label="A page seen from above with its bottom corner folded over along a red dashed line; pencil marks where the corner was.">
+            <path class="pencil" d="M60 10 L260 10 L260 93 M210 160 L60 160 Z" />
+            <path class="pencil spine" d="M60 8 L60 162" />
+            <path class="pencil dash" d="M260 93 L260 160 L210 160" />
+            <path class="flap" d="M260 93 L196 112 L210 160 Z" />
+            <path class="red dash" d="M268 82 L203 169" />
+            <path class="pencil dash" d="M256 156 C240 150 222 138 202 118" />
+            <text class="note red-note" x="270" y="108">fold</text>
+            <text class="note" x="140" y="118">corner</text>
+            <text class="note" x="266" y="166">was</text>
+          </svg>
+          <figcaption>fig. 3 · the corner, the fold, and where the corner was</figcaption>
+        </figure>
+      </section>
+    </div>
+  </article>
+
+  <!-- page 4 -->
+  <article class="side pg">
+    <p class="head"><span>Page No. <b>4</b></span><span>Date <b>27 · 9 · 26</b></span></p>
+    <div class="flow">
+      <section id="ink" class="rule" data-no="4">
+        <h2>Ink through</h2>
+        <p>One page at a time, a leaf's back is its own front, <strong>reversed and faint</strong>, like ballpoint through cheap paper. Two pages at a time, its back is the next left-hand page.</p>
+        <figure>
+          <svg viewBox="0 0 320 150" role="img" aria-label="A blue base drawn and jotted full of soldiers; one soldier is placed just outside its wall, inside a dashed pencil limit.">
+            <path class="pencil dash" d="M181.2 108.8 C178.1 112.2 170.2 124.8 162.6 129.5 C155 134.2 144.7 136.4 135.6 137 C126.6 137.7 116.5 136.6 108.1 133.4 C99.8 130.2 91.6 124.3 85.3 117.8 C78.9 111.4 73.3 103.1 70.1 94.5 C66.8 86 64.8 75.5 65.9 66.4 C66.9 57.2 70.9 47 76.4 39.7 C81.8 32.4 90.6 27.2 98.6 22.5 C106.6 17.8 115.4 12.4 124.2 11.5 C133.1 10.6 143.3 13.5 151.7 17 C160.1 20.5 167.7 26.2 174.4 32.5 C181 38.8 188.4 46.4 191.6 54.9 C194.9 63.4 195.6 74.7 193.7 83.6 C191.8 92.5 182.6 104.1 180.4 108.2" />
+            <path class="ink" d="M84 71.6 C85 68.4 86.5 57.9 89.7 52.2 C92.9 46.5 98 41.1 103.4 37.2 C108.8 33.3 115.5 29.8 122 28.7 C128.5 27.6 136.1 28.5 142.3 30.6 C148.6 32.6 154.4 36.8 159.3 41.1 C164.3 45.4 169.3 50.5 172.2 56.4 C175 62.3 176.5 69.7 176.3 76.2 C176.1 82.8 173.9 89.9 170.9 95.7 C167.9 101.6 163.3 107.1 158.2 111.3 C153 115.5 146.5 119.5 140.1 120.8 C133.7 122.2 126.3 121.2 119.8 119.6 C113.3 118.1 106.5 115.5 101.3 111.5 C96 107.5 91.1 101.7 88.4 95.7 C85.6 89.8 84.5 82.2 84.9 75.9 C85.4 69.5 90.1 60.6 91.1 57.5" />
+            <g class="ink-dot">
+              <circle cx="119" cy="47.2" r="3.4" /><circle cx="135.1" cy="101.4" r="3.4" /><circle cx="152.5" cy="88.3" r="3.4" />
+              <circle cx="143.5" cy="65.9" r="3.4" /><circle cx="135.5" cy="46.3" r="3.4" /><circle cx="127.9" cy="71.6" r="3.4" />
+              <circle cx="111.8" cy="79" r="3.4" /><circle cx="128.3" cy="86.8" r="3.4" /><circle cx="96.7" cy="81.3" r="3.4" />
+              <circle cx="101.8" cy="93.5" r="3.4" /><circle cx="118.1" cy="102.5" r="3.4" /><circle cx="99.2" cy="68.5" r="3.4" />
+              <circle cx="157.4" cy="67.3" r="3.4" /><circle cx="121.1" cy="60.3" r="3.4" /><circle cx="177.8" cy="104.3" r="3.4" />
+            </g>
+            <circle class="red-dot" cx="272" cy="46" r="3.4" />
+          </svg>
+          <figcaption>fig. 4 · a base, jotted full, one man stepping out</figcaption>
+        </figure>
+      </section>
+    </div>
+  </article>
+
+  <!-- page 5 -->
+  <article class="side pg">
+    <p class="head"><span>Page No. <b>5</b></span><span>Date <b>27 · 9 · 26</b></span></p>
+    <div class="flow">
+      <section id="shadows" class="rule" data-no="5">
+        <h2>Shadows</h2>
+        <ul class="points">
+          <li><strong>Its own.</strong> The lifted leaf throws a soft shadow all round itself.</li>
+          <li><strong>On itself.</strong> The part standing up shades the rest of its leaf, darkest where it's highest.</li>
+          <li><strong>On the next page.</strong> A band of shade falls on the page it's uncovering.</li>
+          <li><strong>The crease.</strong> Shade in the bend, light on the curve, fading out.</li>
+        </ul>
+      </section>
+    </div>
+  </article>
+
+  <!-- page 6 -->
+  <article class="side pg">
+    <p class="head"><span>Page No. <b>6</b></span><span>Date <b>27 · 9 · 26</b></span></p>
+    <div class="flow">
+      <section id="settle" class="rule" data-no="6">
+        <h2>Settling</h2>
+        <p>Let go and the leaf finishes or falls back. <strong>A flick turns it</strong>; a slow drag goes to whichever page is nearer.</p>
+        <p>While a leaf is in the air only transforms and opacity change, so the compositor does the work. <span class="lab">a turn takes 160 ms + 460 ms a leaf</span></p>
+      </section>
+    </div>
+  </article>
+
+  <!-- page 7 -->
+  <article class="side pg">
+    <p class="head"><span>Page No. <b>7</b></span><span>Date <b>27 · 9 · 26</b></span></p>
+    <div class="flow">
+      <section id="flurry" class="rule" data-no="7">
+        <h2>A flurry</h2>
+        <p>Jump from the contents, or press Home or End, and <strong>several leaves are in the air at once</strong>, staggered. A long jump turns the first leaf and the last few; the leaves between are hidden under them and simply land.</p>
+        <p class="big">Now turn it back.</p>
+      </section>
+      <footer class="sign">
+        <p class="signed">Burooj</p>
+      </footer>
+    </div>
+  </article>
+</main>
