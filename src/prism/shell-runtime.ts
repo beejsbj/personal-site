@@ -49,16 +49,13 @@ export function currentRoute(): Route {
   if (pretend) return pretend();
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const { kind, slug } = kindOf(location.pathname);
-  const main = (document.getElementById("main-content")?.cloneNode(true) ??
-    document.createElement("main")) as HTMLElement;
-  main.removeAttribute("id");
+  // Even detached copies can load hidden media. Only fallbackBody needs one.
+  const main =
+    document.getElementById("main-content") ?? document.createElement("main");
   const notFound = !!main.querySelector(
     '[data-part="page.title"][data-ref="not-found"]',
   );
-  const safeKind =
-    notFound && (kind === "writing" || kind === "writing-entry")
-      ? "other"
-      : kind;
+  const safeKind = notFound ? "other" : kind;
   return {
     kind: safeKind,
     path,

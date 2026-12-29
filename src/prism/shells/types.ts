@@ -302,10 +302,9 @@ export interface Route {
   title: string;
   /** Daylight rendered its 404 here. */
   notFound?: boolean;
-  /** A detached clone of Daylight's `<main>`. Only for `other` routes, and
-   * only through `fallbackBody(route)`: every other screen renders from
-   * `content`. The drift test enforces this. */
-  main: HTMLElement;
+  /** Daylight's live `<main>`. Only `fallbackBody(route)` may copy its
+   * children for an `other` route. All other screens render from `content`. */
+  readonly main: HTMLElement;
 }
 
 export interface ShellContext {
