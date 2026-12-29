@@ -5,17 +5,64 @@
  * Substack as the send's destination. Everything reads `content.writing`
  * and the writing page's copy; only the requested post carries its HTML. */
 import { part } from "../../parts";
-import { fill } from "../rich";
+import { fill, rich } from "../rich";
 import type { Route, SiteContent } from "../types";
 import { audition, soundLive } from "./audio";
 import { overlay, ruler } from "./arrangement";
-import { bar, heading, pageHead, playButton, prose, roll, scrap, screen, spell, type Env, type Screen } from "./bits";
+import { adopt, bar, heading, pageHead, playButton, roll, scrap, screen, spell, type Env, type Screen } from "./bits";
 import { h, link } from "./dom";
 import { motif, realize, voicing, type Note } from "./music";
 import { MONTH, parseDay } from "./score";
 import { place } from "./transport";
 
 type Post = SiteContent["writing"]["posts"][number];
+
+/** Keep the public #ss- links. Daylight still owns those ids in the hidden
+ * page, so the visible sheet needs its own targets inside the paper scroller. */
+function articleBody(html: string, slug: string, { signal, face }: Env) {
+  if (!html.trim()) return { body: null };
+  const content = rich(html);
+  // the page has one h1, the post's title; a heading inside the body steps down
+  content.querySelectorAll("h1").forEach((old) => {
+    const h2 = h("h2", { id: old.id || null });
+    h2.append(...old.childNodes);
+    old.replaceWith(h2);
+  });
+  const targets = new Map<string, HTMLElement>();
+  for (const el of content.querySelectorAll<HTMLElement>('[id^="ss-"]')) {
+    targets.set("#" + el.id, el);
+  }
+  const body = h("div", { class: "cp-prose", ...part("writing.body", slug) }, adopt(content));
+  if (!targets.size || face) return { body };
+  for (const [hash, target] of targets) target.id = "cp-" + hash.slice(1);
+
+  function focusFragment() {
+    const target = targets.get(location.hash);
+    if (!target?.isConnected || signal.aborted || target.closest("[inert]")) return false;
+    if (target.tabIndex < 0) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+    return true;
+  }
+
+  // Astro can change a fragment through history.pushState without firing
+  // hashchange. Check the resulting URL after its click handler has run.
+  body.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    if (!link || !targets.has(link.hash) || event.defaultPrevented || event.button !== 0) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    requestAnimationFrame(() => {
+      if (link.href === location.href) focusFragment();
+    });
+  }, { signal });
+  addEventListener("hashchange", focusFragment, { signal });
+  // The outgoing sheet can remain visible under the sweep after it stops
+  // listening. Release its ids before appending the next article.
+  signal.addEventListener("abort", () => {
+    for (const target of targets.values()) target.removeAttribute("id");
+  }, { once: true });
+  return { body, focusFragment };
+}
 
 /** The writing key's colour (D, la). */
 const NOTE = "var(--cp-la)";
@@ -228,13 +275,7 @@ export function writingEntry(env: Env, route: Route): Screen {
   );
   if (t !== undefined) env.transport.watch(side.querySelector<HTMLElement>(".cp-liner__bounce")!, t, t + MONTH, env.signal);
 
-  const body = prose(entry.html, part("writing.body", entry.slug));
-  // the page has one h1, the post's title; a heading inside the body steps down
-  body?.querySelectorAll("h1").forEach((old) => {
-    const h2 = h("h2", null);
-    h2.append(...old.childNodes);
-    old.replaceWith(h2);
-  });
+  const { body, focusFragment } = articleBody(entry.html, entry.slug, env);
   const sheet = h(
     "article",
     { class: "cp-liner", "aria-labelledby": "cp-liner-title" },
@@ -257,6 +298,7 @@ export function writingEntry(env: Env, route: Route): Screen {
     ),
   );
   return {
+    focusFragment,
     el: screen("writing-entry", h("div", { class: "cp-clipview cp-liner__view", style: `--note:${NOTE}` }, bar(side, 1), bar(h("div", { class: "cp-clipview__main" }, sheet), 1, 3))),
     heading: h1,
   };

@@ -26,6 +26,7 @@ export interface Env {
 export interface Screen {
   el: HTMLElement;
   heading: HTMLElement;
+  focusFragment?(): boolean;
 }
 
 /** Solfège colours, one per scale degree, used for whatever is musical. */

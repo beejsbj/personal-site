@@ -156,7 +156,7 @@ async function transition(route: Route) {
     void sweepIn(id, next, previous, note);
     return;
   }
-  if (id === generation) next.heading.focus({ preventScroll: true });
+  if (id === generation && !next.focusFragment?.()) next.heading.focus({ preventScroll: true });
 }
 
 /** The playhead sweeps across and the new view is printed behind it. Runs
@@ -177,7 +177,7 @@ async function sweepIn(id: number, next: Live, previous: Live | undefined, note:
     .animate([{ transform: "translateX(0)", opacity: 1 }, { transform: "translateX(3%)", opacity: 0 }], { duration: 200, easing: EASE_STAB, fill: "forwards" })
     .finished.catch(() => {});
   if (id === generation) wipe.dataset.state = "idle";
-  if (id === generation) next.heading.focus({ preventScroll: true });
+  if (id === generation && !next.focusFragment?.()) next.heading.focus({ preventScroll: true });
 }
 
 const shell: LensShell = {
@@ -197,6 +197,7 @@ const shell: LensShell = {
     frame.scroller.append(first.el);
     current = first;
     currentPath = context.route.path;
+    first.focusFragment?.();
     // Already on screen (a face, or stepping in from the prism): the view
     // is printed, not entering on successive sixteenths.
     if (context.settled) land(first.el);

@@ -422,6 +422,94 @@ async function lateTiles(browser, base, lens, size) {
   }
 }
 
+test(
+  "Cut Paper follows article fragments, footnotes and backlinks in its own scroller",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const { fixturePost } = await import("./lib/runtime-fixture.mjs");
+    const article = [
+      '<p><a href="#part">Contents</a> <a id="citation" href="#note">Read note</a></p>',
+      "<p>Text before the heading.</p>".repeat(32),
+      '<h2 id="part">Section</h2>',
+      "<p>Text before the note.</p>".repeat(32),
+      '<p><a id="note" href="#citation">Return to text</a></p>',
+      '<p><a href="https://buroojs.substack.com/p/second-post#part">Next article</a></p>',
+    ].join("");
+    const server = await serveRuntimeFixture({
+      posts: ["first-post", "second-post"].map((slug) =>
+        fixturePost(slug, { body_html: article }),
+      ),
+    });
+    t.after(() => server.close());
+    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      ...SIZES.desktop,
+      reducedMotion: "no-preference",
+    });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const body = page.locator('#cp-main [data-part="writing.body"]');
+    async function landed(id) {
+      await page.waitForFunction((id) => {
+        const target = document.activeElement;
+        const scroller = target?.closest("#cp-main");
+        if (
+          !scroller ||
+          location.hash !== "#ss-" + id ||
+          target.id !== "cp-ss-" + id
+        )
+          return false;
+        const box = target.getBoundingClientRect();
+        const view = scroller.getBoundingClientRect();
+        return box.top >= view.top - 1 && box.bottom <= view.bottom + 1;
+      }, id);
+      assert.equal(
+        await page.locator("#ss-" + id).count(),
+        1,
+        "Daylight keeps its original target",
+      );
+      assert.equal(
+        await page.locator("#cp-ss-" + id).count(),
+        1,
+        "only the current article owns the shell target",
+      );
+    }
+    await page.goto(server.base + "/writing/first-post?lens=cut-paper#ss-note");
+    await landed("note");
+    await body.getByText("Return to text").click();
+    await landed("citation");
+    await page.keyboard.press("Enter");
+    await landed("note");
+    await body.getByText("Contents").click();
+    await landed("part");
+    await page.evaluate(() => history.back());
+    await landed("note");
+    await page.evaluate(() => history.forward());
+    await landed("part");
+
+    // The next post has the same source ids. Check during the sweep,
+    // when both articles are still in the scroller.
+    await page.evaluate(() => {
+      const scroller = document.getElementById("cp-main");
+      const observer = new MutationObserver(() => {
+        if (scroller.querySelectorAll("#cp-ss-part").length > 1)
+          throw new Error("Duplicate Cut Paper fragment during navigation");
+      });
+      observer.observe(scroller, { childList: true });
+    });
+    await body.getByText("Next article").click();
+    await page.waitForURL("**/writing/second-post#ss-part");
+    await page.waitForSelector(
+      '#cp-main [data-part="writing.body"][data-ref="second-post"]',
+    );
+    await landed("part");
+    assert.equal(await body.getAttribute("data-ref"), "second-post");
+    assert.deepEqual(errors, []);
+  },
+);
+
 /** Late-tile draws in a full turn, measured in headless Chromium (software
  * compositing, so far slower to paint than a real GPU): with faces culled,
  * 18 to 154; shaded instead, 0 to 12. */
