@@ -48,10 +48,10 @@ so a function cold start cannot disagree with the static homepage. Astro 5 conte
 time, so the live adapter uses the same content-shaped interface rather than
 pretending `getCollection()` is live.
 
-The adapter pages through the public archive API (50 posts per page) and fetches
+The adapter pages through the public archive API (12 posts per page, following opaque cursors) and fetches
 an article body only when requested. These Substack JSON APIs are undocumented
 and can change. The official RSS feed is a limited recent-post/body fallback;
-it is not treated as a complete archive, and an RSS body can be a public preview.
+it is never used to populate the sitemap, and an RSS body can be a public preview.
 Only posts confirmed public by the API are rendered in full. Images remain
 hotlinked; forms, scripts, executable embeds and Substack chrome are removed.
 

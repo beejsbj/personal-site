@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getPosts, writingHeaders } from "../../lib/writing";
+import { getArchive, writingHeaders } from "../../lib/writing";
 export const prerender = false;
 const escape = (value: string) =>
   value
@@ -10,7 +10,7 @@ const escape = (value: string) =>
     .replace(/'/g, "&apos;");
 export const GET: APIRoute = async () => {
   try {
-    const posts = await getPosts();
+    const posts = await getArchive();
     const urls = [
       "https://burooj.dev/writing/",
       ...posts.map((post) => `https://burooj.dev/writing/${post.slug}/`),

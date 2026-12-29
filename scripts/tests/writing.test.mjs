@@ -101,9 +101,9 @@ test("writing uses runtime routes and no article-commit machinery", () => {
 
 test("archive is paginated, deduplicated, newest first, and public-only", async () => {
   const f = fixture();
-  const first = Array.from({ length: 50 }, (_, i) => post(`post-${i}`));
+  const first = Array.from({ length: 12 }, (_, i) => post(`post-${i}`));
   f.routes((url) =>
-    url.searchParams.get("offset") === "0"
+    !url.searchParams.has("offset")
       ? first
       : [
           post("new", {
@@ -116,22 +116,97 @@ test("archive is paginated, deduplicated, newest first, and public-only", async 
         ],
   );
   const posts = await f.source.getPosts();
-  assert.equal(posts.length, 51);
+  assert.equal(posts.length, 13);
   assert.equal(posts[0].slug, "new");
   assert.equal(posts[0].data.description, "Description");
   assert.equal(f.requests.length, 2);
-  assert.match(f.requests[1], /offset=50/);
+  assert.match(f.requests[1], /offset=12/);
 });
 
 test("repeated full archive pages terminate instead of exhausting function time", async () => {
   const f = fixture();
   f.routes((url) =>
     url.pathname === "/api/v1/archive"
-      ? Array.from({ length: 50 }, (_, i) => post(`post-${i}`))
+      ? Array.from({ length: 12 }, (_, i) => post(`post-${i}`))
       : 500,
   );
   await assert.rejects(f.source.getPosts(), ContentUnavailable);
   assert.equal(f.requests.length, 3);
+});
+
+test("cursor pagination follows short pages, escapes tokens and respects exclusions", async () => {
+  const f = fixture();
+  const token = "+/=&?ü";
+  f.routes((url) => {
+    assert.equal(url.searchParams.has("offset"), false);
+    assert.equal(url.searchParams.get("limit"), "12");
+    if (!url.searchParams.has("cursor"))
+      return {
+        posts: [
+          post("first"),
+          post("changed"),
+          post("paid", { audience: "only_paid" }),
+        ],
+        nextCursor: token,
+      };
+    assert.equal(url.searchParams.get("cursor"), token);
+    return {
+      posts: [
+        post("last"),
+        post("first"),
+        post("changed", { is_published: false }),
+        post("paid"),
+      ],
+      nextCursor: null,
+    };
+  });
+  assert.deepEqual(
+    (await f.source.getPosts()).map((p) => p.slug),
+    ["first", "last"],
+  );
+  assert.equal(await f.source.getPost("changed"), null);
+  assert.equal(await f.source.getPost("paid"), null);
+  assert.equal(f.requests.length, 2);
+});
+
+test("bad continuations never replace the complete archive or grant access via RSS", async () => {
+  for (const continuation of [
+    { posts: [post("second")], nextCursor: "again" },
+    { posts: [post("first")], nextCursor: "different" },
+    { posts: [], nextCursor: "different" },
+    { posts: [post("second")], nextCursor: {} },
+    { posts: [post("second")] },
+    [post("second")],
+    503,
+    403,
+  ]) {
+    const f = fixture();
+    await f.source.getPosts();
+    f.advance(300001);
+    f.routes((url) =>
+      url.pathname === "/feed"
+        ? rss("recent")
+        : url.searchParams.has("cursor")
+          ? continuation
+          : { posts: [post("first")], nextCursor: "again" },
+    );
+    if (continuation === 403) {
+      await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+      assert.equal(f.requests.length, 3);
+    } else {
+      assert.deepEqual(
+        (await f.source.getArchive()).map((p) => p.slug),
+        ["hello"],
+      );
+      f.advance(3600001);
+      await assert.rejects(f.source.getArchive(), ContentUnavailable);
+      assert.deepEqual(
+        (await f.source.getPosts()).map((p) => p.slug),
+        ["recent"],
+      );
+      await assert.rejects(f.source.getArchive(), ContentUnavailable);
+    }
+  }
 });
 
 test("body is fetched lazily and sanitised into the shared entry contract", async () => {

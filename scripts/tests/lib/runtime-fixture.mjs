@@ -81,7 +81,16 @@ export async function serveRuntimeFixture({
     }
     requests.push(url.pathname);
     if (state.outage) return new Response("", { status: 500 });
-    if (url.pathname === "/api/v1/archive") return Response.json(state.posts);
+    if (url.pathname === "/api/v1/archive") {
+      const params = url.searchParams;
+      if (params.has("offset") || params.get("limit") !== "12")
+        return new Response("", { status: 400 });
+      const start = Number(params.get("cursor") ?? 0);
+      return Response.json({
+        posts: state.posts.slice(start, start + 12),
+        nextCursor: start + 12 < state.posts.length ? String(start + 12) : null,
+      });
+    }
     if (url.pathname === "/feed")
       return new Response("<rss><channel></channel></rss>");
     const post = state.posts.find(

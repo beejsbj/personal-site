@@ -35,6 +35,9 @@ function entry(post: {
 export async function getPosts(): Promise<WritingEntry[]> {
   return (await (await getSource()).getPosts()).map(entry);
 }
+export async function getArchive(): Promise<WritingEntry[]> {
+  return (await (await getSource()).getArchive()).map(entry);
+}
 export async function getPost(slug: string): Promise<WritingEntry | null> {
   const post = await (await getSource()).getPost(slug);
   return post ? entry(post) : null;

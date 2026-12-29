@@ -169,6 +169,28 @@ test("built writing routes render natively and update without rebuilding", async
     assert.equal(api.writing.posts.length, 0);
 
     fixture.advance(3_600_001);
+    fixture.state.posts = Array.from({ length: 28 }, (_, i) =>
+      make("page-" + i),
+    );
+    fixture.state.posts[14].audience = "only_paid";
+    for (const path of [
+      "/writing/",
+      "/writing/sitemap.xml",
+      "/prism/content.json",
+    ]) {
+      const result = await get(path);
+      assert.equal(result.status, 200);
+      const body = await result.text();
+      for (let i = 0; i < 28; i++)
+        assert.equal(
+          new RegExp("page-" + i + "(?![0-9])").test(body),
+          i !== 14,
+          path + " post " + i,
+        );
+    }
+    assert.equal((await get("/writing/page-27")).status, 200);
+    assert.equal((await get("/writing/page-14")).status, 404);
+    fixture.advance(3_600_001);
     fixture.state.outage = true;
     response = await get("/writing");
     assert.equal(response.status, 503);

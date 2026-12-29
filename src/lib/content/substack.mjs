@@ -198,12 +198,29 @@ export function createSubstackSource({
   async function archive() {
     const result = new Map();
     const seen = new Set();
-    for (let offset = 0; offset < 10_000; offset += 50) {
-      const page = await json(
-        `/api/v1/archive?sort=new&offset=${offset}&limit=50`,
-      );
-      if (!Array.isArray(page) || page.length > 50)
+    const excluded = new Set();
+    const cursors = new Set();
+    const limit = 12;
+    let cursor;
+    let legacy;
+    for (let pageNumber = 0; pageNumber < 200; pageNumber++) {
+      const params = new URLSearchParams({ sort: "new", limit: String(limit) });
+      if (cursor) params.set("cursor", cursor);
+      else if (legacy) params.set("offset", String(pageNumber * limit));
+      const response = await json(`/api/v1/archive?${params}`);
+      // Older publications return arrays. Never switch pagination protocols
+      // mid-walk or infer the end of a cursor archive from its page length.
+      legacy ??= Array.isArray(response);
+      const page = legacy ? response : response?.posts;
+      if (!Array.isArray(page) || page.length > limit)
         throw new ContentUnavailable("Substack archive changed shape.");
+      const next = legacy ? null : response.nextCursor;
+      if (next !== null) {
+        if (typeof next !== "string" || !next.trim() || cursors.has(next))
+          throw new ContentUnavailable("Invalid or repeated archive cursor.");
+        cursors.add(next);
+        cursor = next;
+      }
       let discovered = 0;
       for (const post of page) {
         if (
@@ -217,13 +234,18 @@ export function createSubstackSource({
         const entry = metadata(post);
         if (!seen.has(entry.slug)) discovered += 1;
         seen.add(entry.slug);
-        if (published(post)) result.set(entry.slug, entry);
+        // Overlapping pages can straddle an access change. Denial wins
+        // regardless of which copy arrived first.
+        if (!published(post)) {
+          excluded.add(entry.slug);
+          result.delete(entry.slug);
+        } else if (!excluded.has(entry.slug)) result.set(entry.slug, entry);
       }
-      if (page.length === 50 && discovered === 0)
+      if (discovered === 0 && (page.length || next))
         throw new ContentUnavailable(
           "Substack archive pagination repeated a page.",
         );
-      if (page.length < 50)
+      if (legacy ? page.length < limit : next === null)
         return [...result.values()].sort((a, b) =>
           b.data.date.localeCompare(a.data.date),
         );
@@ -344,7 +366,9 @@ export function createSubstackSource({
       throw new ContentUnavailable("This post is temporarily unavailable.");
     }
   }
-  return { getPosts, getPost };
+  // A recent feed is useful to readers, but cannot enumerate a sitemap.
+  const getArchive = () => cachedValue("archive", archive);
+  return { getPosts, getPost, getArchive };
 }
 
 /** RSS fallback exposes exactly the public content: it does not establish an
