@@ -1,0 +1,6 @@
+{
+  "title": "Rainbow stripe wipe page transition (GSAP, 2023)",
+  "description": "A page transition from the PE theme site, April 2023: fourteen pastel bands with ink borders stack as a grid and slide in from the right in a stagger from the end, cover the page, then leave to the left. A GSAP timeline of about 40 lines; the colours are an HSL set driven by one hue knob.",
+  "tags": ["gsap", "page-transition", "stagger", "css-grid", "hsl"],
+  "scripts": ["https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"]
+}

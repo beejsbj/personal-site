@@ -1,0 +1,95 @@
+/* Demo stage */
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #14151a; color: #d8d8e0; font: 14px/1.4 system-ui, sans-serif; }
+.stage { min-height: 100vh; display: flex; flex-wrap: wrap; gap: 4rem; align-items: center; justify-content: center; padding: 2rem 2rem 5rem; position: relative; }
+figure { margin: 0; display: grid; justify-items: center; gap: 1.5rem; }
+figcaption { opacity: 0.6; max-width: 22ch; text-align: center; }
+.credit { position: absolute; left: 0; right: 0; bottom: 1.25rem; margin: 0; text-align: center; opacity: 0.6; }
+
+/* The toggle */
+toggle-switch {
+	display: block;
+	width: 140px;
+	height: 70px;
+	position: relative;
+	transform: scale(0.6);
+}
+toggle-switch input {
+	display: none;
+}
+
+toggle-switch label {
+	display: block;
+	position: relative;
+	width: 140px;
+	height: 70px;
+	cursor: pointer;
+}
+
+toggle-switch label::before,
+toggle-switch label::after {
+	content: "";
+	padding: 10px;
+	position: absolute;
+	border-radius: 50px;
+	transition:
+		0.5s ease top,
+		0.5s ease left,
+		0.5s ease right,
+		0.5s ease width,
+		0.5s ease height;
+}
+
+/*PHP*/
+toggle-switch label::before {
+	top: 8px;
+	left: 8px;
+	width: 54px;
+	height: 54px;
+	background-color: hsla(52, 78%, 61%, 1.00);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Ctext x='2' y='20' text-anchor='start' font-family='Arial,sans-serif' font-weight='700' font-size='13' fill='%23232531'%3EPHP%3C/text%3E%3C/svg%3E");
+	background-position: 10% 50%;
+	background-repeat: no-repeat;
+	background-size: contain;
+	transform: scale(0.85);
+	z-index: 2;
+}
+
+toggle-switch input:checked+label::before {
+	top: 0;
+	left: 0;
+	width: 140px;
+	height: 70px;
+	transform: scale(1);
+	z-index: 1;
+}
+
+/*JS*/
+toggle-switch label:after {
+	text-align: right;
+	top: 0;
+	right: 0;
+	width: 140px;
+	height: 70px;
+	transform: scale(1);
+	background-color: hsla(227, 41%, 35%, 1.00);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Ctext x='54' y='21' text-anchor='end' font-family='Arial,sans-serif' font-weight='700' font-size='16' fill='%23f1f1f6'%3EJS%3C/text%3E%3C/svg%3E");
+	background-position: 85% 50%;
+	background-repeat: no-repeat;
+	background-size: contain;
+	z-index: 1;
+}
+
+toggle-switch input:checked+label::after {
+	top: 8px;
+	right: 8px;
+	width: 54px;
+	height: 54px;
+	z-index: 2;
+	transform: scale(0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	toggle-switch label::before,
+	toggle-switch label::after { transition: none; }
+}
