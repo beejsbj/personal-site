@@ -357,3 +357,61 @@ test(
     }
   },
 );
+
+test(
+  "Hion settles active motion on the current screen without losing reading position",
+  { skip: skip || !SHELLS.includes("hion") || ONLY === "fixtures" },
+  async () => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = process.env.BASE ? null : await serveRuntimeFixture();
+    const browser = await browserType.launch({ executablePath: executable });
+    try {
+      const page = await browser.newPage({ reducedMotion: "no-preference" });
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`${process.env.BASE ?? server.base}/?lens=hion`);
+      await page.locator(".hion-glints").waitFor({ state: "attached" });
+      await page.locator('.hion-nav a[href="/projects"]').click();
+      const main = page.locator("#hion-main");
+      await page.waitForSelector('#hion-main[data-kind="projects"]:focus');
+      const link = main.locator(".hion-work__title a").nth(2);
+      await link.focus();
+      await link.evaluate((el) =>
+        el.scrollIntoView({ behavior: "instant", block: "center" }),
+      );
+      const y = await page.evaluate(() => scrollY);
+      assert.ok(y > 0);
+      const checkPlace = async () => {
+        assert.equal(await main.getAttribute("data-kind"), "projects");
+        assert.ok(await link.evaluate((el) => el === document.activeElement));
+        assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) <= 1);
+      };
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForSelector(".hion[data-still]");
+      await checkPlace();
+      assert.equal(await page.locator(".hion-glints").count(), 0);
+      assert.equal(
+        await page.locator(".hion").evaluate(
+          (el) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation.playState === "running").length,
+        ),
+        0,
+      );
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.locator(".hion-glints").waitFor({ state: "attached" });
+      await checkPlace();
+      assert.equal(await page.locator(".hion[data-still]").count(), 0);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForSelector(".hion[data-still]");
+      await page.locator('.hion-nav a[href="/"]').click();
+      await page.waitForSelector('#hion-main[data-kind="home"]:focus');
+      assert.equal(await page.locator(".hion-glints").count(), 0);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await server?.close();
+    }
+  },
+);

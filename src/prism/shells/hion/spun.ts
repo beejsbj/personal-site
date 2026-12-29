@@ -927,6 +927,8 @@ function writeLocal(el: HTMLElement, hue: Hue, options: LocalOptions, settled = 
   let s = 0;
   const task = options.pulse.add((now, dt) => {
     if (signal.aborted || !canvas.isConnected) return false;
+    // A persistent navigation label may still be drawing when motion stops.
+    if (options.instant) s = total;
     if (s < total) {
       // Eased in and out, nearly steady between.
       const ease = Math.min(1, 0.35 + s / 60, 0.35 + (total - s) / 80);

@@ -36,7 +36,7 @@ import { compose } from "./weave";
 import "./shell.css";
 
 interface Live {
-  path: string;
+  route: Route;
   page: HTMLElement;
   loom: ReturnType<typeof createLoom>;
   skein: ReturnType<typeof createSkein>;
@@ -87,14 +87,14 @@ function later(signal: AbortSignal, delay: number, run: () => void) {
   signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
 }
 
-function show(route: Route, first: boolean) {
+function show(route: Route, first: boolean, previous?: HTMLElement) {
   const controller = new AbortController();
   // The screen ends with the lens, and lets go of the lens when it ends first.
   const endWithLens = () => controller.abort();
   ctx.signal.addEventListener("abort", endWithLens, { once: true });
   controller.signal.addEventListener("abort", () => ctx.signal.removeEventListener("abort", endWithLens), { once: true });
   // Stepped in from the prism: the face already showed this screen drawn.
-  const settled = first && ctx.settled;
+  const settled = !!previous || (first && ctx.settled);
   const main = buildScreen(ctx.content, route);
   const fabric = fabricOf(route.kind);
   const page = h(
@@ -110,6 +110,12 @@ function show(route: Route, first: boolean) {
   );
   // The screen you left reeled up while the router fetched this one; now
   // this one's threads grow from the line.
+  if (previous) {
+    const folds = previous.querySelectorAll("details");
+    page.querySelectorAll("details").forEach((fold, i) => {
+      fold.open = folds[i]?.open ?? fold.open;
+    });
+  }
   stage.replaceChildren(page);
   nav.setCurrent(route.path);
   // Which side the threads drop on, so the screen's head keeps clear of them.
@@ -202,7 +208,7 @@ function show(route: Route, first: boolean) {
         onIdleChange: ctx.onIdleChange,
       });
   drew = () => (life ? life.wake() : skein.wake());
-  live = { path: route.path, page, loom, skein, life, track, controller };
+  live = { route, page, loom, skein, life, track, controller };
   // For a look from the console while developing.
   if (import.meta.env.DEV) Object.assign(window, { __hion: live });
   const begin = () => {
@@ -247,6 +253,30 @@ function show(route: Route, first: boolean) {
     { signal: controller.signal },
   );
   if (!first && !ctx.face) main.focus({ preventScroll: true });
+}
+
+/** The loom, track and skein share one screen lifetime. Retire them
+ * together and redraw the current route at rest, keeping the reader's place.
+ * Navigation stays mounted. Never bring a departing screen back to life. */
+function motionChanged() {
+  world.toggleAttribute("data-still", still());
+  if (still()) {
+    for (const animation of world.getAnimations({ subtree: true })) animation.cancel();
+  }
+  if (!live) return;
+  if (live.left !== undefined) {
+    if (still()) live.controller.abort();
+    return;
+  }
+  const { page, route, controller } = live;
+  const x = scrollX;
+  const y = scrollY;
+  const controls = "main, a[href], button, input, textarea, select, summary, [tabindex]";
+  const focus = [...page.querySelectorAll(controls)].findIndex((el) => el === document.activeElement);
+  controller.abort();
+  show(route, true, page);
+  window.scrollTo({ left: x, top: y, behavior: "instant" });
+  if (focus >= 0) live.page.querySelectorAll<HTMLElement>(controls)[focus]?.focus({ preventScroll: true });
 }
 
 /** The screen you are on lets go: its drawing reels back up toward the
@@ -318,6 +348,7 @@ const shell: LensShell = {
       stage,
     );
     const urls = await cssTextures();
+    if (signal.aborted) return;
     for (const [key, url] of Object.entries(urls)) {
       world.style.setProperty(`--hion-tooth-${key}`, `url("${url}")`);
     }
@@ -337,7 +368,7 @@ const shell: LensShell = {
         const to = (event as Event & { to?: URL }).to;
         if (!to || to.origin !== location.origin) return;
         const path = to.pathname.replace(/\/+$/, "") || "/";
-        if (live && path !== live.path) leave(path);
+        if (live && path !== live.route.path) leave(path);
       },
       { signal },
     );
@@ -362,19 +393,27 @@ const shell: LensShell = {
     for (const canvas of world.querySelectorAll<HTMLCanvasElement>(".hion-nav canvas")) showStill(canvas);
     // Let the faces arrive before measuring words to hang them.
     await Promise.race([document.fonts?.ready, wait(600)]);
+    if (signal.aborted) return;
+    world.toggleAttribute("data-still", still());
     show(context.route, true);
+    if (!context.face) context.onMotionChange(motionChanged);
     // The names on the line are written once, by threads of their own
     // frame loop (the line outlives every screen).
     if (live) {
       const pulse = createPulse({ signal, isIdle: context.isIdle, onIdleChange: context.onIdleChange });
-      spinNav(nav.el, { skein: { material: threadMaterial }, pulse, instant: still(), signal });
+      spinNav(nav.el, {
+        skein: { material: threadMaterial },
+        pulse,
+        get instant() { return still(); },
+        signal,
+      });
     }
     signal.addEventListener("abort", () => live?.controller.abort());
   },
 
   async update(route) {
     // A screen that already let go (leave) is brought back, even for the same path.
-    if (live && route.path === live.path && !route.refresh && live.left === undefined) return;
+    if (live && route.path === live.route.path && !route.refresh && live.left === undefined) return;
     const leaving = live;
     // Usually already begun, at the click.
     leave(route.path);

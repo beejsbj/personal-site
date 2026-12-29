@@ -2017,6 +2017,7 @@
 :root[data-lens="hion"] .hion[data-still] *,
 :root[data-lens="hion"] .hion[data-still] *::before,
 :root[data-lens="hion"] .hion[data-still] *::after {
+  animation: none !important;
   transition: none !important;
 }
 
