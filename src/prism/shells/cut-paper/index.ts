@@ -110,7 +110,12 @@ async function transition(route: Route) {
   // the runtime also syncs on the first page load; same page, nothing to
   // do, unless live writing changed under it
   const refresh = route.path === currentPath;
-  if (refresh && !route.refresh) return;
+  if (refresh && !route.refresh) {
+    // A same-article URL with a different query can finish an Astro swap
+    // long after the click, without dispatching a hashchange.
+    current?.focusFragment?.();
+    return;
+  }
   currentPath = route.path;
   const id = ++generation;
   const { scroller, wipe } = frame;
@@ -141,6 +146,7 @@ async function transition(route: Route) {
     swapIn();
     scroller.scrollTop = top;
     land(next.el);
+    next.focusFragment?.();
     return;
   }
   if (ctx.face || ctx.reducedMotion) {

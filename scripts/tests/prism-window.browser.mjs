@@ -430,10 +430,11 @@ test(
     const { fixturePost } = await import("./lib/runtime-fixture.mjs");
     const article = [
       '<p><a href="#part">Contents</a> <a id="citation" href="#note">Read note</a></p>',
+      '<p><a href="https://buroojs.substack.com/p/first-post#part">Same article</a></p>',
       "<p>Text before the heading.</p>".repeat(32),
       '<h2 id="part">Section</h2>',
       "<p>Text before the note.</p>".repeat(32),
-      '<p><a id="note" href="#citation">Return to text</a></p>',
+      '<details><summary>Footnotes</summary><p><a id="note" href="#citation">Return to text</a></p></details>',
       '<p><a href="https://buroojs.substack.com/p/second-post#part">Next article</a></p>',
     ].join("");
     const server = await serveRuntimeFixture({
@@ -478,6 +479,7 @@ test(
     }
     await page.goto(server.base + "/writing/first-post?lens=cut-paper#ss-note");
     await landed("note");
+    assert.ok(await body.locator("details").evaluate((el) => el.open));
     await body.getByText("Return to text").click();
     await landed("citation");
     await page.keyboard.press("Enter");
@@ -487,6 +489,17 @@ test(
     await page.evaluate(() => history.back());
     await landed("note");
     await page.evaluate(() => history.forward());
+    await landed("part");
+
+    // An absolute link can drop the query and trigger a delayed same-path swap.
+    await body.getByText("Read note").click();
+    await landed("note");
+    await page.route(server.base + "/writing/first-post", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await route.continue();
+    });
+    await body.getByText("Same article").click();
+    await page.waitForURL("**/writing/first-post#ss-part");
     await landed("part");
 
     // The next post has the same source ids. Check during the sweep,

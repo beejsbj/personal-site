@@ -39,10 +39,16 @@ function articleBody(html: string, slug: string, { signal, face }: Env) {
   function focusFragment() {
     const target = targets.get(location.hash);
     if (!target?.isConnected || signal.aborted || target.closest("[inert]")) return false;
+    // The browser only reveals the native Daylight target. Open enclosing
+    // disclosures here too, except when the link points at a visible summary.
+    for (let parent = target.parentElement; parent && parent !== body; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement && !parent.querySelector(":scope > summary")?.contains(target))
+        parent.open = true;
+    }
     if (target.tabIndex < 0) target.tabIndex = -1;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "center" });
-    return true;
+    return document.activeElement === target;
   }
 
   // Astro can change a fragment through history.pushState without firing
