@@ -32,6 +32,7 @@ let current: Live | undefined;
 let currentPath = "";
 let generation = 0;
 const live = new Set<Live>();
+let stopSweep: (() => void) | undefined;
 
 /** The key (scale degree) each kind of route lives on. */
 const DEGREE: Partial<Record<RouteKind, number>> = { home: 0, projects: 1, project: 1, lab: 2, "lab-entry": 2, about: 3, resume: 4, writing: 5, "writing-entry": 5 };
@@ -48,6 +49,7 @@ function show(route: Route): Live {
   controller.signal.addEventListener("abort", () => {
     ctx!.signal.removeEventListener("abort", abortListener);
   }, { once: true });
+  const context = ctx!;
   const env: Env = {
     content: ctx!.content,
     copy: ctx!.content.lenses["cut-paper"],
@@ -55,7 +57,9 @@ function show(route: Route): Live {
     transport: frame!.transport,
     signal: controller.signal,
     face: ctx!.face,
-    reducedMotion: ctx!.reducedMotion,
+    get reducedMotion() {
+      return context.reducedMotion;
+    },
     scroller: frame!.scroller,
     overlay: frame!.overlay,
   };
@@ -118,6 +122,7 @@ async function transition(route: Route) {
   }
   currentPath = route.path;
   const id = ++generation;
+  stopSweep?.();
   const { scroller, wipe } = frame;
   stopAudition();
   for (const screen of [...live]) if (screen !== current) drop(screen);
@@ -159,8 +164,11 @@ async function transition(route: Route) {
     if (id !== generation) return;
     swapIn();
     land(next.el);
-    void sweepIn(id, next, previous, note);
-    return;
+    if (!ctx.reducedMotion) {
+      void sweepIn(id, next, previous, note);
+      return;
+    }
+    drop(previous);
   }
   if (id === generation && !next.focusFragment?.()) next.heading.focus({ preventScroll: true });
 }
@@ -173,17 +181,28 @@ async function sweepIn(id: number, next: Live, previous: Live | undefined, note:
   wipe.dataset.state = "cutting";
   confetti(frame.overlay, note);
   // the playhead sweeps across; the new view is printed behind it
-  // Reset opacity before sweep: the previous fade animation retained opacity: 0
-  wipe.style.opacity = "1";
   const reveal = next.el.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], { duration: SWEEP, easing: EASE_PAPER });
   const sweep = wipe.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], { duration: SWEEP, easing: EASE_PAPER, fill: "forwards" });
+  let fade: Animation | undefined;
+  // A finished, filling fade would keep opacity at zero on the next sweep.
+  // Retire both animations on completion, interruption and teardown.
+  const finish = () => {
+    if (stopSweep !== finish) return;
+    stopSweep = undefined;
+    reveal.cancel();
+    sweep.cancel();
+    fade?.cancel();
+    wipe.dataset.state = "idle";
+    drop(previous);
+    if (id === generation && !next.focusFragment?.()) next.heading.focus({ preventScroll: true });
+  };
+  stopSweep = finish;
   await Promise.all([reveal.finished, sweep.finished]).catch(() => {});
-  if (id === generation) drop(previous);
-  await wipe
-    .animate([{ transform: "translateX(0)", opacity: 1 }, { transform: "translateX(3%)", opacity: 0 }], { duration: 200, easing: EASE_STAB, fill: "forwards" })
-    .finished.catch(() => {});
-  if (id === generation) wipe.dataset.state = "idle";
-  if (id === generation && !next.focusFragment?.()) next.heading.focus({ preventScroll: true });
+  if (stopSweep !== finish) return;
+  drop(previous);
+  fade = wipe.animate([{ transform: "translateX(0)", opacity: 1 }, { transform: "translateX(3%)", opacity: 0 }], { duration: 200, easing: EASE_STAB });
+  await fade.finished.catch(() => {});
+  finish();
 }
 
 const shell: LensShell = {
@@ -208,6 +227,11 @@ const shell: LensShell = {
     // is printed, not entering on successive sixteenths.
     if (context.settled) land(first.el);
     else requestAnimationFrame(() => land(first.el));
+    context.onMotionChange((reduced) => {
+      if (!reduced) return;
+      stopSweep?.();
+      context.root.querySelectorAll(".cp-confetti").forEach((box) => box.remove());
+    });
     // a face, or a page turned away in the prism, never plays
     const transport = frame.transport;
     transport.setIdle(context.isIdle());
@@ -241,6 +265,7 @@ const shell: LensShell = {
   },
   unmount() {
     generation += 1;
+    stopSweep?.();
     for (const screen of [...live]) drop(screen);
     closeSound();
     ctx = undefined;

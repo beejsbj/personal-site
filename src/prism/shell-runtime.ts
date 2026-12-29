@@ -156,6 +156,7 @@ async function mount(lens: string) {
     const settled = document.documentElement.hasAttribute("data-prism-settled");
     active = { lens, shell, controller, content: data };
     root.dataset.shell = lens;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const listeners = new Set<(idle: boolean) => void>();
     const prismWatchers = new Set<(open: boolean) => void>();
     controller.signal.addEventListener("abort", () => {
@@ -168,7 +169,14 @@ async function mount(lens: string) {
       route,
       face: document.documentElement.hasAttribute("data-prism-face"),
       settled,
-      reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      get reducedMotion() {
+        return motion.matches;
+      },
+      onMotionChange(listener) {
+        motion.addEventListener("change", () => listener(motion.matches), {
+          signal: controller.signal,
+        });
+      },
       signal: controller.signal,
       isIdle: () => document.documentElement.hasAttribute("data-prism-idle"),
       onIdleChange(listener) {

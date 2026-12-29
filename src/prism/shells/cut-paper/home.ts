@@ -47,7 +47,7 @@ function hero(env: Env) {
 }
 
 function turntable(env: Env) {
-  const { content, copy, session, transport, signal, face, reducedMotion } = env;
+  const { content, copy, session, transport, signal, face } = env;
   const words = copy.home;
   const records = featured(content);
   const clipOf = (p: Project) => session.clips.find((c) => c.id === `project:${p.slug}`);
@@ -186,7 +186,7 @@ function turntable(env: Env) {
       if (andPlay) play();
       return;
     }
-    if (reducedMotion || face) {
+    if (env.reducedMotion || face) {
       put(project);
       if (andPlay) play();
       return;
