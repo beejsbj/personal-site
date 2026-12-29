@@ -285,6 +285,34 @@ test(
         };
       });
       await page.goto(`${process.env.BASE ?? server.base}/?lens=cut-paper`);
+      // Hold the arm lift across a preference change, even on a busy runner.
+      const records = page.locator(".cp-crate__rec");
+      await records.first().waitFor({ state: "attached" });
+      await page.evaluate(() => {
+        const schedule = window.setTimeout;
+        window.setTimeout = function (fn, delay, ...args) {
+          if (delay !== 220) return schedule(fn, delay, ...args);
+          window.setTimeout = schedule;
+          window.pendingSwap = schedule(fn, 60_000, ...args);
+          return window.pendingSwap;
+        };
+        const clear = window.clearTimeout;
+        window.clearTimeout = function (id) {
+          if (id === window.pendingSwap) {
+            window.swapCanceled = true;
+            window.clearTimeout = clear;
+          }
+          clear(id);
+        };
+      });
+      await records.nth(1).dispatchEvent("click");
+      assert.equal(await page.locator(".cp-tt__deck[data-swap]").count(), 1);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await records.nth(2).dispatchEvent("click");
+      assert.equal(await records.nth(2).getAttribute("aria-pressed"), "true");
+      assert.equal(await page.locator(".cp-tt__deck[data-swap]").count(), 0);
+      assert.equal(await page.evaluate(() => window.swapCanceled), true);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       const nav = (href) => page.locator(`.cp-key[href="${href}"]`).click();
       const landed = async (kind) => {
         await page.waitForSelector(

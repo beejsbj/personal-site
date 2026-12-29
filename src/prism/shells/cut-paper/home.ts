@@ -182,16 +182,15 @@ function turntable(env: Env) {
   /** Swap a record onto the platter: the arm lifts, the record changes
    * under it, the arm drops back. Then, if asked, it plays. */
   const cue = (project: Project, andPlay: boolean) => {
-    if (project === current) {
-      if (andPlay) play();
-      return;
-    }
-    if (env.reducedMotion || face) {
-      put(project);
-      if (andPlay) play();
-      return;
-    }
+    // A new choice supersedes a pending arm lift even if the visitor
+    // reselects the current record or has just enabled reduced motion.
     window.clearTimeout(swapping);
+    if (project === current || env.reducedMotion || face) {
+      deck.removeAttribute("data-swap");
+      if (project !== current) put(project);
+      if (andPlay) play();
+      return;
+    }
     deck.setAttribute("data-swap", "");
     swapping = window.setTimeout(() => {
       put(project);
