@@ -37,7 +37,11 @@ class Surface {
 
 function harness(matches = true) {
   const document = new Surface();
-  document.documentElement = { scrollHeight: 2000 };
+  document.body = { inert: false };
+  document.documentElement = {
+    scrollHeight: 2000,
+    hasAttribute: (name) => name === "data-page-cover" && !!document.covered,
+  };
   const scrolls = [];
   document.hidden = false;
   const media = new Surface();
@@ -213,6 +217,15 @@ test("the circle shortcut and its cursor only activate on bare page", () => {
     assert.equal(h.root.dataset.aim, undefined);
     assert.deepEqual(h.scrolls, []);
   }
+  h.document.body.inert = true;
+  point(element("html"));
+  assert.equal(h.root.dataset.aim, undefined);
+  h.document.body.inert = false;
+  h.document.covered = true;
+  point(element("html"));
+  assert.equal(h.root.dataset.aim, undefined);
+  assert.deepEqual(h.scrolls, []);
+  h.document.covered = false;
   point(element("section"));
   assert.equal(h.root.dataset.aim, "");
   assert.deepEqual(h.scrolls, [1200]);

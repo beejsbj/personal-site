@@ -168,6 +168,12 @@ export function installEdgeMagnet() {
 /** Only layout whitespace can belong to the decoration behind the page.
  * A heading, portrait or text run is content even without a link. */
 function barePage(target: EventTarget | null) {
+  // An inert page retargets a covered click to the document root.
+  if (
+    document.body.inert ||
+    document.documentElement.hasAttribute("data-page-cover")
+  )
+    return false;
   const element = target as HTMLElement | null;
   if (
     !element?.matches?.(
