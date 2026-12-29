@@ -7,7 +7,7 @@ An experiment: gradient beams travelling between the ports of hand-placed nodes.
 ## Origin
 
 Built by Burooj on a client's workflow-builder frontend (the client's name and marks are not used here), February 2025.
-Local repo `flow3-frontend` (remote `flo8-io/frontend`), pinned at `520ff45` on `main`:
+The source is pinned at `520ff45` on `main`:
 `src/components/home/FlowBeams.tsx` (beejsbj, 23 Feb 2025: `70fc8e6`, `ca4193c`, `ab1a6de`), `src/components/magicui/animated-beam.tsx` (added by beejsbj in `70fc8e6`) and the port rendering in `src/components/home/FlowNode.tsx` (`renderPort`).
 Client work, so this is the first public view.
 

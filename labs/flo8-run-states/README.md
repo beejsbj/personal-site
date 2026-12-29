@@ -15,7 +15,7 @@ The edge rules match the original: an edge runs while either end runs, fails whe
 ## Origin
 
 Built by Burooj on a client's workflow-builder frontend (the client's name and marks are not used here), February 2025.
-Local repo `flow3-frontend` (remote `flo8-io/frontend`), `src/styles/site.css` lines 84-170,
+The original uses `src/styles/site.css` lines 84–170,
 `src/components/workspace/edges/BaseEdge.tsx`, `src/components/workspace/nodes/core/BaseNode.tsx`.
 Ported from `520ff45` on `main` (25 Feb 2025). The run-state CSS and BaseEdge were written by beejsbj on 12 to 25 Feb 2025 (mainly `c4a0c0e4`). Client work, so this is the first public view.
 
