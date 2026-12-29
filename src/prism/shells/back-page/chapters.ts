@@ -8,6 +8,7 @@
  *
  * Every word comes from content: the portfolio and Daylight's copy from
  * `content`, the books' own handwriting from `content.lenses["back-page"]`. */
+import { shellPortrait } from "../../../lib/responsive-images.mjs";
 import { markPart, part, type Part } from "../../parts";
 import { blocks, fallbackBody, featured, fill, inline } from "../rich";
 import type { Route, SiteContent, WritingPost } from "../types";
@@ -287,7 +288,7 @@ function taped(
         preload: "metadata",
         "aria-label": alt || null,
       })
-    : h("img", { src, alt, loading: "lazy", decoding: "async" });
+    : h("img", { ...shellPortrait(src, "auto, 180px"), src, alt, loading: "lazy", decoding: "async" });
   if (opts.ratio) media.style.aspectRatio = String(opts.ratio);
   const fig = h(
     "figure",

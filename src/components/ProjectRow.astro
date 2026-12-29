@@ -36,7 +36,12 @@ const mark = (name: Parameters<typeof part>[0]) =>
 ---
 
 <article class:list={["project-row", `project-row--${layout}`]}>
-  <MediaFrame src={cover} alt="" href={href} />
+  <MediaFrame
+    src={cover}
+    alt=""
+    href={href}
+    sizes={`auto, (max-width: 40.625rem) calc(100vw - 4rem), (max-width: 62.5rem) calc(100vw - 6.5rem), ${layout === "row" ? "10.375rem" : layout === "feature" ? "min(45vw - 3.75rem, 30.5625rem)" : "100vw"}`}
+  />
   <div class="project-copy">
     <p class="meta" {...mark("project.meta")}>
       {dateLabel} · {role}

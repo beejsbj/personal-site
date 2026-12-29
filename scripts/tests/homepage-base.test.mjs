@@ -119,14 +119,7 @@ test("the ball nav is the one navigation, its homepage form a real labelled list
   );
   assert.deepEqual(
     links.map((link) => link.text),
-    [
-      "Home",
-      "Projects",
-      "Lab",
-      "About",
-      "Writing",
-      "Say hello (email)",
-    ],
+    ["Home", "Projects", "Lab", "About", "Writing", "Say hello (email)"],
     "Six balls in order; Writing is on the site now, and the outbound ball says where it goes",
   );
   for (const link of links) {
@@ -237,5 +230,44 @@ test("local links, stylesheets, icons, and image sources resolve in built output
         }),
       `Local reference does not resolve in dist/client: ${reference}`,
     );
+  }
+});
+
+test("responsive list art and portrait stay within 390px transfer budgets", async () => {
+  const { default: sharp } = await import("sharp");
+  const candidate = async (image, width) => {
+    const choices = image.srcset.split(", ").map((item) => {
+      const [url, descriptor] = item.split(" ");
+      return { url, pixels: Number.parseInt(descriptor, 10) };
+    });
+    const selected = choices.find(({ pixels }) => pixels >= width);
+    assert.ok(selected, image.src);
+    const file = join(outputDir, selected.url);
+    const info = await sharp(file).metadata();
+    assert.equal(info.format, "webp");
+    assert.equal(info.width, selected.pixels);
+    assert.ok(statSync(join(outputDir, image.src)).isFile());
+    return statSync(file).size;
+  };
+  const portrait = tags("img").find((image) => image.fetchpriority === "high");
+  assert.match(portrait.sizes, /5rem/);
+  assert.ok((await candidate(portrait, 160)) <= 40 * 1024);
+  assert.ok((await candidate(portrait, 304)) <= 80 * 1024);
+  for (const [path, slot, budget] of [
+    ["index.html", 326, 100],
+    ["projects/index.html", 294, 350],
+  ]) {
+    const page = readFileSync(join(outputDir, path), "utf8");
+    const covers = [...page.matchAll(/<img\b[^>]*>/gi)]
+      .map(([tag]) => attributes(tag))
+      .filter((img) => img.src.startsWith("/images/projects/"));
+    assert.ok(covers.length > 0);
+    let bytes = 0;
+    for (const cover of covers) {
+      assert.equal(cover.loading, "lazy");
+      assert.match(cover.sizes, /^auto,/);
+      bytes += await candidate(cover, slot * 2);
+    }
+    assert.ok(bytes <= budget * 1024, `${path} requested ${bytes} bytes`);
   }
 });

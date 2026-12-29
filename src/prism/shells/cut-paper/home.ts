@@ -5,6 +5,7 @@
  * Play and the turntable follows the playhead through the career, putting
  * each project's record on as the playhead reaches its clip. The locators
  * (recent updates) sit underneath; each date moves the playhead there. */
+import { shellPortrait } from "../../../lib/responsive-images.mjs";
 import { part } from "../../parts";
 import { featured, fill } from "../rich";
 import type { Project } from "../types";
@@ -34,7 +35,7 @@ function hero(env: Env) {
     h(
       "figure",
       { class: "cp-polaroid", ...part("home.portrait") },
-      h("img", { src: hero.portrait.src, alt: hero.portrait.alt, width: 1080, height: 1920, decoding: "async" }),
+      h("img", { ...shellPortrait(hero.portrait.src, "106px"), src: hero.portrait.src, alt: hero.portrait.alt, width: 1080, height: 1920, decoding: "async" }),
       h("figcaption", null, link(hero.portrait.href, {}, hero.portrait.caption)),
     ),
     h("p", { class: "cp-home__greeting", ...part("home.greeting") }, hero.greeting),
