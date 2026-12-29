@@ -1,0 +1,108 @@
+/* Ten skies. From Day Shaper, September 2026. Part of Surfaces. */
+
+/* registered, so the browser can crossfade them */
+@property --sky-top { syntax: "<color>"; inherits: true; initial-value: #b3cce8; }
+@property --sky-mid { syntax: "<color>"; inherits: true; initial-value: #d6e2ee; }
+@property --sky-bot { syntax: "<color>"; inherits: true; initial-value: #f3ebe1; }
+@property --ridge-0 { syntax: "<color>"; inherits: true; initial-value: #e3e9f0; }
+@property --ridge-1 { syntax: "<color>"; inherits: true; initial-value: #d8e0ea; }
+@property --ridge-2 { syntax: "<color>"; inherits: true; initial-value: #ccd7e4; }
+@property --haze { syntax: "<color>"; inherits: true; initial-value: #f5efe7; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #3b5783; }
+@property --ink-low { syntax: "<color>"; inherits: true; initial-value: #3f5a84; }
+@property --stars { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --clouds { syntax: "<number>"; inherits: true; initial-value: 0.95; }
+@property --moon { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #0c0f1c; color: #e9ecf6; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.page { max-width: 1160px; margin: 0 auto; padding: 32px 20px 48px; }
+.eyebrow { margin: 0; font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa3c2; }
+h1 { margin: 8px 0 10px; font-size: 30px; font-weight: 650; letter-spacing: -0.01em; }
+h2 { margin: 36px 0 12px; font-size: 18px; font-weight: 600; }
+.lede { margin: 0; max-width: 76ch; color: #c9cee0; }
+.note { margin-top: 10px; font-size: 13px; color: #9aa3c2; max-width: 80ch; }
+.credit { margin: 40px 0 0; font-size: 12px; color: #9aa3c2; }
+
+.controls {
+  display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center;
+  margin: 24px 0 16px; padding: 12px 16px;
+  background: #151a2c; border: 1px solid #262d47; border-radius: 10px;
+  font: 12px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
+}
+.controls label { display: flex; gap: 8px; align-items: center; }
+.controls .wide input { width: 260px; }
+.controls output { min-width: 5ch; color: #f4d38c; }
+.controls input[type="range"] { accent-color: #f4d38c; width: 110px; }
+.controls button { font: inherit; color: inherit; background: #0c0f1c; border: 1px solid #343c5c; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+
+/* ---------- the atmosphere in a window instead of the whole screen ---------- */
+.window {
+  --moonlight: #f4d38c;
+  --t-sky: 1600ms;
+  position: relative;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sky-bot);
+  transition-property: --sky-top, --sky-mid, --sky-bot, --ridge-0, --ridge-1, --ridge-2, --haze, --ink, --ink-low, --stars, --clouds, --moon;
+  transition-duration: var(--t-sky);
+  transition-timing-function: linear;
+}
+.window.playing { transition: none; }
+.window .sky { position: absolute; inset: 0; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bot) 100%); }
+.stars { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; opacity: var(--stars); }
+.moon {
+  position: absolute; right: 12%; top: 10%; width: 40px; height: 40px; overflow: visible;
+  opacity: var(--moon); transform: rotate(var(--moon-tilt, -18deg));
+  filter: drop-shadow(0 0 12px rgba(244, 211, 140, 0.4));
+}
+.moon-dark { fill: var(--moonlight); opacity: 0.1; }
+.moon-lit { fill: var(--moonlight); }
+.hsun {
+  position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 42% 38%, #fff6dc, #f8d58f 55%, #f3bb70);
+  box-shadow: 0 0 36px 14px rgba(255, 196, 120, 0.32);
+}
+.ridges { position: absolute; left: 0; bottom: 0; width: 100%; height: 36%; display: block; }
+.ridges .r0 { fill: var(--ridge-0); }
+.ridges .r1 { fill: var(--ridge-1); }
+.ridges .r2 { fill: var(--ridge-2); }
+.clouds { position: absolute; left: -25%; right: -25%; bottom: 4%; height: 46%; opacity: var(--clouds); }
+.clouds i { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, var(--cloud) 35%, color-mix(in oklab, var(--cloud) 60%, transparent) 62%, transparent); animation: drift 80s ease-in-out infinite alternate; }
+.clouds i:nth-child(1) { width: 62%; height: 58%; left: 2%; bottom: 4%; }
+.clouds i:nth-child(2) { width: 48%; height: 70%; left: 30%; bottom: -8%; animation-duration: 110s; animation-delay: -30s; }
+.clouds i:nth-child(3) { width: 56%; height: 54%; right: 0; bottom: 10%; animation-duration: 95s; }
+.clouds i:nth-child(4) { width: 34%; height: 40%; left: 22%; bottom: 36%; opacity: 0.75; animation-duration: 120s; animation-delay: -60s; }
+.clouds i:nth-child(5) { width: 30%; height: 34%; right: 18%; bottom: 44%; opacity: 0.6; animation-duration: 140s; }
+@keyframes drift { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+
+/* the words on the sky: --ink at the top, --ink-low over the ridges */
+.clock, .between, .sunline { position: absolute; left: 28px; margin: 0; }
+.clock { top: 22px; font-size: 56px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.between { top: 86px; font-size: 15px; color: var(--ink); }
+.sunline { bottom: 20px; font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.04em; color: var(--ink-low); }
+
+/* ---------- the ten moments ---------- */
+.moments { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.moment {
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 2px;
+  height: 120px; padding: 10px 12px; border: 0; border-radius: 8px; text-align: left; cursor: pointer;
+  font: 13px/1.2 system-ui, sans-serif; outline: 2px solid transparent; outline-offset: 2px;
+}
+.moment b { font-weight: 650; }
+.moment span { font: 11px ui-monospace, "SF Mono", Menlo, monospace; opacity: 0.85; }
+.moment[aria-pressed="true"] { outline-color: #f4d38c; }
+.moment:focus-visible { outline-color: #ffffff; }
+
+@media (max-width: 760px) {
+  .window { height: 460px; }
+  .moments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .controls .wide input { width: 180px; }
+}
+
+/* no drifting clouds and no crossfades */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  .window { transition: none; }
+}

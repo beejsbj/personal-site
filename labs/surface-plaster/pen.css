@@ -1,0 +1,62 @@
+/* Lime plaster. From the Coffee N Chai concept deck, September 2026. Part of Surfaces. */
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #17120e; color: #f1e8da; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.page { max-width: 1160px; margin: 0 auto; padding: 32px 20px 48px; }
+.eyebrow { margin: 0; font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #b4a28c; }
+h1 { margin: 8px 0 10px; font-size: 30px; font-weight: 650; letter-spacing: -0.01em; }
+h2 { margin: 40px 0 14px; font-size: 18px; font-weight: 600; }
+.lede { margin: 0; max-width: 70ch; color: #d2c5b3; }
+code { font: 0.92em ui-monospace, "SF Mono", Menlo, monospace; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; font-size: 13px; color: #ad9f8d; max-width: 80ch; }
+.credit { margin: 40px 0 0; font-size: 12px; color: #ad9f8d; }
+
+.controls {
+  display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center;
+  margin: 24px 0; padding: 12px 16px;
+  background: #211a14; border: 1px solid #342a20; border-radius: 10px;
+  font: 12px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
+}
+.controls label { display: flex; gap: 8px; align-items: center; }
+.controls output { min-width: 4ch; color: #f6d9a8; }
+.controls input[type="range"] { accent-color: #e0892b; width: 120px; }
+
+/* ---- the page: paper, panel and mono captions ---- */
+.sheet {
+  position: relative;
+  isolation: isolate;
+  padding: 28px;
+  border-radius: 6px;
+  background: #F3EBDD;
+  color: #2B1A12;
+}
+/* noise veil: warm fine grain, multiplied */
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: .35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .33 0 0 0 0 .25 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.sheet.no-veil::before { content: none; }
+.sheet-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: 40px; align-items: start; }
+.sheet h3 { margin: 0 0 18px; font: 500 12px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #7A6552; }
+.materials { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 12px; }
+.materials svg { width: 100%; aspect-ratio: 1; display: block; border: 1px solid #D9C8AE; }
+.materials figcaption { font: 500 11px/1.35 ui-monospace, "SF Mono", Menlo, monospace; color: #7A6552; margin-top: 8px; }
+.sw-note { margin: 18px 0 0; font-size: 13px; color: #7A6552; max-width: 36ch; }
+.facade { background: #EDE2CF; padding: 18px; border: 1px solid #D9C8AE; }
+.facade svg { display: block; width: 100%; height: auto; }
+.facade figcaption { font: 500 11px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .1em; color: #7A6552; margin-top: 12px; text-transform: uppercase; }
+
+.walls { display: grid; gap: 22px; }
+.band { display: block; width: 100%; height: auto; border-radius: 4px; }
+
+@media (max-width: 900px) {
+  .sheet-grid { grid-template-columns: 1fr; }
+}

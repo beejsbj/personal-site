@@ -1,0 +1,56 @@
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="p-terrazzo" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="#F1E8D8"/><g id="terrazzo-chips"></g></pattern>
+    <pattern id="p-edges" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M0 0 H120 M0 0 V120" fill="none" stroke="#2f6fd6" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern>
+  </defs>
+</svg>
+
+<main class="page">
+  <header class="head">
+    <p class="eyebrow">Surfaces · natural · stone</p>
+    <h1>Saffron terrazzo from a seeded scatter</h1>
+    <p class="lede">A 120-unit SVG pattern: a cream ground and 90 chips. Each chip is a polygon of four to six corners pushed in and out at random, sized so most are small and a few are large, and coloured from a weighted list of saffron, red, crocus purple, walnut and stone. One seed, the date the deck was made, gives the same floor every time.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Terrazzo controls">
+    <label>seed <input type="number" id="seed" value="20260926" min="0" max="4294967295" inputmode="numeric" /></label>
+    <button type="button" id="reseed">new seed</button>
+    <button type="button" id="reset">back to 20260926</button>
+    <label>chips <input type="range" id="count" min="20" max="300" step="5" value="90" /> <output id="count-out">90</output></label>
+    <label class="check"><input type="checkbox" id="wrap" /> wrap chips across the tile edge</label>
+    <label class="check"><input type="checkbox" id="edges" /> mark tile edges</label>
+  </div>
+
+  <section class="row">
+    <figure class="board">
+      <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#p-terrazzo)"/><rect class="edges" width="100" height="100" fill="url(#p-edges)"/></svg>
+      <figcaption>Saffron terrazzo (or porcelain look-alike): the material-board swatch, at the size it was drawn</figcaption>
+    </figure>
+    <figure class="grow">
+      <svg class="floor" viewBox="0 0 720 360"><rect width="720" height="360" fill="url(#p-terrazzo)"/><rect class="edges" width="720" height="360" fill="url(#p-edges)"/></svg>
+      <figcaption>A floor, one unit to one pixel. With <em>wrap</em> off (as drawn), chips that cross the tile's edge are cut off and do not continue on the other side: turn on <em>mark tile edges</em> to find the straight cuts.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The saffron counter</h2>
+    <figure>
+      <svg class="counter" viewBox="0 40 1120 220" role="img" aria-label="A bar counter with a terrazzo front and a walnut top">
+        <rect x="0" y="236" width="1120" height="24" fill="#2a1d15"/>
+        <path d="M40 236 V70 H900 A150 166 0 0 1 1050 236 Z" fill="url(#p-terrazzo)"/>
+        <path class="edges" d="M40 236 V70 H900 A150 166 0 0 1 1050 236 Z" fill="url(#p-edges)"/>
+        <path d="M28 70 V54 H902 A164 182 0 0 1 1066 236 H1050 A150 166 0 0 0 900 70 Z" fill="#3B2418"/>
+        <rect x="40" y="226" width="1010" height="10" fill="#000" opacity=".18"/>
+      </svg>
+      <figcaption>"A curved terrazzo bar, the first thing people see and photograph." The counter's outline and walnut top are demo only.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The chips' colours</h2>
+    <ol class="palette" id="palette"></ol>
+    <p class="note">Nine entries, picked with equal chance: saffron is listed twice, so it turns up about twice as often as anything else.</p>
+  </section>
+
+  <p class="credit">Made by Burooj with AI agents for the Coffee N Chai concept deck, 2026.</p>
+</main>

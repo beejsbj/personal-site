@@ -1,0 +1,5 @@
+{
+  "title": "Surface: wood (tileable walnut grain on canvas)",
+  "description": "Part of Surfaces. Procedural wood painted pixel by pixel into one 512px canvas tile: grain warped by four whole-number sine waves so the edges meet, rings, per-row fibre and tone, and pore dashes. Shown as a tile, repeated 2x2 with the seams marked, and as Dotfight's desk round a sheet. Seed, rings and four woods. From Dotfight, 2026, made with AI agents.",
+  "tags": ["canvas", "procedural", "texture", "wood", "seamless"]
+}
