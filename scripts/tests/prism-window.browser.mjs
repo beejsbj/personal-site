@@ -451,48 +451,6 @@ test(
   },
 );
 
-test(
-  "Calling Card retires detached screen listeners without AbortSignal.any",
-  { skip, timeout: 90_000 },
-  async () => {
-    const { chromium: browserType } = await import("playwright-core");
-    const server = await serveRuntimeFixture();
-    const browser = await browserType.launch({ executablePath: executable });
-    try {
-      const page = await browser.newPage({
-        ...SIZES.desktop,
-        reducedMotion: "reduce",
-      });
-      await page.addInitScript(() => {
-        Object.defineProperty(AbortSignal, "any", { value: undefined });
-      });
-      await page.goto(`${server.base}/?lens=calling-card`);
-      const phone = '.cc-cmd[data-cmd="phone"]';
-      const dialog = '.cc-panels [role="dialog"]';
-      const oldPhone = await page.waitForSelector(phone);
-      await page.click(phone);
-      await page.waitForSelector(dialog);
-      await page.keyboard.press("Escape");
-      await page.waitForSelector(dialog, { state: "detached" });
-
-      await page.click('.cc-cmd[href="/projects"]');
-      await page.waitForSelector(".cc-equip");
-      // The shell survives the swap. A stale command must no longer be
-      // able to open its modal over the new screen.
-      assert.equal(await oldPhone.evaluate((node) => node.isConnected), false);
-      await oldPhone.evaluate((node) => node.click());
-      assert.equal(await page.locator(dialog).count(), 0);
-
-      await page.keyboard.press("Escape");
-      await page.click(phone);
-      assert.ok(await page.locator(dialog).isVisible());
-    } finally {
-      await browser.close();
-      await server.close();
-    }
-  },
-);
-
 /** Listens to every AudioContext's output and notes every sound started:
  * when, and how far ahead of the audio clock it was set to sound. */
 function earsOn() {
@@ -683,6 +641,48 @@ function lockstep() {
     requestAnimationFrame(tick);
   });
 }
+
+test(
+  "Calling Card retires detached screen listeners without AbortSignal.any",
+  { skip, timeout: 90_000 },
+  async () => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = await serveRuntimeFixture();
+    const browser = await browserType.launch({ executablePath: executable });
+    try {
+      const page = await browser.newPage({
+        ...SIZES.desktop,
+        reducedMotion: "reduce",
+      });
+      await page.addInitScript(() => {
+        Object.defineProperty(AbortSignal, "any", { value: undefined });
+      });
+      await page.goto(`${server.base}/?lens=calling-card`);
+      const phone = '.cc-cmd[data-cmd="phone"]';
+      const dialog = '.cc-panels [role="dialog"]';
+      const oldPhone = await page.waitForSelector(phone);
+      await page.click(phone);
+      await page.waitForSelector(dialog);
+      await page.keyboard.press("Escape");
+      await page.waitForSelector(dialog, { state: "detached" });
+
+      await page.click('.cc-cmd[href="/projects"]');
+      await page.waitForSelector(".cc-equip");
+      // The shell survives the swap. A stale command must no longer be
+      // able to open its modal over the new screen.
+      assert.equal(await oldPhone.evaluate((node) => node.isConnected), false);
+      await oldPhone.evaluate((node) => node.click());
+      assert.equal(await page.locator(dialog).count(), 0);
+
+      await page.keyboard.press("Escape");
+      await page.click(phone);
+      assert.ok(await page.locator(dialog).isVisible());
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  },
+);
 
 test(
   "the live page turns in lockstep with the prism",
