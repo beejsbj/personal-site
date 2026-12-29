@@ -12,16 +12,16 @@ const FOUND_KEY = "prism:found";
 const VIEWS_KEY = "prism:views";
 const DWELL_MS = 20000;
 
-const stored = (storage: Storage, key: string) => {
+const stored = (storage: "localStorage" | "sessionStorage", key: string) => {
   try {
-    return storage.getItem(key);
+    return window[storage].getItem(key);
   } catch {
     return null;
   }
 };
-const store = (storage: Storage, key: string, value: string) => {
+const store = (storage: "localStorage" | "sessionStorage", key: string, value: string) => {
   try {
-    storage.setItem(key, value);
+    window[storage].setItem(key, value);
   } catch {}
 };
 
@@ -46,8 +46,8 @@ function mountPage() {
   const { signal } = controller;
   const prism = createPrism();
   const params = new URLSearchParams(location.search);
-  const views = Number(stored(sessionStorage, VIEWS_KEY) ?? 0) + 1;
-  store(sessionStorage, VIEWS_KEY, String(views));
+  const views = Number(stored("sessionStorage", VIEWS_KEY) ?? 0) + 1;
+  store("sessionStorage", VIEWS_KEY, String(views));
   let lure: ReturnType<typeof mountLure> | undefined;
   let timer = 0;
 
@@ -59,7 +59,7 @@ function mountPage() {
     lure = mountLure({
       tamed,
       onCatch: async () => {
-        store(localStorage, FOUND_KEY, "1");
+        store("localStorage", FOUND_KEY, "1");
         await prism.open({
           onClose: () => {
             lure?.tame();
@@ -71,18 +71,25 @@ function mountPage() {
     });
   };
 
-  if (stored(localStorage, FOUND_KEY)) summon(true);
+  if (stored("localStorage", FOUND_KEY)) summon(true);
   else if (params.get("prism") === "lure" || views >= 2) {
     timer = window.setTimeout(() => summon(false), 1600);
   } else {
     // Curiosity: lingering, or reading all the way down.
     let dwell = 0;
     let last = performance.now();
-    const tick = () => {
+    let visible = document.visibilityState === "visible";
+    const accountTime = () => {
       const now = performance.now();
-      if (document.visibilityState === "visible") dwell += now - last;
+      if (visible) dwell += now - last;
       last = now;
-      if (dwell >= DWELL_MS) summon(false);
+      visible = document.visibilityState === "visible";
+    };
+    // Timers can be suspended between hiding the tab and returning to it.
+    document.addEventListener("visibilitychange", accountTime, { signal });
+    const tick = () => {
+      accountTime();
+      if (visible && dwell >= DWELL_MS) summon(false);
       else timer = window.setTimeout(tick, 1000);
     };
     timer = window.setTimeout(tick, 1000);
