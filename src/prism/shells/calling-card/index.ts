@@ -46,15 +46,25 @@ let queue: Promise<void> = Promise.resolve();
 let pendingTitle: string | undefined;
 let currentPath: string | undefined;
 
+function screenSignal(shell: AbortSignal, screen: AbortController) {
+  if (typeof AbortSignal.any === "function")
+    return AbortSignal.any([shell, screen.signal]);
+
+  // Forward shell teardown to this screen. Replacing the screen also
+  // removes the forwarding listener from the longer-lived shell.
+  const abort = () => screen.abort(shell.reason);
+  if (shell.aborted) abort();
+  else shell.addEventListener("abort", abort, { once: true, signal: screen.signal });
+  return screen.signal;
+}
+
 /** `settled`: the screen is already on screen (the first screen of a
  * settled arrival), so it lands without its entrance. */
 function build(route: Route, settled = false) {
   screenController?.abort();
   screen?.destroy?.();
   screenController = new AbortController();
-  const signal = AbortSignal.any
-    ? AbortSignal.any([ctx!.signal, screenController.signal])
-    : ctx!.signal;
+  const signal = screenSignal(ctx!.signal, screenController);
   const next = FACTORIES[route.kind](route, { ...env!, signal, settled });
   currentPath = route.path;
   rememberCommand(route.kind);
