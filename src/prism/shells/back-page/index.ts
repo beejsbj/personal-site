@@ -108,6 +108,7 @@ class App {
 
   async start() {
     await fontsReady();
+    if (this.ctx.signal.aborted) return;
     this.book.layout(measure());
     const { ctx } = this;
     const first = this.build(this.route);
