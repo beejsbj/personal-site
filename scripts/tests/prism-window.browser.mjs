@@ -390,6 +390,80 @@ test(
   },
 );
 
+test(
+  "adopting a lens updates a shared URL in place through reload and history",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = await serveRuntimeFixture();
+    const browser = await browserType.launch({ executablePath: executable });
+    try {
+      for (const shared of [true, false]) {
+        await t.test(shared ? "explicit lens" : "ordinary URL", async (t) => {
+          const page = await browser.newPage({
+            ...SIZES.desktop,
+            reducedMotion: "reduce",
+          });
+          t.after(() => page.close());
+          const prior = `${server.base}/about?lens=daylight`;
+          const url = shared
+            ? `${server.base}/projects?lens=daylight&prism=lure&tag=a&tag=b#work`
+            : `${server.base}/projects`;
+          const expected = url.replace("lens=daylight", "lens=calling-card");
+          const saved = () =>
+            page.evaluate(() => localStorage.getItem("prism:lens"));
+          const entry = () =>
+            page.evaluate(() => ({
+              state: history.state,
+              length: history.length,
+            }));
+          const active = 'html[data-lens="calling-card"][data-shell-ready]';
+
+          await page.goto(prior);
+          if (!shared)
+            await page.evaluate(() => localStorage.setItem("prism:found", "1"));
+          await page.goto(url);
+          const before = await entry();
+          await pullOut(page);
+          await page.keyboard.press("ArrowRight");
+          await until(
+            page,
+            "Calling Card never came to the front",
+            () =>
+              document.querySelector(
+                '.prism-face.is-front[data-face="calling-card"]',
+              ) &&
+              !document.querySelector(".prism-body").getAnimations().length,
+          );
+          // Previewing a face must not adopt it in the host or the frame.
+          assert.equal(page.url(), url);
+          assert.equal(await saved(), "daylight");
+          await stepIn(page);
+          await page.waitForSelector(active);
+          assert.equal(await saved(), "calling-card");
+          assert.equal(page.url(), expected);
+          assert.deepEqual(await entry(), before);
+
+          await page.reload();
+          await page.waitForSelector(active);
+          assert.equal(await saved(), "calling-card");
+          assert.equal(page.url(), expected);
+          if (shared) {
+            await page.goBack();
+            assert.equal(page.url(), prior);
+            await page.goForward();
+            await page.waitForSelector(active);
+            assert.equal(page.url(), expected);
+          }
+        });
+      }
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  },
+);
+
 /** Turning the prism once all the way round, how often the compositor drew
  * a face with tiles it hadn't painted yet ("checkerboard": blank, then
  * filled in, the pop-in Burooj saw). Faces turned away used to be culled,
