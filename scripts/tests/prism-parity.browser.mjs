@@ -10,7 +10,8 @@
  * shell; the test skips, saying so, when neither exists. Only these:
  * PRISM_LENSES=hion,cut-paper  PRISM_ONLY=routes|fixtures. */
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { findChromium } from "./lib/chromium.mjs";
 import test from "node:test";
 import { serveRuntimeFixture } from "./lib/runtime-fixture.mjs";
@@ -126,6 +127,66 @@ const skip = executable
   ? false
   : "no Chromium: set PRISM_CHROMIUM or install a Playwright headless shell";
 
+/** Use real layout with fixed item heights. Count measurements instead of
+ * timing the browser so a slow machine can't make the test flaky. */
+async function checkListPagination(browser) {
+  const page = await browser.newPage();
+  try {
+    const source = readFileSync(
+      "src/prism/shells/back-page/paginate.ts",
+      "utf8",
+    );
+    const code = Buffer.from(stripTypeScriptTypes(source)).toString("base64");
+    await page.addStyleTag({
+      content: "ol, h2 { margin: 0 } li, h2 { height: 20px }",
+    });
+    const result = await page.evaluate(async (url) => {
+      const { paginate } = await import(url);
+      const blocks = document.createElement("div");
+      blocks.innerHTML = `
+        <div style="height:60px"></div><h2>Archive</h2>
+        <ol id="posts" start="7">${Array.from({ length: 80 }, (_, i) => `<li>${i}</li>`).join("")}</ol>`;
+      let reads = 0;
+      const blank = () => {
+        const flow = document.createElement("div");
+        flow.style.height = "80px";
+        Object.defineProperty(flow, "scrollHeight", {
+          get() {
+            if (++reads > 160)
+              throw new Error("Exceeded two layout reads per item");
+            return Reflect.get(Element.prototype, "scrollHeight", this);
+          },
+        });
+        return { page: flow, flow };
+      };
+      const pages = paginate([...blocks.children], blank, document.body, {
+        spread: false,
+      });
+      const lists = pages.flatMap((p) => [...p.querySelectorAll("ol")]);
+      return {
+        headingPage: pages.findIndex((p) => p.querySelector("h2")),
+        starts: lists.map((ol) => ol.start),
+        ids: lists.map((ol) => ol.id).filter(Boolean),
+        items: lists.flatMap((ol) =>
+          [...ol.children].map((li) => Number(li.textContent)),
+        ),
+      };
+    }, `data:text/javascript;base64,${code}`);
+    assert.equal(result.headingPage, 1);
+    assert.deepEqual(result.starts, [
+      7,
+      ...Array.from({ length: 20 }, (_, i) => 10 + 4 * i),
+    ]);
+    assert.deepEqual(result.ids, ["posts"]);
+    assert.deepEqual(
+      result.items,
+      Array.from({ length: 80 }, (_, i) => i),
+    );
+  } finally {
+    await page.close();
+  }
+}
+
 test(
   "every lens shows every part, error-free, with one h1",
   { skip, timeout: 30 * 60_000 },
@@ -145,6 +206,11 @@ test(
     const record = (where, list) =>
       list.length && failures.push(`${where}\n    ${list.join("\n    ")}`);
     try {
+      if (SHELLS.includes("back-page") && ONLY !== "routes")
+        await t.test(
+          "Back Page splits a numbered list with bounded layout reads",
+          () => checkListPagination(browser),
+        );
       if (ONLY !== "fixtures") {
         const jobs = LENSES.flatMap((lens) =>
           routesFor(content).map((route) => async () => {
