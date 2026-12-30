@@ -18,7 +18,7 @@
  * Hion's arriving page. Same server and Chromium as prism-parity.browser.mjs. */
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { findChromium } from "./lib/chromium.mjs";
+import { findChromium, launchChromium } from "./lib/chromium.mjs";
 import test from "node:test";
 import { serveRuntimeFixture } from "./lib/runtime-fixture.mjs";
 
@@ -237,8 +237,7 @@ const faceEntrances = (page) =>
     ),
   );
 
-const executable = findChromium();
-const skip = executable
+const skip = findChromium()
   ? false
   : "no Chromium: set PRISM_CHROMIUM or install a Playwright headless shell";
 
@@ -246,14 +245,13 @@ test(
   "pulling out and stepping back in is one window",
   { skip, timeout: 20 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     assert.ok(
       existsSync("dist/client/index.html"),
       "build first: dist/client is missing",
     );
     const server = await serveRuntimeFixture();
     t.after(() => server.close());
-    const browser = await browserType.launch({ executablePath: executable });
+    const browser = await launchChromium();
     try {
       for (const size of Object.keys(SIZES))
         for (const lens of LENSES) {
@@ -412,10 +410,9 @@ test(
   "turning the prism paints no face late",
   { skip, timeout: 20 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
     t.after(() => server.close());
-    const browser = await browserType.launch({ executablePath: executable });
+    const browser = await launchChromium();
     try {
       for (const size of [...Object.keys(SIZES), "desktop-2x"])
         for (const lens of size === "desktop-2x" ? ["daylight"] : LENSES)
@@ -473,10 +470,9 @@ test(
     timeout: 5 * 60_000,
   },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
     t.after(() => server.close());
-    const browser = await browserType.launch({ executablePath: executable });
+    const browser = await launchChromium();
     try {
       const context = await browser.newContext({ ...SIZES.desktop });
       await context.addInitScript((all) => {
@@ -627,10 +623,9 @@ test(
   "the live page turns in lockstep with the prism",
   { skip, timeout: 5 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
     t.after(() => server.close());
-    const browser = await browserType.launch({ executablePath: executable });
+    const browser = await launchChromium();
     try {
       for (const size of Object.keys(SIZES))
         await t.test(size, async () => {

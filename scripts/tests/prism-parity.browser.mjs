@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
-import { findChromium } from "./lib/chromium.mjs";
+import { findChromium, launchChromium } from "./lib/chromium.mjs";
 import test from "node:test";
 import { serveRuntimeFixture } from "./lib/runtime-fixture.mjs";
 import {
@@ -122,8 +122,7 @@ async function pool(jobs, size = 4) {
   return results;
 }
 
-const executable = findChromium();
-const skip = executable
+const skip = findChromium()
   ? false
   : "no Chromium: set PRISM_CHROMIUM or install a Playwright headless shell";
 
@@ -191,7 +190,6 @@ test(
   "every lens shows every part, error-free, with one h1",
   { skip, timeout: 30 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const external = process.env.BASE;
     if (!external)
       assert.ok(
@@ -201,7 +199,7 @@ test(
     const server = external ? null : await serveRuntimeFixture();
     if (server) t.after(() => server.close());
     const base = external ?? server.base;
-    const browser = await browserType.launch({ executablePath: executable });
+    const browser = await launchChromium();
     const failures = [];
     const record = (where, list) =>
       list.length && failures.push(`${where}\n    ${list.join("\n    ")}`);

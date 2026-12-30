@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { chromium } from "playwright-core";
-import { findChromium } from "./lib/chromium.mjs";
+import { findChromium, launchChromium } from "./lib/chromium.mjs";
 
-test("Prism discovers the native Playwright shell and respects explicit overrides", (t) => {
+test("Prism discovers the native Playwright shell and respects explicit overrides", async (t) => {
   const cache = fs.mkdtempSync(join(tmpdir(), "prism-browser-"));
   t.after(() => fs.rmSync(cache, { recursive: true, force: true }));
   const touch = (path) => {
@@ -45,8 +45,6 @@ test("Prism discovers the native Playwright shell and respects explicit override
     const pinned = shell(100);
     const newest = shell(102);
     assert.equal(find(), pinned);
-    touch(executable);
-    assert.equal(find(), pinned);
     if (process.platform !== "win32") {
       fs.chmodSync(dirname(installation), 0o100);
       try {
@@ -55,14 +53,33 @@ test("Prism discovers the native Playwright shell and respects explicit override
         fs.chmodSync(dirname(installation), 0o700);
       }
       fs.chmodSync(pinned, 0o600);
-      fs.chmodSync(executable, 0o600);
+      fs.chmodSync(touch(executable), 0o600);
       assert.equal(find(), newest);
       fs.chmodSync(executable, 0o755);
       fs.chmodSync(pinned, 0o755);
     }
-    const marker = touch(join(installation, "INSTALLATION_COMPLETE"));
+    touch(executable);
     assert.equal(find(), executable);
-    fs.unlinkSync(marker);
+    if (suffix === "linux64") {
+      const launch = t.mock.method(
+        chromium,
+        "launch",
+        async ({ executablePath }) => {
+          if (executablePath !== fallback) throw new Error("broken install");
+          return executablePath;
+        },
+      );
+      assert.equal(
+        await launchChromium({ override: "", executable }),
+        fallback,
+      );
+      assert.equal(launch.mock.callCount(), 4);
+      await assert.rejects(
+        launchChromium({ override: executable }),
+        /broken install/,
+      );
+      launch.mock.restore();
+    }
     assert.equal(
       findChromium({ override: "explicit", executable }),
       "explicit",
