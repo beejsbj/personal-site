@@ -25,6 +25,7 @@ import {
   type Geometry,
   type Pose,
 } from "./camera";
+import { alignFaces, awaitingShell } from "./face-scroll";
 
 const JOURNEY_KEY = "prism:journey";
 const EXITS_KEY = "prism:exits";
@@ -44,7 +45,7 @@ const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
  * live page's face is this document. */
 function setIdle(face: HTMLIFrameElement | null, idle: boolean) {
   const doc = face ? face.contentDocument : document;
-  doc?.documentElement.toggleAttribute("data-prism-idle", idle);
+  doc?.documentElement?.toggleAttribute("data-prism-idle", idle);
 }
 
 const read = <T>(storage: Storage, key: string, fallback: T): T => {
@@ -217,8 +218,6 @@ export function createPrism(): Prism {
     const journey = new Set<string>(read(localStorage, JOURNEY_KEY, []));
     const exits = read(sessionStorage, EXITS_KEY, 0) + 1;
     write(sessionStorage, EXITS_KEY, exits);
-    const hostScroll = scrollY;
-    const hostRange = Math.max(html.scrollHeight - innerHeight, 1);
 
     await loaded;
     await shellsReady(frames);
@@ -326,15 +325,6 @@ export function createPrism(): Prism {
       if (outside) rest(index);
     };
 
-    // Each face opens at the same place in the story as the page we left.
-    const ratio = hostScroll / hostRange;
-    frames.forEach((frame) => {
-      const win = frame?.contentWindow;
-      if (!win) return;
-      const range = win.document.documentElement.scrollHeight - innerHeight;
-      win.scrollTo(0, Math.max(0, ratio * range));
-    });
-
     const render = () => {
       const lens = LENSES[index];
       journey.add(lens.id);
@@ -400,6 +390,7 @@ export function createPrism(): Prism {
       }
       const lens = LENSES[index];
       const previous = LENSES[origin];
+      const restoreColumn = landingFor(frames[index]);
       const faceScroll = frames[index]?.contentWindow?.scrollY ?? 0;
       root.dataset.entering = "";
       await move(false, IN_MS, "cubic-bezier(.7,0,.2,1)");
@@ -419,6 +410,7 @@ export function createPrism(): Prism {
       scrollTo({ top: faceScroll, behavior: "instant" });
       await frame();
       await frame();
+      restoreColumn?.(document);
       afterimage(previous, lens, exits);
       await root.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: reduced() ? 0 : 320,
@@ -502,6 +494,10 @@ export function createPrism(): Prism {
       { signal },
     );
 
+    layout();
+    const progress = scrollY / Math.max(html.scrollHeight - innerHeight, 1);
+    const landingFor = alignFaces(document, frames, progress, signal);
+
     function close() {
       closing = undefined;
       controller.abort();
@@ -525,7 +521,6 @@ export function createPrism(): Prism {
     html.classList.add("prism-is-open");
     // Anything floating over the page (a B/J peek) leaves before it is held.
     document.dispatchEvent(new Event("prism:open"));
-    layout();
     render();
     body.style.transition = "none";
     body.style.transform = bodyPose(geometry, at);
@@ -593,10 +588,7 @@ function shellsReady(faces: (HTMLIFrameElement | null)[], timeout = 1500) {
     const check = () => {
       const pending = faces.some((face) => {
         const root = face?.contentDocument?.documentElement;
-        return (
-          root?.hasAttribute("data-lens-shell") &&
-          !root.hasAttribute("data-shell-ready")
-        );
+        return root && awaitingShell(root);
       });
       if (!pending || performance.now() - start > timeout) resolve();
       else setTimeout(check, 50);
