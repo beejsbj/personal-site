@@ -22,7 +22,7 @@ import {
   updateId,
 } from "../../lib/portfolio";
 import { resolveLink } from "../../lib/rules";
-import { formatDate, writingHeaders } from "../../lib/writing";
+import { formatDate, revokedSince, writingHeaders } from "../../lib/writing";
 import type { WritingEntry } from "../../lib/writing";
 import type {
   SiteContent,
@@ -180,6 +180,7 @@ export const GET: APIRoute = async ({ url }) => {
   const base = await authored;
   const writing: WritingContent = { posts: [], status: "unavailable" };
   const slug = url.searchParams.get("writing");
+  const started = Date.now();
   if (slug !== null) {
     try {
       const entry = await getPost(slug);
@@ -195,6 +196,13 @@ export const GET: APIRoute = async ({ url }) => {
     writing.status = "available";
   } catch {
     /* Other portfolio routes remain usable during source outages. */
+  }
+  // The list read can itself cross the refresh boundary and withdraw
+  // the article. Absence from an incomplete RSS fallback proves nothing.
+  if (writing.entry && (await revokedSince(writing.entry.slug, started))) {
+    writing.posts = writing.posts.filter((post) => post.slug !== slug);
+    delete writing.entry;
+    writing.entryStatus = "missing";
   }
   return new Response(JSON.stringify({ ...base, writing }), {
     headers: {

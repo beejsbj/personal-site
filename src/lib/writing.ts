@@ -43,6 +43,13 @@ export async function getPost(slug: string): Promise<WritingEntry | null> {
   return post ? entry(post) : null;
 }
 
+export async function revokedSince(
+  slug: string,
+  started: number,
+): Promise<boolean> {
+  return (await getSource()).revokedSince(slug, started);
+}
+
 // Revalidate HTML quickly; data freshness and bounded outage fallback are
 // controlled by the source cache, not by a full-site rebuild.
 export const writingHeaders = {

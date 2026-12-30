@@ -639,7 +639,10 @@ test("unknown URLs do not write cache tombstones", async () => {
   await f.source.getPosts();
   for (let i = 0; i < 100; i++)
     assert.equal(await f.source.getPost(`missing-${i}`), null);
-  assert.equal(f.shared.size, 1);
+  assert.deepEqual([...f.shared.keys()].sort(), [
+    `burooj-writing-v1:${origin}:archive`,
+    `burooj-writing-v1:${origin}:denials`,
+  ]);
 });
 
 test("cold instances tombstone shared bodies after observing archive deletion", async () => {
@@ -909,5 +912,153 @@ test("a 403 during a pending body refresh beats late bytes, RSS and stale fallba
     assert.deepEqual(await f.source.getPosts(), []);
     f.routes((url) => (url.pathname === "/feed" ? rss() : 500));
     await assert.rejects(f.fresh().getPost("hello"), ContentUnavailable);
+  }
+});
+
+function pauseWrite(f, matches) {
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const set = f.cache.set;
+  let paused = false;
+  f.cache.set = async (key, value, options) => {
+    if (!paused && matches(key, value)) {
+      paused = true;
+      started.resolve();
+      await release.promise;
+    }
+    return set(key, value, options);
+  };
+  return { started: started.promise, release: release.resolve };
+}
+
+test("a delayed body write cannot return withdrawn bytes to its caller or another caller joining the write", async () => {
+  for (const delay of [0, 1]) {
+    const f = fixture();
+    const write = pauseWrite(
+      f,
+      (key, entry) => key.endsWith(":post:hello") && !entry.tombstone,
+    );
+    const original = f.source.getPost("hello");
+    await write.started;
+    f.advance(delay);
+    f.routes(() => 403);
+    assert.equal(await f.fresh().getPost("hello"), null);
+    assert.deepEqual(await f.source.getPosts(), []);
+    const joined = f.source.getPost("hello");
+    await new Promise((resolve) => setImmediate(resolve));
+    write.release();
+    assert.deepEqual(await Promise.all([original, joined]), [null, null]);
+    assert.deepEqual(await f.fresh().getArchive(), []);
+  }
+});
+
+test("a delayed marker cannot roll back a newer article tombstone", async () => {
+  const f = fixture();
+  f.advance(4);
+  await f.source.getPosts();
+  f.advance(300_001);
+  const write = pauseWrite(f, (key) => key.endsWith(":denied:hello"));
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? 500 : 403));
+  const old = f.source.getPost("hello");
+  await write.started;
+  f.advance(1);
+  const peer = f.fresh();
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post(), post("stable")] : 403,
+  );
+  assert.equal((await peer.getArchive()).length, 2);
+  f.advance(1);
+  assert.equal(await peer.getPost("hello"), null);
+  const ids = (posts) => posts.map((p) => p.slug);
+  assert.deepEqual(ids(await f.fresh().getPosts()), ["stable"]);
+  f.advance(1);
+  write.release();
+  assert.equal(await old, null);
+  assert.deepEqual(ids(await f.fresh().getPosts()), ["stable"]);
+  assert.deepEqual(ids(await f.fresh().getArchive()), ["stable"]);
+});
+
+test("losing the shared signal cannot hide a denial from warm or cold lists", async () => {
+  const f = fixture();
+  await f.source.getPosts();
+  f.routes(() => 404);
+  assert.equal(await f.fresh().getPost("hello"), null);
+  f.shared.delete(`burooj-writing-v1:${origin}:denials`);
+  for (const source of [f.source, f.fresh()])
+    assert.deepEqual(await source.getPosts(), []);
+});
+
+test("a successful article recheck cannot republish old RSS metadata", async () => {
+  const f = fixture();
+  let article = 404;
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive"
+      ? 500
+      : url.pathname === "/feed"
+        ? rss()
+        : article,
+  );
+  assert.equal((await f.source.getPosts()).length, 1);
+  f.advance(1);
+  assert.equal(await f.source.getPost("hello"), null);
+  f.advance(1);
+  article = post("hello", { title: "New title" });
+  assert.equal((await f.source.getPost("hello")).data.title, "New title");
+  for (const source of [f.source, f.fresh()])
+    await assert.rejects(source.getPosts(), ContentUnavailable);
+});
+
+test("a pre-denial walk cannot outlast its revocation merely because its last page was slow", async () => {
+  const f = fixture();
+  await f.source.getPosts();
+  f.advance(300_001);
+  const started = Promise.withResolvers();
+  const page = Promise.withResolvers();
+  f.routes((url) => {
+    if (!url.searchParams.has("cursor"))
+      return { posts: [post()], nextCursor: "last" };
+    started.resolve();
+    return page.promise;
+  });
+  const walk = f.source.getArchive();
+  await started.promise;
+  f.advance(1);
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? 500 : 403));
+  assert.equal(await f.fresh().getPost("hello"), null);
+  f.advance(1_100);
+  page.resolve({ posts: [post("stable")], nextCursor: null });
+  assert.deepEqual(
+    (await walk).map((p) => p.slug),
+    ["stable"],
+  );
+  f.advance(3_598_901);
+  f.routes(() => 500);
+  for (const source of [f.source, f.fresh()])
+    await assert.rejects(source.getArchive(), ContentUnavailable);
+});
+
+test("a failed marker write remains blocked after a different denial replaces the signal", async () => {
+  const f = fixture();
+  const posts = [post(), post("second"), post("stable")];
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? posts : post()));
+  await f.source.getPost("hello");
+  f.shared.delete(`burooj-writing-v1:${origin}:post:hello`);
+  const set = f.cache.set;
+  f.cache.set = (key, value, options) => {
+    if (key.endsWith(":denied:hello")) throw new Error("marker unavailable");
+    return set(key, value, options);
+  };
+  f.advance(1);
+  f.routes(() => 403);
+  assert.equal(await f.fresh().getPost("hello"), null);
+  f.advance(1);
+  assert.equal(await f.fresh().getPost("second"), null);
+  f.routes(() => 500);
+  for (const source of [f.source, f.fresh()]) {
+    assert.deepEqual(
+      (await source.getPosts()).map((p) => p.slug),
+      ["stable"],
+    );
+    await assert.rejects(source.getPost("hello"), ContentUnavailable);
   }
 });
