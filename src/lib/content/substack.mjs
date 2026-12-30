@@ -44,7 +44,101 @@ export function createSubstackSource({
   const memory = new Map();
   const pending = new Map();
   const key = (part) => `burooj-writing-v1:${base}:${part}`;
+  // A denial must outlive both the 512-entry body cache and a later
+  // successful body fetch. Only a newer complete walk restores list metadata.
+  const denied = new Map();
+  const checked = new WeakMap();
+  const ttl = MAX_STALE / 1000;
+  async function inBatches(items, fn) {
+    for (let i = 0; i < items.length; i += 16)
+      await Promise.all(items.slice(i, i + 16).map(fn));
+  }
+  async function refreshDenial(slug, legacy = false) {
+    let at;
+    let failed = false;
+    try {
+      at = await cache?.get(key(`denied:${slug}`));
+    } catch {
+      failed = true;
+    }
+    // Older snapshots have only body tombstones. Consult the shared
+    // tombstone directly on marker failure, even if a local body is fresh.
+    if (failed || legacy) {
+      try {
+        const post = await cache?.get(key(`post:${slug}`));
+        if (post?.tombstone) at = Math.max(at ?? -Infinity, post.at);
+      } catch {
+        failed = true;
+      }
+    }
+    if (Number.isFinite(at) && at > (denied.get(slug) ?? -Infinity))
+      denied.set(slug, at);
+    return !failed;
+  }
+  async function revoke(slugs) {
+    const at = now();
+    for (const slug of slugs) denied.set(slug, at);
+    let incomplete = false;
+    await inBatches([...slugs], async (slug) => {
+      await forget(`post:${slug}`);
+      try {
+        await cache?.set(key(`denied:${slug}`), at, { ttl });
+      } catch {
+        incomplete = true;
+      }
+    });
+    // Independent writers keep separate per-slug records. Publish only
+    // a change signal after writing them, never a replaceable list.
+    try {
+      await cache?.set(
+        key("denials"),
+        { at: now(), id: crypto.randomUUID(), incomplete },
+        { ttl },
+      );
+    } catch {
+      // Local revocations still apply if shared cache is unavailable.
+    }
+  }
+  async function listedPosts(snapshot) {
+    const started = snapshot.started ?? snapshot.at;
+    const cutoff = now() - MAX_STALE;
+    for (const [slug, at] of denied) if (at <= cutoff) denied.delete(slug);
+    let signal;
+    let legacy = snapshot.started === undefined;
+    try {
+      signal = await cache?.get(key("denials"));
+    } catch {
+      legacy = true;
+    }
+    const unresolved = new Set();
+    if (
+      legacy ||
+      (signal && signal.at >= started && checked.get(snapshot) !== signal.id)
+    ) {
+      // A warm list needs one signal lookup, independent of archive length.
+      // Recheck in small batches on change. Never memoize a failed lookup.
+      await inBatches(snapshot.value, async (post) => {
+        if (!(await refreshDenial(post.slug, legacy || signal?.incomplete)))
+          unresolved.add(post.slug);
+      });
+      if (!unresolved.size && signal) checked.set(snapshot, signal.id);
+    }
+    return snapshot.value.filter(
+      (p) =>
+        (!signal || !unresolved.has(p.slug)) &&
+        (denied.get(p.slug) ?? -Infinity) < started,
+    );
+  }
   async function read(part) {
+    const entry = await readCache(part);
+    if (part.startsWith("post:")) {
+      const at = denied.get(part.slice(5));
+      if (at !== undefined && (!entry || (entry.started ?? entry.at) <= at))
+        return { at, tombstone: true };
+    }
+    return entry;
+  }
+  async function readCache(part) {
     const local = memory.get(part);
     if (local && now() - local.at < FRESH) return local;
     try {
@@ -63,11 +157,11 @@ export function createSubstackSource({
     memory.set(part, entry);
     while (memory.size > 512) memory.delete(memory.keys().next().value);
   }
-  async function write(part, value) {
-    const entry = { at: now(), value };
+  async function write(part, value, started) {
+    const entry = { at: now(), value, started };
     remember(part, entry);
     try {
-      await cache?.set(key(part), entry, { ttl: MAX_STALE / 1000 });
+      await cache?.set(key(part), entry, { ttl });
     } catch {
       /* Warm-process cache still works if the shared cache is unavailable. */
     }
@@ -79,7 +173,7 @@ export function createSubstackSource({
     const entry = { at: now(), tombstone: true };
     remember(part, entry);
     try {
-      await cache?.set(key(part), entry, { ttl: MAX_STALE / 1000 });
+      await cache?.set(key(part), entry, { ttl });
     } catch {
       try {
         await cache?.delete(key(part));
@@ -88,14 +182,36 @@ export function createSubstackSource({
       }
     }
   }
+  // Check again before committing a body or falling back to stale bytes.
+  // Another reader may have observed a denial while the API or RSS was pending.
+  async function loadBody(slug, load) {
+    const before = denied.get(slug);
+    let value, failure;
+    try {
+      value = await load();
+    } catch (error) {
+      failure = error;
+    }
+    await refreshDenial(slug);
+    if (denied.get(slug) !== before)
+      throw new SourceError("Post access changed during fetch.", 403);
+    if (failure) throw failure;
+    return value;
+  }
   async function cached(part, load, { stale = true } = {}) {
     if (pending.has(part)) return pending.get(part);
     const promise = (async () => {
+      const slug = part.startsWith("post:") ? part.slice(5) : null;
       const previous = await read(part);
       if (previous && !previous.tombstone && now() - previous.at < FRESH)
         return previous;
       try {
-        return await write(part, await load(previous?.value));
+        // A walk that began before a denial cannot undo it just by finishing later.
+        const started = now();
+        const value = slug
+          ? await loadBody(slug, load)
+          : await load(previous?.value);
+        return await write(part, value, started);
       } catch (error) {
         // A later network failure cannot lift an earlier archive denial.
         if (part === "archive" && previous?.tombstone)
@@ -113,7 +229,10 @@ export function createSubstackSource({
           now() - previous.at < MAX_STALE
         )
           return previous;
-        if (!transient) await forget(part);
+        if (!transient) {
+          if (slug) await revoke([slug]);
+          else await forget(part);
+        }
         throw error;
       }
     })();
@@ -214,7 +333,7 @@ export function createSubstackSource({
     } finally {
       // Persist revocations even for sitemap-only refreshes. Do not touch
       // timestamps on unaffected stale entries.
-      for (const slug of excluded) await forget(`post:${slug}`);
+      if (excluded.size) await revoke(excluded);
     }
   }
   async function walkArchive(excluded) {
@@ -292,10 +411,12 @@ export function createSubstackSource({
     return parseFeed(await text("/feed"), base, { onSite });
   }
   async function visiblePosts(posts) {
-    // This is only needed for stale or RSS lists. Their contents can
-    // predate a denial from an interrupted archive walk or an article.
+    // RSS can never restore publication or clear an article tombstone.
     const visible = await Promise.all(
-      posts.map(async (post) => !(await read(`post:${post.slug}`))?.tombstone),
+      posts.map(async (post) => {
+        await refreshDenial(post.slug);
+        return !(await read(`post:${post.slug}`))?.tombstone;
+      }),
     );
     return posts.filter((_, i) => visible[i]);
   }
@@ -303,9 +424,9 @@ export function createSubstackSource({
     const snapshot = await cached("archive", archive);
     const authoritative = now() - snapshot.at < FRESH;
     return {
-      posts: authoritative
-        ? snapshot.value
-        : await visiblePosts(snapshot.value),
+      posts: await listedPosts(snapshot),
+      // Keep explicit article rechecks possible for a listed but hidden slug.
+      listed: snapshot.value,
       authoritative,
     };
   }
@@ -352,11 +473,13 @@ export function createSubstackSource({
       index = { posts: [], authoritative: false };
     }
     const { posts, authoritative } = index;
-    if (authoritative && !posts.some((post) => post.slug === slug)) {
+    if (authoritative && !index.listed.some((post) => post.slug === slug)) {
       // Never allocate cache records for arbitrary never-seen URLs.
-      if (await read(`post:${slug}`)) await forget(`post:${slug}`);
+      const previous = await read(`post:${slug}`);
+      if (previous && !previous.tombstone) await revoke([slug]);
       return null;
     }
+    await refreshDenial(slug);
     try {
       return await cachedValue(`post:${slug}`, async () => {
         const wasRevoked = (await read(`post:${slug}`))?.tombstone;
@@ -381,7 +504,6 @@ export function createSubstackSource({
           return fallback;
         }
         if (!full || full.slug !== slug || !published(full)) {
-          await forget(`post:${slug}`);
           throw new SourceError(
             "This post is no longer publicly available.",
             404,

@@ -714,3 +714,200 @@ test("authored writing page copy lives in the existing page collection", () => {
     );
   }
 });
+
+test("a direct denial hides even fresh metadata across readers, without preventing a new article check", async () => {
+  const f = fixture();
+  const peer = f.fresh();
+  let article = post();
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post(), post("stable")] : article,
+  );
+  await peer.getPosts();
+  await f.source.getPosts();
+  article = 404;
+  assert.equal(await f.source.getPost("hello"), null);
+  // No clock advance: the archive cannot win a timestamp tie with the denial.
+  for (const reader of [f.source, peer, f.fresh()]) {
+    for (const list of [reader.getArchive, reader.getPosts])
+      assert.deepEqual(
+        (await list()).map((p) => p.slug),
+        ["stable"],
+      );
+  }
+  article = 500;
+  await assert.rejects(peer.getPost("hello"), ContentUnavailable);
+  f.advance(1);
+  article = post("hello", { body_html: "<p>Republished.</p>" });
+  assert.match((await f.source.getPost("hello")).body, /Republished/);
+  assert.deepEqual(
+    (await f.source.getPosts()).map((p) => p.slug),
+    ["stable"],
+  );
+});
+
+test("a newer complete archive can restore metadata for a later outage, never a withdrawn body", async () => {
+  const f = fixture();
+  await f.source.getPost("hello");
+  f.advance(300_001);
+  f.routes(() => [post("hello", { audience: "only_paid" })]);
+  assert.deepEqual(await f.source.getArchive(), []);
+  f.advance(300_001);
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? [post()] : 500));
+  assert.equal((await f.source.getPosts())[0].slug, "hello");
+  f.advance(300_001);
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 500));
+  for (const reader of [f.source, f.fresh()]) {
+    assert.equal((await reader.getArchive())[0]?.slug, "hello");
+    assert.equal((await reader.getPosts())[0]?.slug, "hello");
+    await assert.rejects(reader.getPost("hello"), ContentUnavailable);
+  }
+  f.advance(3_600_001);
+  await assert.rejects(f.source.getPosts(), ContentUnavailable);
+});
+
+test("different writers cannot overwrite one another's denials or expose warm bodies", async () => {
+  const f = fixture();
+  const first = f.fresh();
+  const second = f.fresh();
+  const archive = [post("a"), post("b"), post("c")];
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? archive : post("a")));
+  assert.ok(await f.source.getPost("a"));
+  // Leave one process warm while the shared body is evicted.
+  f.shared.delete(`burooj-writing-v1:${origin}:post:a`);
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? archive : 403));
+  await Promise.all([first.getPost("a"), second.getPost("b")]);
+  for (const reader of [first, second, f.source, f.fresh()])
+    assert.deepEqual(
+      (await reader.getArchive()).map((p) => p.slug),
+      ["c"],
+    );
+  f.routes(() => 500);
+  await assert.rejects(f.source.getPost("a"), ContentUnavailable);
+});
+
+test("a denial during a paginated walk wins even if the walk finishes later", async () => {
+  const f = fixture();
+  await f.source.getPosts();
+  const peer = f.fresh();
+  f.advance(300_001);
+  let lastPage;
+  const started = new Promise((resolve) => {
+    f.routes((url) => {
+      if (url.pathname !== "/api/v1/archive") return 404;
+      if (!url.searchParams.has("cursor"))
+        return { posts: [post()], nextCursor: "last" };
+      return new Promise((finish) => {
+        lastPage = finish;
+        resolve();
+      });
+    });
+  });
+  const walk = f.source.getArchive();
+  await started;
+  f.advance(1);
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? [post()] : 404));
+  assert.equal(await peer.getPost("hello"), null);
+  f.advance(1);
+  lastPage({ posts: [post("stable")], nextCursor: null });
+  assert.deepEqual(
+    (await walk).map((p) => p.slug),
+    ["stable"],
+  );
+  assert.deepEqual(
+    (await f.fresh().getArchive()).map((p) => p.slug),
+    ["stable"],
+  );
+});
+
+test("long archives keep early revocations and avoid reading every article on warm lists", async () => {
+  const f = fixture();
+  const entries = Array.from({ length: 540 }, (_, i) => post("entry-" + i));
+  f.routes((url) => {
+    if (url.pathname !== "/api/v1/archive") return 410;
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    return entries.slice(offset, offset + 12);
+  });
+  await f.source.getPosts();
+  const peer = f.fresh();
+  await peer.getPosts();
+  assert.equal(await peer.getPost("entry-0"), null);
+  const ids = (posts) => posts.map((p) => p.slug);
+  const expected = ids(entries.slice(1));
+  let reads = 0;
+  let active = 0;
+  let peak = 0;
+  const get = f.cache.get;
+  f.cache.get = async (key) => {
+    reads++;
+    peak = Math.max(peak, ++active);
+    const result = await get(key);
+    active--;
+    return result;
+  };
+  assert.deepEqual(ids(await f.source.getArchive()), expected);
+  assert.ok(
+    peak <= 16,
+    "an invalidated archive bounds concurrent marker reads",
+  );
+  reads = 0;
+  assert.deepEqual(ids(await f.source.getPosts()), expected);
+  assert.ok(
+    reads <= 2,
+    "a warm archive does not fetch one cache key per article",
+  );
+});
+
+test("a transient marker read failure consults the tombstone and retries the same snapshot", async () => {
+  const f = fixture();
+  await f.source.getPosts();
+  const peer = f.fresh();
+  f.routes(() => 403);
+  assert.equal(await peer.getPost("hello"), null);
+  const get = f.cache.get;
+  let attempts = 0;
+  f.cache.get = (key) => {
+    if (key.endsWith(":denied:hello") && ++attempts === 1)
+      throw new Error("marker temporarily unavailable");
+    return get(key);
+  };
+  assert.deepEqual(await f.source.getArchive(), []);
+  assert.deepEqual(await f.source.getPosts(), []);
+  assert.equal(attempts, 2);
+  // Earlier deployments stored only the snapshot and article tombstone.
+  for (const [key, entry] of f.shared) {
+    if (key.endsWith(":archive")) delete entry.started;
+    if (key.endsWith(":denials") || key.endsWith(":denied:hello"))
+      f.shared.delete(key);
+  }
+  assert.deepEqual(await f.fresh().getPosts(), []);
+});
+
+test("a 403 during a pending body refresh beats late bytes, RSS and stale fallback", async () => {
+  for (const late of ["body", "feed", "outage"]) {
+    const f = fixture();
+    await f.source.getPost("hello");
+    f.advance(300_001);
+    let finish;
+    const started = new Promise((resolve) => {
+      f.routes((url) =>
+        url.pathname === "/api/v1/archive"
+          ? [post()]
+          : new Promise((done) => {
+              finish = done;
+              resolve();
+            }),
+      );
+    });
+    const pending = f.source.getPost("hello");
+    await started;
+    f.routes((url) =>
+      url.pathname === "/feed" && late === "feed" ? rss() : 403,
+    );
+    assert.equal(await f.fresh().getPost("hello"), null);
+    finish(late === "body" ? post() : 500);
+    assert.equal(await pending, null, late);
+    assert.deepEqual(await f.source.getPosts(), []);
+    f.routes((url) => (url.pathname === "/feed" ? rss() : 500));
+    await assert.rejects(f.fresh().getPost("hello"), ContentUnavailable);
+  }
+});
