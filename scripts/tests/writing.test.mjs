@@ -642,6 +642,7 @@ test("unknown URLs do not write cache tombstones", async () => {
     assert.equal(await f.source.getPost(`missing-${i}`), null);
   assert.deepEqual([...f.shared.keys()].sort(), [
     `burooj-writing-v1:${origin}:archive`,
+    `burooj-writing-v1:${origin}:archive-confirmed`,
   ]);
 });
 
@@ -808,7 +809,11 @@ test("a denial during a paginated walk wins even if the walk finishes later", as
   const walk = f.source.getArchive();
   await started;
   f.advance(1);
-  f.routes((url) => (url.pathname === "/api/v1/archive" ? [post()] : 404));
+  // Both walks list stable. The later walk wins, but its public copy
+  // of hello cannot lift a withdrawal from the article endpoint.
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post(), post("stable")] : 404,
+  );
   assert.equal(await peer.getPost("hello"), null);
   f.advance(1);
   lastPage({ posts: [post("stable")], nextCursor: null });
@@ -857,7 +862,7 @@ test("warm archives verify each denial without loading article bodies", async ()
   reads = 0;
   assert.deepEqual(ids(await f.source.getPosts()), expected);
   assert.equal(bodyReads, 0);
-  assert.equal(reads, 2 * entries.length);
+  assert.equal(reads, 2 + 2 * entries.length);
   assert.ok(peak <= 16);
 });
 
@@ -1415,5 +1420,76 @@ test("a duplicate-only final page completes a cursor or legacy walk", async () =
     });
     assert.equal((await f.source.getArchive()).length, 12);
     assert.equal(calls, 2);
+  }
+});
+
+test("an explicit withdrawal takes effect before a stalled continuation finishes", async () => {
+  const f = fixture();
+  assert.ok(await f.source.getPost("hello"));
+  f.advance(300_001);
+  const pending = Promise.withResolvers();
+  const next = Promise.withResolvers();
+  f.routes((url) => {
+    if (!url.searchParams.has("cursor"))
+      return {
+        posts: [post("hello", { audience: "only_paid" })],
+        nextCursor: "more",
+      };
+    next.resolve();
+    return pending.promise;
+  });
+  const walk = f.fresh().getArchive();
+  await next.promise;
+  f.routes(() => 503);
+  try {
+    assert.deepEqual(await f.source.getArchive(), []);
+    await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+  } finally {
+    pending.resolve(503);
+    await walk;
+  }
+});
+
+test("an older walk cannot overwrite a newer omission", async () => {
+  for (const pause of ["page", "write"]) {
+    const f = fixture();
+    const pending = Promise.withResolvers();
+    const next = Promise.withResolvers();
+    const writing = pauseWrite(
+      f,
+      (key) => pause === "write" && key.endsWith(":archive"),
+    );
+    f.routes((url) => {
+      if (!url.searchParams.has("cursor"))
+        return { posts: [post("changed")], nextCursor: "more" };
+      next.resolve();
+      return pause === "page"
+        ? pending.promise
+        : { posts: [], nextCursor: null };
+    });
+    const walk = f.source.getArchive();
+    await (pause === "page" ? next.promise : writing.started);
+    f.advance(1);
+    f.routes((url) =>
+      url.pathname === "/api/v1/posts/changed" ? post("changed") : 503,
+    );
+    assert.ok(await f.fresh().getPost("changed"));
+    f.advance(1);
+    f.routes((url) =>
+      url.pathname === "/api/v1/archive" ? [post("stable")] : 503,
+    );
+    const peer = f.fresh();
+    await peer.getArchive();
+    assert.equal(await peer.revokedSince("changed", 1), true);
+    f.advance(1);
+    f.routes(() => 503);
+    if (pause === "page") pending.resolve({ posts: [], nextCursor: null });
+    else writing.release();
+    const ids = (posts) => posts.map((p) => p.slug);
+    assert.deepEqual(ids(await walk), ["stable"], pause);
+    for (const reader of [f.source, f.fresh()]) {
+      assert.deepEqual(ids(await reader.getArchive()), ["stable"], pause);
+      assert.equal(await reader.getPost("changed"), null, pause);
+    }
   }
 });

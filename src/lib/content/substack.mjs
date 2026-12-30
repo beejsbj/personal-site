@@ -142,8 +142,50 @@ export function createSubstackSource({
     }
     return entry;
   }
+  // A slow continuation or cache write must not replace a later
+  // complete omission. Keep a second copy while replacing the first,
+  // and compare walk starts, never the order the writes finished.
+  const archiveKeys = [key("archive"), key("archive-confirmed")];
+  async function latestArchive(latest) {
+    if (!cache) return latest;
+    for (const name of archiveKeys) {
+      try {
+        const candidate = await cache.get(name);
+        if (
+          candidate &&
+          (!latest ||
+            began(candidate) > began(latest) ||
+            (began(candidate) === began(latest) && candidate.tombstone))
+        )
+          latest = candidate;
+      } catch {
+        // The other copy and per-slug denials still apply.
+      }
+    }
+    return latest;
+  }
+  async function publishArchive(entry) {
+    if (cache) {
+      for (const name of archiveKeys) {
+        entry = await latestArchive(entry);
+        try {
+          await cache.set(name, entry, { ttl });
+        } catch {
+          // The warm copy retains its original freshness bound.
+        }
+      }
+      entry = await latestArchive(entry);
+    }
+    remember("archive", entry);
+    return entry;
+  }
   async function readCache(part) {
     const local = memory.get(part);
+    if (part === "archive") {
+      const current = await latestArchive(local ?? lastComplete);
+      if (current) remember(part, current);
+      return current;
+    }
     if (local && age(local) < FRESH) return local;
     try {
       const shared = await cache?.get(payloadKey(part));
@@ -163,6 +205,12 @@ export function createSubstackSource({
   }
   async function write(part, value, started) {
     const entry = { at: now(), value, started };
+    if (part === "archive") {
+      const current = await publishArchive(entry);
+      if (current.tombstone)
+        throw new SourceError("Archive access has not been restored.", 403);
+      return current;
+    }
     remember(part, entry);
     try {
       await cache?.set(payloadKey(part), entry, { ttl });
@@ -175,6 +223,7 @@ export function createSubstackSource({
     // A deletion alone can fail and allow a later shared-cache read to resurrect
     // an old body. Keep a warm tombstone and publish it to the shared cache.
     const entry = { at, tombstone: true };
+    if (part === "archive") return publishArchive(entry);
     remember(part, entry);
     try {
       await cache?.set(key(part), entry, { ttl });
@@ -336,29 +385,25 @@ export function createSubstackSource({
   async function archive(previous = []) {
     const started = now();
     const excluded = new Set();
-    try {
-      const posts = await walkArchive(excluded);
-      const listed = new Set(posts.map((post) => post.slug));
-      for (const post of previous)
-        if (!listed.has(post.slug)) excluded.add(post.slug);
-      // Direct API reads during an outage may have no prior archive row.
-      // Check the bounded local cache without fetching shared payloads.
-      for (const [part, entry] of memory) {
-        if (
-          !part.startsWith("post:") ||
-          entry.tombstone ||
-          began(entry) > started
-        )
-          continue;
-        const slug = part.slice(5);
-        if (!listed.has(slug)) excluded.add(slug);
-      }
-      return posts;
-    } finally {
-      // Persist revocations even for sitemap-only refreshes. Do not touch
-      // timestamps on unaffected stale entries.
-      if (excluded.size) await revoke(excluded);
+    const posts = await walkArchive(excluded);
+    const listed = new Set(posts.map((post) => post.slug));
+    const omitted = new Set();
+    for (const post of previous)
+      if (!listed.has(post.slug)) omitted.add(post.slug);
+    // A public direct read can predate the first complete list.
+    for (const [part, entry] of memory) {
+      if (
+        !part.startsWith("post:") ||
+        entry.tombstone ||
+        began(entry) > started
+      )
+        continue;
+      const slug = part.slice(5);
+      if (!listed.has(slug)) omitted.add(slug);
     }
+    for (const slug of excluded) omitted.delete(slug);
+    if (omitted.size) await revoke(omitted, started);
+    return posts;
   }
   async function walkArchive(excluded) {
     const result = new Map();
@@ -382,15 +427,19 @@ export function createSubstackSource({
       // Missing audience invalidates the walk below without itself revoking
       // an older confirmed copy. A negative publication flag still revokes.
       if (Array.isArray(page)) {
+        const deniedHere = new Set();
         for (const post of page) {
           if (
             typeof post?.slug === "string" &&
             SLUG.test(post.slug) &&
             ((post.audience !== undefined && post.audience !== "everyone") ||
               (post.is_published !== undefined && post.is_published !== true))
-          )
+          ) {
             excluded.add(post.slug);
+            deniedHere.add(post.slug);
+          }
         }
+        if (deniedHere.size) await revoke(deniedHere);
       }
       if (legacy !== arrayPage || !Array.isArray(page) || page.length > limit)
         throw new ContentUnavailable("Substack archive changed shape.");
