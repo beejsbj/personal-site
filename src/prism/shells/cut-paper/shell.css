@@ -102,6 +102,21 @@
   font: inherit;
 }
 
+:root[data-lens="cut-paper"] .cp-skip {
+  position: absolute;
+  z-index: 40;
+  top: 8px;
+  left: 12px;
+  padding: 8px 14px;
+  background: var(--cp-ivory);
+  color: var(--cp-ink);
+  transform: translateY(-200%);
+}
+
+:root[data-lens="cut-paper"] .cp-skip:focus {
+  transform: none;
+}
+
 :root[data-lens="cut-paper"] .cp-sr {
   position: absolute;
   width: 1px;
