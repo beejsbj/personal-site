@@ -580,6 +580,86 @@ test(
 );
 
 test(
+  "a live reduction settles the prism camera and page together",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      ...SIZES.desktop,
+      reducedMotion: "no-preference",
+    });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    // Pause only the paired transforms so the preference always changes
+    // mid-flight, regardless of how long loading the other faces takes.
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate;
+      window.moves = [];
+      Element.prototype.animate = function (frames, options) {
+        const animation = animate.call(this, frames, options);
+        if (
+          document.documentElement.classList.contains("prism-is-open") &&
+          (this === document.body || this.matches(".prism-body")) &&
+          Array.isArray(frames) &&
+          frames.some((frame) => frame.transform)
+        ) {
+          window.moves.push(animation);
+          if (options.duration) animation.pause();
+        }
+        return animation;
+      };
+    });
+    const reduceDuringMove = async () => {
+      await page.waitForFunction(() => window.moves.length >= 2);
+      assert.deepEqual(
+        await page.evaluate(() => window.moves.map((a) => a.playState)),
+        ["paused", "paused"],
+      );
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForFunction(
+        () => window.moves.every((a) => a.playState === "idle"),
+        null,
+        { timeout: 5000 },
+      );
+      await page.evaluate(() => {
+        window.moves = [];
+      });
+    };
+    await page.goto(server.base + "/?lens=daylight&prism=open");
+    await reduceDuringMove();
+    await page.waitForSelector(".prism-enter:focus");
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.keyboard.press("ArrowRight");
+    await reduceDuringMove();
+    await page.waitForSelector(
+      '.prism-face.is-front[data-face="calling-card"]',
+    );
+    assert.ok(await page.locator(".prism-enter:focus").count());
+    assert.ok(await page.evaluate(() => document.body.inert));
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.keyboard.press("Enter");
+    await reduceDuringMove();
+    await page.waitForSelector("#prism-lure:focus");
+    assert.equal(
+      await page.locator("#prism-stage, .prism-afterimage").count(),
+      0,
+    );
+    assert.equal(await page.evaluate(() => document.body.inert), false);
+    assert.equal(
+      await page.locator("html").getAttribute("data-lens"),
+      "calling-card",
+    );
+    assert.deepEqual(errors, []);
+  },
+);
+
+test(
   "prism teardown interrupts a turn and a step into another lens",
   { skip, timeout: 120_000 },
   async (t) => {

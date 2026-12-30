@@ -560,6 +560,12 @@
   opacity: var(--burn);
   animation: prism-burn 2.4s cubic-bezier(0.2, 0, 0.1, 1) forwards;
 }
+/* End an existing burn through animationend so its node is retired. */
+@media (prefers-reduced-motion: reduce) {
+  .prism-afterimage {
+    animation-duration: 0s;
+  }
+}
 @keyframes prism-burn {
   from {
     opacity: var(--burn);
