@@ -225,6 +225,7 @@ export function mountSoldiers(ctx: ShellContext, book: Book, desk: HTMLElement) 
 class Troupe {
   private lives = new WeakMap<HTMLElement, PageLife>();
   private timers = new Set<number>();
+  private effects = new AbortController();
   private talking = 0;
   private copy: Copy;
   /** What they say, from the lens copy. */
@@ -246,12 +247,39 @@ class Troupe {
     mountSprites(desk);
     if (ctx.face) return;
     ctx.onIdleChange((idle) => (idle ? this.stop() : this.start()));
-    ctx.signal.addEventListener("abort", () => this.stop());
+    ctx.signal.addEventListener("abort", () => {
+      this.stop();
+      this.effects.abort();
+    });
+    ctx.onMotionChange((reduced) => {
+      this.stop();
+      this.effects.abort();
+      this.effects = new AbortController();
+      this.alive = !reduced;
+      // Cancel unfinished gestures and redraw only the decorative layers.
+      // Detached pages lose their old layers when they next lie open.
+      this.lives = new WeakMap();
+      this.placed(this.book.showing);
+      if (!ctx.isIdle()) this.start();
+    });
     this.listen(desk);
     if (!ctx.isIdle()) this.start();
   }
 
   // ---- timers: the only clock, cleared while the prism is idle --------------------------
+
+  /** A half-finished action must survive idle, but never a change of
+   * drawing or a disposed shell. */
+  private later(fn: () => void, ms: number) {
+    const { signal } = this.effects;
+    if (signal.aborted) return;
+    const cancel = () => clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener("abort", cancel);
+      fn();
+    }, ms);
+    signal.addEventListener("abort", cancel, { once: true });
+  }
 
   private after(ms: number, fn: () => void) {
     const id = window.setTimeout(() => {
@@ -300,8 +328,16 @@ class Troupe {
   // ---- pages arrive ------------------------------------------------------------------
 
   placed(pages: HTMLElement[]) {
+    if (this.ctx.signal.aborted) return;
     for (const page of pages) {
       if (this.lives.has(page)) continue;
+      page.querySelectorAll(":scope > .bp-life, :scope > .bp-life-ink").forEach((layer) => layer.remove());
+      if (!this.alive) {
+        const war = page.querySelector<SVGSVGElement>(".bp-miniwar");
+        const note = page.querySelector(".bp-spare__note");
+        if (war) war.style.display = "";
+        if (note) note.textContent = this.copy.page.spare;
+      }
       const kind = page.dataset.kind ?? "";
       // covers are left alone, unless one has been lived on (the composition book's times table)
       if ((["cover", "inside-cover", "back"].includes(kind) && !page.dataset.life) || "oversize" in page.dataset) continue;
@@ -318,7 +354,7 @@ class Troupe {
       this.book.el.getAnimations().length === 0 &&
       this.book.corners.dataset.state !== "turning";
     if (!still) {
-      if (tries < 40 && page.isConnected) setTimeout(() => this.settle(page, tries + 1), 150);
+      if (tries < 40 && page.isConnected) this.later(() => this.settle(page, tries + 1), 150);
       return;
     }
     if (this.lives.has(page)) return;
@@ -444,7 +480,7 @@ class Troupe {
       life.camps.push(camp);
       space.taken.push({ x0: c.x - c.R - 3, y0: c.y - c.R - 3, x1: c.x + c.R + 3, y1: c.y + c.R + 3 });
     });
-    if (this.alive) setTimeout(() => top.setAttribute("data-boil", ""), 500 + chosen.length * 260 + 600);
+    if (this.alive) this.later(() => top.setAttribute("data-boil", ""), 500 + chosen.length * 260 + 600);
     return life;
   }
 
@@ -568,9 +604,9 @@ class Troupe {
   /** His heartbeat: how fast his drawings swap, for a while. */
   private beat(m: Man | Camp, pulse: "race" | "slow" | "still", delay: number, ms: number) {
     return new Promise<void>((done) => {
-      setTimeout(() => {
+      this.later(() => {
         m.g.setAttribute("data-pulse", pulse);
-        setTimeout(() => {
+        this.later(() => {
           if (m.g.getAttribute("data-pulse") === pulse) m.g.removeAttribute("data-pulse");
           done();
         }, ms);
@@ -595,7 +631,7 @@ class Troupe {
 
   private die(m: Man, killer: Side, delay: number) {
     m.alive = false;
-    setTimeout(() => {
+    this.later(() => {
       m.g.setAttribute("data-dead", "");
       m.g.removeAttribute("data-pulse");
       const rng = seed(`x${m.x}${m.y}`);
@@ -633,7 +669,7 @@ class Troupe {
       () => {},
     );
     const last = camp.men.find((m) => m.alive);
-    if (last) setTimeout(() => this.say(last, { t: this.copy.soldiers.lastStand, mood: "shout" }, { force: true }), 500);
+    if (last) this.later(() => this.say(last, { t: this.copy.soldiers.lastStand, mood: "shout" }, { force: true }), 500);
   }
 
   // ---- idle life --------------------------------------------------------------------------
@@ -693,10 +729,10 @@ class Troupe {
       const hy = m.y;
       m.busy = true;
       this.moveTo(m, x, y, 900, 6);
-      // a plain timer, not after(): going idle mustn't strand him out of camp, busy
-      setTimeout(() => {
+      // later(), not after(): going idle mustn't strand him out of camp, busy
+      this.later(() => {
         if (m.alive) this.moveTo(m, hx, hy, 800, 5);
-        setTimeout(() => (m.busy = false), 820);
+        this.later(() => (m.busy = false), 820);
       }, 900 + rand(1400, 2600));
       if (chance(0.35)) this.after(1000, () => this.say(m, pick(this.talk.wander)));
       return;
@@ -746,12 +782,12 @@ class Troupe {
     if (!spot) return false;
     this.talking++;
     const still = !this.alive;
-    const w = notes.write(life.top, life.space, spot, words, m, m.side, still, hold + (reply ? 900 : 0));
+    const w = notes.write(life.top, life.space, spot, words, m, m.side, still, this.effects.signal, hold + (reply ? 900 : 0));
     if (this.alive && m.alive) this.react(m, "perk", -90, 0, 0.6);
     if (reply) {
       const mate = pick(m.camp.men.filter((o) => o.alive && o !== m)) ?? null;
       if (mate)
-        setTimeout(() => {
+        this.later(() => {
           // crossed out meanwhile: another mate answers, or no one does
           const by = mate.alive ? mate : pick(m.camp.men.filter((o) => o.alive && o !== m));
           if (!by) return;
@@ -770,9 +806,9 @@ class Troupe {
     const spot = notes.findSpot(life.space, mate, words, to);
     if (!spot) return;
     this.talking++;
-    const w = notes.write(life.top, life.space, spot, words, mate, mate.side, !this.alive);
+    const w = notes.write(life.top, life.space, spot, words, mate, mate.side, !this.alive, this.effects.signal);
     // the question is rubbed out a moment before the answer
-    setTimeout(() => question.rub(), Math.max(0, w.eraseAt - 450));
+    this.later(() => question.rub(), Math.max(0, w.eraseAt - 450));
     await w.done;
     this.talking--;
   }
@@ -787,7 +823,7 @@ class Troupe {
   // ---- war ----------------------------------------------------------------------------------
 
   war() {
-    if (performance.now() < this.quietUntil) return;
+    if (!this.alive || performance.now() < this.quietUntil) return;
     const lives = this.showing().filter((l) => !l.ended && l.marks.length < WAR_MARKS);
     if (!lives.length) return;
     const men = this.living(lives).filter((m) => !m.busy);
@@ -897,7 +933,7 @@ class Troupe {
         // anyone standing there budges up
         for (const x of others) this.moveTo(x, x.x + (x.x < from.x - o ? -1 : 1) * m.r * 2.4, x.y, 260, 2);
         this.moveTo(m, from.x - o, from.y, 380, 3);
-        setTimeout(() => {
+        this.later(() => {
           if (m.alive) this.snipe(m, to, by);
         }, 430);
         return;
@@ -930,7 +966,7 @@ class Troupe {
       if (by === "auto") this.maybe(m, this.talk.say.snipe, 0.25, "shout");
     }
 
-    setTimeout(() => {
+    this.later(() => {
       // crossed out while winding up: the shot dies with him
       if (!m.life.page.isConnected || !m.alive) return;
       m.busy = false;
@@ -983,7 +1019,7 @@ class Troupe {
         }
       }
       // after: the shooter's camp cheers a kill, the near-missed breathe out
-      setTimeout(() => {
+      this.later(() => {
         if (killed.length) {
           m.camp.men
             .filter((x) => x.alive)
@@ -1013,7 +1049,7 @@ class Troupe {
     for (const d of c.men) if (d.alive) this.react(d, "dread", angle(m, d), rand(200, 500), 0.6);
     const ride = clamp(len * 1.5, 280, 650);
     const ease = "cubic-bezier(.25,.7,.3,1)";
-    setTimeout(() => {
+    this.later(() => {
       if (!life.page.isConnected || !m.alive) return;
       const line = el("path", {
         class: "bp-life-flick",
@@ -1039,7 +1075,7 @@ class Troupe {
       m.pose.animate([{ transform: pose(deg, { s: 1.5, k: 0.92 }, 0) }, { transform: pose(deg, { s: 1.5, k: 0.92 }, 0) }], { duration: ride });
       // the camp he left: gone from it
       m.camp.men = m.camp.men.filter((x) => x !== m);
-      setTimeout(() => {
+      this.later(() => {
         this.react(m, "land", deg);
         const defenders = c.men.filter((d) => d.alive).sort((p, q) => Math.hypot(p.x - tx, p.y - ty) - Math.hypot(q.x - tx, q.y - ty));
         if (!defenders.length) {
@@ -1051,13 +1087,13 @@ class Troupe {
           const at = 140 + i * 55;
           const toward = angle(d, m);
           this.react(d, "jab", toward, at, 0.7);
-          setTimeout(() => this.jab(life, d, m), at + 3 * FRAME);
+          this.later(() => this.jab(life, d, m), at + 3 * FRAME);
           this.react(m, "gasp", (toward * 1), at + 3 * FRAME, 0.5);
         });
         const last = 140 + (defenders.length - 1) * 55 + 3 * FRAME + 40;
         // he dies one of his own camp's: they mourn him, not the men who killed him
         this.die(m, c.side, last);
-        setTimeout(() => {
+        this.later(() => {
           for (const d of defenders) if (d.alive) this.react(d, "hop", -90, rand(0, 120), 0.6);
           this.beat(c, "still", 0, 700);
           this.maybe(defenders[0], this.talk.say.deny, 0.6);
@@ -1122,6 +1158,16 @@ class Troupe {
       hold.m.g.removeAttribute("data-shiver");
       hold.m.busy = false;
     };
+
+    const drop = () => {
+      if (!hold) return;
+      const { target, id } = hold;
+      clearAim();
+      hold = null;
+      if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
+    };
+    this.ctx.onMotionChange(drop);
+    signal.addEventListener("abort", drop);
 
     desk.addEventListener(
       "pointerover",
@@ -1231,14 +1277,7 @@ class Troupe {
       (event) => {
         if (event.key !== "Escape" || !hold) return;
         // put down for good: the rest of this drag and its release do nothing
-        const { target, id } = hold;
-        clearAim();
-        hold = null;
-        try {
-          target.releasePointerCapture(id);
-        } catch {
-          /* fine */
-        }
+        drop();
       },
       { signal },
     );

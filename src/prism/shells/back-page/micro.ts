@@ -16,19 +16,26 @@ const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 const OUT = "cubic-bezier(.2,.8,.25,1)";
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-let ctx: ShellContext | null = null;
-
 export function mountMicro(context: ShellContext, book: Book, desk: HTMLElement) {
-  ctx = context;
-  if (context.face || context.reducedMotion) return;
-  book.land = (page, delay) => writeIn(page, delay);
-  const { signal } = context;
-  scribbles(desk, signal);
-  penRolls(desk, signal);
-  corners(book, signal);
-  warMap(desk, signal);
-  doodles(desk, signal);
-  if (fine() && innerWidth >= 880) motes(desk);
+  if (context.face) return;
+  let active: AbortController | undefined;
+  const sync = (reduced: boolean) => {
+    active?.abort();
+    book.land = undefined;
+    if (reduced) return;
+    active = new AbortController();
+    const { signal } = active;
+    book.land = writeIn;
+    scribbles(desk, signal);
+    penRolls(desk, signal);
+    corners(book, signal);
+    warMap(desk, signal);
+    doodles(desk, signal);
+    if (fine() && innerWidth >= 880) motes(desk, signal);
+  };
+  sync(context.reducedMotion);
+  context.onMotionChange(sync);
+  context.signal.addEventListener("abort", () => sync(true));
 }
 
 /* ---------- landing: the page is written in ---------------------------- */
@@ -71,7 +78,6 @@ function press(el: Element, delay: number) {
 }
 
 function writeIn(page: HTMLElement, delay: number) {
-  if (!ctx || ctx.reducedMotion) return;
   let t = delay;
   const h1 = page.querySelector<HTMLElement>(".bp-h1");
   if (h1) {
@@ -245,7 +251,13 @@ function scribbles(desk: HTMLElement, signal: AbortSignal) {
       });
       const leave = () => {
         a.removeEventListener("pointerleave", leave);
+        signal.removeEventListener("abort", leave);
         live.delete(a);
+        if (signal.aborted) {
+          mark.remove();
+          a.classList.remove("bp-scribbled");
+          return;
+        }
         mark
           .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" })
           .finished.then(
@@ -253,10 +265,14 @@ function scribbles(desk: HTMLElement, signal: AbortSignal) {
               mark.remove();
               a.classList.remove("bp-scribbled");
             },
-            () => mark.remove(),
+            () => {
+              mark.remove();
+              a.classList.remove("bp-scribbled");
+            },
           );
       };
       a.addEventListener("pointerleave", leave, { signal });
+      signal.addEventListener("abort", leave);
     },
     { signal },
   );
@@ -306,6 +322,11 @@ function corners(book: Book, signal: AbortSignal) {
   if (!fine()) return;
   let raf = 0;
   let last: PointerEvent | null = null;
+  signal.addEventListener("abort", () => {
+    cancelAnimationFrame(raf);
+    for (const corner of book.corners.querySelectorAll<HTMLElement>(".bp-corner"))
+      corner.style.removeProperty("--curl");
+  });
   const update = () => {
     raf = 0;
     if (!last) return;
@@ -352,7 +373,12 @@ function warMap(desk: HTMLElement, signal: AbortSignal) {
       if (!map || !ink || !group || group.classList.contains("bp-hot")) return;
       // the soldiers stir
       group.classList.add("bp-hot");
-      a.addEventListener("pointerleave", () => group.classList.remove("bp-hot"), { once: true, signal });
+      const cool = () => {
+        group.classList.remove("bp-hot");
+        signal.removeEventListener("abort", cool);
+      };
+      a.addEventListener("pointerleave", cool, { once: true, signal });
+      signal.addEventListener("abort", cool);
       if (shots >= 4) return;
 
       // one of them flicks at the enemy
@@ -425,7 +451,7 @@ function doodles(desk: HTMLElement, signal: AbortSignal) {
 
 /* ---------- dust in the lamp light ------------------------------------ */
 
-function motes(desk: HTMLElement) {
+function motes(desk: HTMLElement, signal: AbortSignal) {
   const rng = seed("dust");
   const layer = h("div", { class: "bp-motes", "aria-hidden": "true" });
   for (let i = 0; i < 14; i++) {
@@ -436,4 +462,5 @@ function motes(desk: HTMLElement) {
     );
   }
   desk.querySelector(".bp-lamp")?.after(layer);
+  signal.addEventListener("abort", () => layer.remove());
 }

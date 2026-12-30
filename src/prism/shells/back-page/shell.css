@@ -1584,7 +1584,11 @@
   inset: 0;
   z-index: 6;
   pointer-events: none;
-  transition: opacity 0.2s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lens="back-page"] .bp-corners {
+    transition: opacity 0.2s;
+  }
 }
 :root[data-lens="back-page"] .bp-corners[data-state="turning"] {
   opacity: 0;

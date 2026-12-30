@@ -78,6 +78,7 @@ export class Book {
   /** Told whenever pages lie open (the soldiers camp on them once they're still). */
   placed?: (pages: HTMLElement[]) => void;
   private landDelay = 0;
+  private resume?: () => void;
 
   constructor(
     private host: HTMLElement,
@@ -98,6 +99,28 @@ export class Book {
       this.corners,
     );
     host.append(this.shelf, this.el, this.stage);
+  }
+
+  /** Settle the active movement. Its existing completion path owns the
+   * pages, including any queued route change. */
+  setReduced(reduced: boolean) {
+    this.still = reduced;
+    if (!reduced) return;
+    for (const a of this.host.getAnimations({ subtree: true })) a.cancel();
+    this.resume?.();
+  }
+
+  private pause(ms: number) {
+    if (this.still) return;
+    return new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.resume = undefined;
+        resolve();
+      };
+      const timer = window.setTimeout(done, ms);
+      this.resume = done;
+    });
   }
 
   /** Size the book for the window. */
@@ -157,7 +180,7 @@ export class Book {
     for (const page of pages) {
       if (!("fresh" in page.dataset)) continue;
       delete page.dataset.fresh;
-      this.land?.(page, this.landDelay);
+      if (!this.still) this.land?.(page, this.landDelay);
     }
     this.placed?.(pages);
   }
@@ -235,12 +258,16 @@ export class Book {
     this.corners.dataset.state = "turning";
 
     if (this.still) {
-      this.place(next);
-      for (const page of next)
-        page.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 180 });
+      if (!manual) this.place(next);
       this.corners.dataset.state = "";
       const done = Promise.resolve();
-      return { done, seek() {}, release: () => done };
+      return {
+        done,
+        seek() {},
+        release: async (commit) => {
+          if (manual && commit) this.place(next);
+        },
+      };
     }
 
     this.fresh(next);
@@ -350,6 +377,7 @@ export class Book {
         animations.forEach((a) => (a.currentTime = t));
       },
       release: async (commit: boolean) => {
+        if (this.still) return finish(commit);
         animations.forEach((a) => {
           if (!commit) a.playbackRate = -1.4;
           a.play();
@@ -366,8 +394,9 @@ export class Book {
   async open(pages: HTMLElement[], cover: HTMLElement | null, from?: DOMRect) {
     this.el.style.opacity = "";
     if (this.still) {
+      // A shelf switch can enter reduced motion after close started.
+      this.corners.dataset.state = "";
       this.place(pages);
-      if (from) await this.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }).finished.catch(() => {});
       return;
     }
     if (cover && from && !this.geo.spread) return this.openSingle(pages, cover, from);
@@ -409,8 +438,15 @@ export class Book {
       { duration: from ? 460 : 600, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
     );
     await arrive.finished.catch(() => {});
-    await new Promise((r) => setTimeout(r, from ? 70 : 380));
+    await this.pause(from ? 70 : 380);
     delete this.el.dataset.closed;
+    if (this.still) {
+      leaf.remove();
+      arrive.cancel();
+      this.place(pages);
+      this.corners.dataset.state = "";
+      return;
+    }
     const swingMs = from ? 760 : 1000;
     const slide = this.el.animate([{ transform: shift }, { transform: "none" }], {
       duration: swingMs,
@@ -494,7 +530,11 @@ export class Book {
 
   /** The closed book goes back on the shelf, to `rect`, and out of sight. */
   async stow(rect: DOMRect) {
-    if (this.still) return;
+    if (this.still) {
+      this.el.style.transform = "";
+      delete this.el.dataset.closed;
+      return;
+    }
     const from = this.el.style.transform || "none";
     const a = this.el.animate(
       [
@@ -530,13 +570,15 @@ export class Book {
       { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
     );
     await arrive.finished.catch(() => {});
-    await new Promise((r) => setTimeout(r, 120));
-    const swing = leaf.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-178deg)" }], {
-      duration: 640,
-      easing: EASE,
-      fill: "both",
-    });
-    await swing.finished.catch(() => {});
+    await this.pause(120);
+    if (!this.still) {
+      const swing = leaf.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-178deg)" }], {
+        duration: 640,
+        easing: EASE,
+        fill: "both",
+      });
+      await swing.finished.catch(() => {});
+    }
     leaf.remove();
     arrive.cancel();
     this.place(pages);
