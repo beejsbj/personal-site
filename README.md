@@ -64,8 +64,12 @@ used for up to one hour from its original fetch time, never indefinitely. Local
 development uses an in-process cache. Cold-start failures without cached content
 show a non-cacheable 503 and a link to Substack. Known deleted, unpublished or
 paid posts return 404 and do not fall back to an old public body once observed.
-Cache storage itself is best-effort; misses fetch the source again. Runtime
-Cache is Vercel infrastructure usage and subject to the project's plan limits.
+Each complete walk writes a separate snapshot. A cached article can survive a
+refresh only while its listing stays continuous and its access record matches.
+Withdrawal records last 24 hours. Readers check per-post access in batches of
+16 and withhold unverifiable entries. The sitemap requires a complete result.
+Runtime Cache is best effort and subject to the project's usage limits. A total
+loss of cache state can prevent other instances from seeing a withdrawal.
 
 New and edited posts become visible on the next request after cache expiry, with
 no site rebuild. Publication/access changes can remain visible within that cache

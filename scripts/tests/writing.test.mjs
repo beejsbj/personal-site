@@ -21,7 +21,12 @@ const post = (slug = "hello", extra = {}) => ({
 });
 const rss = (slug = "hello", body = "<p>Public feed content.</p>") =>
   `<rss><channel><item><title><![CDATA[Title ${slug}]]></title><link>${origin}/p/${slug}</link><pubDate>Wed, 01 Jan 2025 00:00:00 GMT</pubDate><content:encoded><![CDATA[${body}]]></content:encoded></item></channel></rss>`;
-function fixture({ shared = new Map(), cacheFailure = false } = {}) {
+function fixture({
+  shared = new Map(),
+  cacheFailure = false,
+  expire = false,
+} = {}) {
+  const deadlines = new Map();
   let time = 0;
   const requests = [];
   let routes = (url) =>
@@ -33,10 +38,12 @@ function fixture({ shared = new Map(), cacheFailure = false } = {}) {
   const cache = {
     async get(key) {
       if (cacheFailure) throw new Error("cache offline");
+      if (deadlines.get(key) <= time) return undefined;
       return shared.get(key);
     },
-    async set(key, value) {
+    async set(key, value, { ttl } = {}) {
       if (cacheFailure) throw new Error("cache offline");
+      if (expire) deadlines.set(key, time + (ttl ?? Infinity) * 1000);
       shared.set(key, structuredClone(value));
     },
     async delete(key) {
@@ -640,10 +647,17 @@ test("unknown URLs do not write cache tombstones", async () => {
   await f.source.getPosts();
   for (let i = 0; i < 100; i++)
     assert.equal(await f.source.getPost(`missing-${i}`), null);
-  assert.deepEqual([...f.shared.keys()].sort(), [
-    `burooj-writing-v1:${origin}:archive`,
-    `burooj-writing-v1:${origin}:archive-confirmed`,
-  ]);
+  const prefix = `burooj-writing-v1:${origin}:`;
+  const id = f.shared.get(prefix + "publication").id;
+  assert.deepEqual(
+    [...f.shared.keys()].sort(),
+    [
+      prefix + "proposal",
+      prefix + "publication",
+      prefix + id + ":archive",
+      prefix + "access:hello",
+    ].sort(),
+  );
 });
 
 test("cold instances tombstone shared bodies after observing archive deletion", async () => {
@@ -682,7 +696,7 @@ test("cache snapshot provenance cannot race a concurrently replaced archive", as
     return previous;
   };
   f.routes((url) => (url.pathname === "/api/v1/archive" ? 500 : post("new")));
-  assert.equal((await f.source.getPost("new")).slug, "new");
+  assert.equal((await f.fresh().getPost("new")).slug, "new");
   assert.equal(
     archiveReads,
     1,
@@ -862,7 +876,7 @@ test("warm archives verify each denial without loading article bodies", async ()
   reads = 0;
   assert.deepEqual(ids(await f.source.getPosts()), expected);
   assert.equal(bodyReads, 0);
-  assert.equal(reads, 2 + 2 * entries.length);
+  assert.equal(reads, 4 + 3 * entries.length);
   assert.ok(peak <= 16);
 });
 
@@ -885,8 +899,7 @@ test("a transient marker read failure consults the tombstone and retries the sam
   // Earlier deployments stored only the snapshot and article tombstone.
   for (const [key, entry] of f.shared) {
     if (key.endsWith(":archive")) delete entry.started;
-    if (key.endsWith(":denials") || key.endsWith(":denied:hello"))
-      f.shared.delete(key);
+    if (key.endsWith(":denied:hello")) f.shared.delete(key);
   }
   assert.deepEqual(await f.fresh().getPosts(), []);
 });
@@ -929,7 +942,7 @@ function pauseWrite(f, matches) {
   f.cache.set = async (key, value, options) => {
     if (!paused && matches(key, value)) {
       paused = true;
-      started.resolve();
+      started.resolve(key);
       await release.promise;
     }
     return set(key, value, options);
@@ -1369,40 +1382,62 @@ test("a later listing cannot reauthorize old article bytes after an unobserved o
   assert.match((await cold.getPost("changed")).body, /Republished/);
 });
 
-test("unreadable denial records never authorize a warm body or RSS metadata", async () => {
+for (const failure of ["throw", "return null"]) {
+  test(`denial reads that ${failure} cannot authorize a warm body or an empty index`, async () => {
+    const f = fixture();
+    assert.ok(await f.source.getPost("hello"));
+    f.advance(1);
+    f.shared.delete(`burooj-writing-v1:${origin}:body:hello`);
+    f.routes(() => 403);
+    assert.equal(await f.fresh().getPost("hello"), null);
+    const get = f.cache.get;
+    f.cache.get = async (key) => {
+      if (/:(post|denied):hello$/.test(key)) {
+        if (failure === "return null") return null;
+        throw new Error("cache read failed");
+      }
+      return get(key);
+    };
+    f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+    await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+    await assert.rejects(f.source.getPosts(), ContentUnavailable);
+    await assert.rejects(f.source.getArchive(), ContentUnavailable);
+    f.advance(3_600_001);
+    await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
+  });
+}
+
+test("an index with one unresolved article still lists verified posts", async () => {
   const f = fixture();
-  assert.ok(await f.source.getPost("hello"));
-  f.advance(1);
-  f.shared.delete(`burooj-writing-v1:${origin}:body:hello`);
-  f.routes(() => 403);
-  assert.equal(await f.fresh().getPost("hello"), null);
+  f.routes(() => [post("changed"), post("stable")]);
   const get = f.cache.get;
-  f.cache.get = async (key) => {
-    if (/:(post|denied):hello$/.test(key)) throw new Error("cache read failed");
+  f.cache.get = (key) => {
+    if (key.endsWith(":post:changed")) throw new Error("cache read failed");
     return get(key);
   };
-  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
-  await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
-  assert.deepEqual(await f.source.getPosts(), []);
+  assert.deepEqual(
+    (await f.source.getPosts()).map((p) => p.slug),
+    ["stable"],
+  );
   await assert.rejects(f.source.getArchive(), ContentUnavailable);
-  f.advance(3_600_001);
-  await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
 });
 
-test("a stale change signal cannot overrule a committed per-article withdrawal", async () => {
+test("a failed access update cannot overrule a committed per-article withdrawal", async () => {
   const f = fixture();
   assert.equal((await f.source.getArchive()).length, 1);
-  f.shared.set(`burooj-writing-v1:${origin}:denials`, { id: "stale" });
-  for (const op of ["set", "delete"]) {
-    const original = f.cache[op];
-    f.cache[op] = async (key, ...args) => {
-      if (key.endsWith(":denials")) throw new Error("signal unavailable");
-      return original(key, ...args);
-    };
-  }
+  let failures = 0;
+  const set = f.cache.set;
+  f.cache.set = async (key, value, options) => {
+    if (key.endsWith(":access:hello")) {
+      failures++;
+      throw new Error("access update unavailable");
+    }
+    return set(key, value, options);
+  };
   f.advance(1);
   f.routes(() => 403);
   assert.equal(await f.fresh().getPost("hello"), null);
+  assert.equal(failures, 1);
   assert.deepEqual(await f.source.getPosts(), []);
   assert.deepEqual(await f.source.getArchive(), []);
 });
@@ -1493,3 +1528,184 @@ test("an older walk cannot overwrite a newer omission", async () => {
     }
   }
 });
+
+test("RSS cached after a denial cannot restore a withdrawal at the one-hour cutoff", async () => {
+  const f = fixture({ expire: true });
+  f.routes((url) => (url.pathname === "/api/v1/posts/hello" ? 404 : 503));
+  assert.equal(await f.source.getPost("hello"), null);
+  f.advance(3_000_000);
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+  await assert.rejects(f.source.getPosts(), ContentUnavailable);
+  f.advance(600_001);
+  f.routes(() => 503);
+  for (const reader of [f.source, f.fresh()])
+    await assert.rejects(reader.getPosts(), ContentUnavailable);
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+  await assert.rejects(f.fresh().getPost("hello"), ContentUnavailable);
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? [post()] : 503));
+  assert.equal((await f.fresh().getArchive())[0].slug, "hello");
+});
+
+test("an unchanged public archive preserves a confirmed body only within its original stale window", async () => {
+  const f = fixture();
+  const initial = await f.source.getPost("hello");
+  f.advance(300_001);
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? [post()] : 503));
+  assert.deepEqual(await f.source.getPost("hello"), initial);
+  f.advance(3_299_999);
+  await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+});
+
+for (const pause of [
+  "API response",
+  "body write",
+  "cached body read",
+  "stale fallback",
+]) {
+  test(`a peer's first complete omission wins during a pending ${pause}`, async () => {
+    const f = fixture();
+    const path = "/api/v1/posts/changed";
+    const request = Promise.withResolvers();
+    const response = Promise.withResolvers();
+    if (pause === "cached body read" || pause === "stale fallback") {
+      f.routes((url) => (url.pathname === path ? post("changed") : 503));
+      assert.ok(await f.fresh().getPost("changed"));
+      if (pause === "stale fallback") f.advance(300_001);
+      else {
+        const get = f.cache.get;
+        f.cache.get = async (key) => {
+          const value = await get(key);
+          if (key.endsWith(":body:changed") && value) {
+            request.resolve();
+            await response.promise;
+          }
+          return value;
+        };
+      }
+    }
+    const write = pauseWrite(
+      f,
+      (key) => pause === "body write" && key.endsWith(":body:changed"),
+    );
+    f.routes((url) => {
+      if (pause === "cached body read" || url.pathname !== path) return 503;
+      request.resolve();
+      return pause === "body write" ? post("changed") : response.promise;
+    });
+    const article = f.source.getPost("changed");
+    await (pause === "body write" ? write.started : request.promise);
+    f.advance(1);
+    f.routes((url) =>
+      url.pathname === "/api/v1/archive" ? [post("stable")] : 503,
+    );
+    const peer = f.fresh();
+    await peer.getArchive();
+    assert.equal(await peer.revokedSince("changed", 0), true);
+    f.routes(() => 503);
+    response.resolve(pause === "stale fallback" ? 503 : post("changed"));
+    write.release();
+    assert.equal(await article, null);
+    assert.equal(await f.fresh().getPost("changed"), null);
+  });
+}
+
+async function expectStable(result) {
+  assert.deepEqual(
+    (await result).map((p) => p.slug),
+    ["stable"],
+  );
+}
+
+// During an outage the newer snapshot might itself be unavailable.
+// Returning old rows or a false empty archive is never safe.
+async function checkOmission(result) {
+  try {
+    await expectStable(result);
+  } catch (error) {
+    if (!(error instanceof ContentUnavailable)) throw error;
+  }
+}
+
+async function checkRecovery(f) {
+  f.advance(300_001);
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post("stable")] : 503,
+  );
+  const reader = f.fresh();
+  await expectStable(reader.getArchive());
+  await expectStable(reader.getPosts());
+  assert.equal(await reader.getPost("changed"), null);
+}
+
+test("walks starting in the same millisecond cannot undo a completed omission", async () => {
+  const f = fixture();
+  const started = Promise.withResolvers();
+  const page = Promise.withResolvers();
+  f.routes((url) => {
+    if (!url.searchParams.has("cursor"))
+      return { posts: [post("changed")], nextCursor: "more" };
+    started.resolve();
+    return page.promise;
+  });
+  const older = f.source.getArchive();
+  await started.promise;
+  f.routes(() => [post("stable")]);
+  await expectStable(f.fresh().getArchive());
+  f.routes(() => 503);
+  page.resolve({ posts: [post("stable")], nextCursor: null });
+  await checkOmission(older);
+  for (const source of [f.source, f.fresh()]) {
+    await checkOmission(source.getArchive());
+    await checkOmission(source.getPosts());
+  }
+  await checkRecovery(f);
+});
+
+for (const outcome of ["omission", "403"]) {
+  test(`two delayed snapshot writes cannot erase a newer archive ${outcome}`, async () => {
+    const f = fixture();
+    f.routes(() => [post("stable"), post("changed")]);
+    const walks = [];
+    const writes = [];
+    for (let i = 0; i < 2; i++) {
+      const write = pauseWrite(f, (key) => key.endsWith(":archive"));
+      walks.push(f.fresh().getArchive());
+      await write.started;
+      writes.push(write);
+      f.advance(1);
+    }
+
+    const started = Promise.withResolvers();
+    const response = Promise.withResolvers();
+    f.routes(() => {
+      started.resolve();
+      return response.promise;
+    });
+    const latest = f.fresh().getArchive();
+    await started.promise;
+    // Older adapters used two shared keys. Hold opposite copies after
+    // the third walk has started cold, before either writer can finish.
+    if ((await writes[0].started) === (await writes[1].started)) {
+      const backup = pauseWrite(f, (key) => key.endsWith(":archive-confirmed"));
+      writes[1].release();
+      await backup.started;
+      writes[1] = backup;
+    }
+    const denied = outcome === "403";
+    response.resolve(denied ? 403 : [post("stable")]);
+    if (denied) await assert.rejects(latest, ContentUnavailable);
+    else await expectStable(latest);
+
+    f.routes(() => 503);
+    const check = (result) =>
+      denied
+        ? assert.rejects(result, ContentUnavailable)
+        : checkOmission(result);
+    for (const write of writes) write.release();
+    await Promise.all(walks.map(check));
+    const cold = f.fresh();
+    await check(cold.getArchive());
+    await check(cold.getPosts());
+    await checkRecovery(f);
+  });
+}
