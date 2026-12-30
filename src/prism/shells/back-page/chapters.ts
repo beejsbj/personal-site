@@ -48,6 +48,7 @@ export interface Chapter {
   rank: number;
   label: string;
   pages: HTMLElement[];
+  fragments?: Map<string, { page: number; target: HTMLElement }>;
   /** A loose sheet tucked into the book instead of pages of its own. */
   loose?: HTMLElement;
 }
@@ -1175,6 +1176,15 @@ function essay(b: Build) {
           content.writing.entryStatus === "missing" ? words.entryMissingMessage : words.entryUnavailableMessage,
         ),
       ];
+  // Daylight owns the public ids. Keep the hash links intact and carry
+  // their destinations through measurement and paragraph/list splitting.
+  for (const block of body) {
+    for (const target of [block, ...block.querySelectorAll<HTMLElement>("[id]")]) {
+      if (!target.id.startsWith("ss-")) continue;
+      target.dataset.bpFragment = target.id;
+      target.removeAttribute("id");
+    }
+  }
   const ps = h(
     "aside",
     { class: "bp-ps", ...part("writing.end", ref) },
@@ -1258,7 +1268,21 @@ export function chapter(b: Build): Chapter {
   }
   const book = bookOf(route) ?? "home";
   if (!pages) return { key: route.path, book, rank, label, pages: [], loose: loose(b) };
-  return { key: route.path, book, rank, label, pages: evenUp(b.copy, pages, b.spread, route.path) };
+  const ch: Chapter = { key: route.path, book, rank, label, pages: evenUp(b.copy, pages, b.spread, route.path) };
+  if (route.kind === "writing-entry") {
+    // Splitting a paragraph can clone an inline anchor. Only the first
+    // occurrence is the start of the passage.
+    const fragments: Chapter["fragments"] = new Map();
+    for (const [page, node] of ch.pages.entries()) {
+      for (const target of node.querySelectorAll<HTMLElement>("[data-bp-fragment]")) {
+        const hash = "#" + target.dataset.bpFragment;
+        if (fragments.has(hash)) delete target.dataset.bpFragment;
+        else fragments.set(hash, { page, target });
+      }
+    }
+    ch.fragments = fragments;
+  }
+  return ch;
 }
 
 export const today = (copy: Copy) => handDate(new Date(), copy.months);
