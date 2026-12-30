@@ -29,3 +29,9 @@ export function responsiveImage(src, sizes) {
 export function shellPortrait(src, sizes) {
   return src === "/images/burooj4.jpg" ? responsiveImage(src, sizes) : {};
 }
+
+// On phones the preloaded lenses share Daylight's cover candidates. A
+// separate thumbnail size in every face can cost more than the visible list.
+export function listCover(src) {
+  return responsiveImage(src, "(max-width: 40.625rem) calc(100vw - 4rem), 25rem");
+}

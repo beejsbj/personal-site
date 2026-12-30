@@ -1661,9 +1661,16 @@
   position: absolute;
   inset: 33%;
   border-radius: 50%;
-  background: var(--cover) center / cover no-repeat, var(--cp-ink-4);
+  background: var(--cp-ink-4);
   box-shadow: 0 0 0 4px var(--note, var(--cp-ivory-3)), 0 0 18px -2px var(--note, transparent);
   transition: box-shadow var(--cp-dur-ui) var(--cp-ease-brush);
+}
+
+:root[data-lens="cut-paper"] .cp-tt__label img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }
 
 :root[data-lens="cut-paper"] .cp-tt__sheen {

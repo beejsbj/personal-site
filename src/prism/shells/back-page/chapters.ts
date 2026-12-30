@@ -8,7 +8,7 @@
  *
  * Every word comes from content: the portfolio and Daylight's copy from
  * `content`, the books' own handwriting from `content.lenses["back-page"]`. */
-import { shellPortrait } from "../../../lib/responsive-images.mjs";
+import { listCover, shellPortrait } from "../../../lib/responsive-images.mjs";
 import { markPart, part, type Part } from "../../parts";
 import { blocks, fallbackBody, featured, fill, inline } from "../rich";
 import type { Route, SiteContent, WritingPost } from "../types";
@@ -275,7 +275,7 @@ function taped(
   src: string,
   alt: string,
   key: string,
-  opts: { caption?: string; ratio?: number; video?: boolean; cls?: string } = {},
+  opts: { cover?: boolean; caption?: string; ratio?: number; video?: boolean; cls?: string } = {},
 ) {
   const rng = seed(key);
   const tilt = ((rng() - 0.5) * 3).toFixed(2);
@@ -288,7 +288,7 @@ function taped(
         preload: "metadata",
         "aria-label": alt || null,
       })
-    : h("img", { ...shellPortrait(src, "auto, 180px"), src, alt, loading: "lazy", decoding: "async" });
+    : h("img", { ...(opts.cover ? listCover(src) : shellPortrait(src, "auto, 180px")), src, alt, loading: "lazy", decoding: "async" });
   if (opts.ratio) media.style.aspectRatio = String(opts.ratio);
   const fig = h(
     "figure",
@@ -573,7 +573,7 @@ function home(b: Build): HTMLElement[] {
       h(
         "li",
         null,
-        p.cover ? taped(p.cover, "", `snap-${p.slug}`, { ratio }) : null,
+        p.cover ? taped(p.cover, "", `snap-${p.slug}`, { ratio, cover: true }) : null,
         h("a", { href: p.href, class: "bp-snaps__title", ...part("project.title", p.slug) }, p.title),
         h("span", { class: "bp-snaps__meta" }, p.dateLabel),
       ),

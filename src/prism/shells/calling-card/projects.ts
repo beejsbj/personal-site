@@ -2,6 +2,7 @@
  * item file with the cover on the other. A project page is the item's full
  * file: cover pinned left, stats, links as shop cards, notes as dialogue. */
 import type { Route, SiteContent } from "../types";
+import { listCover } from "../../../lib/responsive-images.mjs";
 import { part } from "../../parts";
 import { fill } from "../rich";
 import {
@@ -47,7 +48,7 @@ function cover(project: Project, className: string) {
     "figure",
     { class: className, "data-empty": project.cover ? null : "" },
     project.cover
-      ? h("img", { src: project.cover, alt: "", decoding: "async" })
+      ? h("img", { ...(className === "cc-file__cover" ? listCover(project.cover) : {}), src: project.cover, alt: "", decoding: "async" })
       : h("span", { class: "cc-cover-star", "aria-hidden": "true" }, concentricStar(["#0a0a0a", "#e5191c", "#0a0a0a", "#fff"])),
   );
 }
@@ -116,7 +117,7 @@ export function projects(route: Route, env: Env): Screen {
       ),
       h("span", { class: "cc-slot__name", ...part("project.title", project.slug) }, project.title),
       project.cover
-        ? h("img", { class: "cc-slot__thumb", src: project.cover, alt: "", loading: "lazy", decoding: "async" })
+        ? h("img", { class: "cc-slot__thumb", ...listCover(project.cover), src: project.cover, alt: "", loading: "lazy", decoding: "async" })
         : null,
       h("span", { class: "cc-slot__sum", ...part("project.summary", project.slug) }, project.summary),
       tapCue(copy.projects.tap),
