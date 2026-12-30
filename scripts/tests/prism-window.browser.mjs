@@ -454,6 +454,20 @@ test(
   },
 );
 
+async function previewCallingCard(page) {
+  await pullOut(page);
+  await page.keyboard.press("ArrowRight");
+  await until(
+    page,
+    "Calling Card never came to the front",
+    () =>
+      document.querySelector(
+        '.prism-face.is-front[data-face="calling-card"]',
+      ) &&
+      !document.querySelector(".prism-body").getAnimations().length,
+  );
+}
+
 test(
   "adopting a lens updates a shared URL in place through reload and history",
   { skip, timeout: 90_000 },
@@ -488,17 +502,7 @@ test(
             await page.evaluate(() => localStorage.setItem("prism:found", "1"));
           await page.goto(url);
           const before = await entry();
-          await pullOut(page);
-          await page.keyboard.press("ArrowRight");
-          await until(
-            page,
-            "Calling Card never came to the front",
-            () =>
-              document.querySelector(
-                '.prism-face.is-front[data-face="calling-card"]',
-              ) &&
-              !document.querySelector(".prism-body").getAnimations().length,
-          );
+          await previewCallingCard(page);
           // Previewing a face must not adopt it in the host or the frame.
           assert.equal(page.url(), url);
           assert.equal(await saved(), "daylight");
@@ -524,6 +528,57 @@ test(
     } finally {
       await browser.close();
     }
+  },
+);
+
+test(
+  "Back during adoption or across a fragment respects the selected history entry",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    t.after(() => browser.close());
+    const prior = server.base + "/about?lens=daylight&source=prior";
+    const url = server.base + "/projects?lens=daylight&prism=lure";
+    const page = await browser.newPage(SIZES.desktop);
+    await page.goto(prior);
+    await page.evaluate((url) => {
+      const link = document.createElement("a");
+      link.href = url;
+      document.body.append(link);
+      link.click();
+    }, url);
+    await page.waitForURL(url);
+    await previewCallingCard(page);
+    await page.evaluate(() => {
+      document.querySelector(".prism-enter").click();
+      history.back();
+    });
+    await page.waitForURL(prior);
+    await page.waitForSelector("#prism-stage[data-entering]", { state: "detached" });
+    // Let the interrupted camera's 1100ms step finish if it survived the swap.
+    await page.waitForTimeout(1500);
+    assert.equal(page.url(), prior);
+    const saved = () => page.evaluate(() => localStorage.getItem("prism:lens"));
+    assert.equal(await saved(), "daylight");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url);
+    await page.locator(".skip-link").evaluate((link) => link.click());
+    await page.waitForURL(url + "#main-content");
+    await previewCallingCard(page);
+    await stepIn(page);
+    const adopted = url.replace("daylight", "calling-card") + "#main-content";
+    assert.equal(page.url(), adopted);
+    await page.goBack();
+    await page.waitForSelector('html[data-lens="daylight"]:not([data-shell-ready])');
+    assert.equal(page.url(), url);
+    assert.equal(await saved(), "daylight");
+    await page.goForward();
+    await page.waitForSelector('html[data-lens="calling-card"][data-shell-ready]');
+    assert.equal(page.url(), adopted);
+    assert.equal(await saved(), "calling-card");
   },
 );
 

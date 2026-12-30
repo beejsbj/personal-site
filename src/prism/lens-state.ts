@@ -28,9 +28,13 @@ export function setLens(id: string): Promise<void> {
     // LensBoot reads a shared URL before storage. Keep that entry in sync
     // without adding a Back step or losing Astro's scroll and history state.
     const url = new URL(location.href);
-    if (url.searchParams.has("lens")) {
+    if (url.searchParams.has("lens") && url.searchParams.get("lens") !== id) {
       url.searchParams.set("lens", id);
-      history.replaceState(history.state, "", url);
+      try {
+        history.replaceState(history.state, "", url);
+      } catch {
+        // A browser may throttle history writes. Still mount and close.
+      }
     }
   }
   return syncShell();

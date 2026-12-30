@@ -4,7 +4,7 @@
  * tame on every later visit: a small prism in the corner for revisiting.
  *
  * `?prism=lure` reveals the lure at once; `?prism=open` opens the prism. */
-import { isFace } from "./lens-state";
+import { currentLens, isFace, setLens } from "./lens-state";
 import { mountLure } from "./lure";
 import { createPrism } from "./stage";
 
@@ -45,6 +45,14 @@ function mountPage() {
   const controller = new AbortController();
   const { signal } = controller;
   const prism = createPrism();
+  // Astro can handle a fragment traversal without swapping the document.
+  // In that case LensBoot never gets an after-swap event.
+  const path = location.pathname;
+  addEventListener("popstate", () => {
+    if (location.pathname !== path || isFace()) return;
+    const lens = new URLSearchParams(location.search).get("lens");
+    if (lens && lens !== currentLens()) void setLens(lens);
+  }, { signal });
   const params = new URLSearchParams(location.search);
   const views = Number(stored(sessionStorage, VIEWS_KEY) ?? 0) + 1;
   store(sessionStorage, VIEWS_KEY, String(views));

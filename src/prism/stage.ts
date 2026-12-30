@@ -202,6 +202,8 @@ export function createPrism(): Prism {
 
   async function open({ onClose }: { onClose?: () => void } = {}) {
     const root = build();
+    const entry = location.href;
+    const position = history.state?.index;
     const room = backdrop!;
     const html = document.documentElement;
     const body = root.querySelector<HTMLElement>(".prism-body")!;
@@ -406,6 +408,14 @@ export function createPrism(): Prism {
       if (index === origin) {
         // Back where you were: the face was the page all along. Let go of
         // it exactly as it is; nothing reloads, nothing replays.
+        letGo();
+        close();
+        return;
+      }
+      // Back changes the active entry before Astro even fetches its page.
+      // A late adoption must never rewrite the destination.
+      if (stage !== root) return;
+      if (entry !== location.href || position !== history.state?.index) {
         letGo();
         close();
         return;
