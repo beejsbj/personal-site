@@ -263,26 +263,26 @@ test("disconnecting does not release a fixture with a pending archive", { timeou
   request.on("error", (error) => assert.equal(error.code, "ECONNRESET"));
   let finished = false;
   let closing;
-  try {
-    await started.promise;
+  // A test timeout does not unwind an await on an unreached mock.
+  t.after(async () => {
     request.destroy();
-    await disconnected;
-    closing = old.close().then(() => { finished = true; });
-    await new Promise(setImmediate);
-    assert.equal(finished, false, "the retired archive is still pending");
-  } finally {
     release.resolve();
     await (closing ?? old.close());
-  }
+  });
+  await started.promise;
+  request.destroy();
+  await disconnected;
+  closing = old.close().then(() => { finished = true; });
+  await new Promise(setImmediate);
+  assert.equal(finished, false, "the retired archive is still pending");
+  release.resolve();
+  await closing;
 
   const next = await serveRuntimeFixture({ posts: [fixturePost("current")] });
-  try {
-    const response = await next.fetch("/writing/current");
-    assert.equal(response.status, 200);
-    await response.text();
-    assert.ok(next.requests.includes("/api/v1/archive"));
-    assert.ok(!next.requests.includes("/api/v1/posts/retired"));
-  } finally {
-    await next.close();
-  }
+  t.after(() => next.close());
+  const response = await next.fetch("/writing/current");
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.ok(next.requests.includes("/api/v1/archive"));
+  assert.ok(!next.requests.includes("/api/v1/posts/retired"));
 });
