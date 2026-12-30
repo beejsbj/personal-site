@@ -21,7 +21,7 @@ import {
   type Copy,
   type Stop,
 } from "./chapters";
-import { h } from "./dom";
+import { h, onSameTabClick } from "./dom";
 import { mountMicro } from "./micro";
 import { mountSoldiers } from "./soldiers";
 import { BOOKS, shelfOf, type BookKey } from "./themes";
@@ -438,7 +438,7 @@ class App {
           step > 0 ? `${stop.label} →` : `← ${stop.label}`,
         ),
       );
-      if (step < 0) a.addEventListener("click", () => (this.landAtEnd = true));
+      if (step < 0) onSameTabClick(a, () => (this.landAtEnd = true));
       return a;
     };
     const prev = make(-1);
