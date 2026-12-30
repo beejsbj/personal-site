@@ -1229,3 +1229,40 @@ test("cold list validation never loads current article payloads, and legacy bodi
   f.routes(() => post("hello", { title: "Revalidated" }));
   assert.equal((await f.fresh().getPost("hello")).data.title, "Revalidated");
 });
+
+test("successive delayed writes on opposite keys cannot roll back a third denial", async () => {
+  const f = fixture();
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post(), post("stable")] : 403,
+  );
+  await f.source.getArchive();
+  f.advance(299_995);
+  const marker = pauseWrite(f, (key) => key.endsWith(":denied:hello"));
+  const first = f.source.getPost("hello");
+  await marker.started;
+  f.advance(1);
+  const tombstone = pauseWrite(
+    f,
+    (key, entry) => key.endsWith(":post:hello") && entry.tombstone,
+  );
+  const second = f.fresh().getPost("hello");
+  await tombstone.started;
+
+  f.advance(5);
+  const newer = f.fresh();
+  assert.equal((await newer.getArchive()).length, 2);
+  f.advance(1);
+  assert.equal(await newer.getPost("hello"), null);
+  for (const [write, pending] of [
+    [marker, first],
+    [tombstone, second],
+  ]) {
+    f.advance(1);
+    write.release();
+    assert.equal(await pending, null);
+    assert.deepEqual(
+      (await f.fresh().getArchive()).map((p) => p.slug),
+      ["stable"],
+    );
+  }
+});

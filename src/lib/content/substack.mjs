@@ -97,9 +97,14 @@ export function createSubstackSource({
       // write was suspended. Never propagate the old time to both keys.
       await refreshDenial(slug);
       try {
-        await cache?.set(key(`denied:${slug}`), denied.get(slug) ?? at, {
-          ttl,
-        });
+        const marker = key(`denied:${slug}`);
+        const sent = denied.get(slug) ?? at;
+        await cache?.set(marker, sent, { ttl });
+        // The marker can itself arrive late. Carry a newer tombstone
+        // forward once before another delayed writer can replace it.
+        await refreshDenial(slug);
+        const latest = denied.get(slug);
+        if (latest > sent) await cache?.set(marker, latest, { ttl });
       } catch {
         // The independent body tombstone still records this denial.
       }
