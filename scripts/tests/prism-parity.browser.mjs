@@ -129,19 +129,22 @@ test(
   "Back Page follows article fragments across spreads and single pages",
   { timeout: 90_000 },
   async (t) => {
+    // Synthetic posts need a local handler. BASE checks an existing site
+    // whose writing archive is outside the test runner's control.
+    if (process.env.BASE) return t.skip("requires a local writing fixture");
     if (skip || !SHELLS.includes("back-page") || ONLY === "fixtures")
       return t.skip(skip || "Back Page routes excluded");
     const { chromium: browserType } = await import("playwright-core");
     const { fixturePost } = await import("./lib/runtime-fixture.mjs");
     const article = [
       '<p><a id="citation" href="#note">Read note</a> <a href="#part">Contents</a></p>',
-      '<p><a href="https://buroojs.substack.com/p/second-post#part">Next post</a></p>',
+      '<p><a href="https://buroojs.substack.com/p/second-post#part">Next post</a> <a href="https://buroojs.substack.com/p/first-post#note">Absolute note</a></p>',
       '<ol id="contents">' +
         "<li>Text before the heading.</li>".repeat(70) +
         "</ol>",
       '<h2 id="part">Section</h2>',
       "<p>Text before the note.</p>".repeat(48),
-      '<details><summary>Footnotes</summary><p><a id="note" href="#citation">Return to text</a></p></details>',
+      '<details><summary>Footnotes</summary><p><a id="note" href="#citation">Return to text</a> <a href="https://buroojs.substack.com/p/first-post">Article start</a></p></details>',
     ].join("");
     const server = await serveRuntimeFixture({
       posts: ["first-post", "second-post"].map((slug) =>
@@ -219,6 +222,51 @@ test(
     await landed("citation");
     await spread.getByText("Next post").click();
     await landed("part", "second-post");
+
+    // Rebuilding a spread must reveal the targeted note even after focus
+    // has moved elsewhere, without returning keyboard focus to the note.
+    const url = server.base + "/writing/first-post?lens=back-page";
+    const desktop = { width: 1280, height: 800 };
+    const phone = { width: 390, height: 844 };
+    const note = spread.locator('[data-bp-fragment="ss-note"]');
+    async function resizeNote(key, size, mode) {
+      await page.keyboard.press(key);
+      await page.setViewportSize(size);
+      await page.waitForSelector('.bp-book[data-mode="' + mode + '"]');
+      assert.equal(await page.evaluate(() => location.hash), "#ss-note");
+      assert.ok(await note.isVisible());
+      assert.equal(
+        await note.evaluate((el) => el === document.activeElement),
+        false,
+      );
+    }
+    await page.setViewportSize(desktop);
+    await page.goto(url + "#ss-note");
+    await landed("note");
+    await resizeNote("Tab", phone, "single");
+
+    // Absolute links to this article can also drop the lens query. Both a
+    // direct return and a history return to a hashless URL start at page one.
+    await spread.getByText("Article start").click();
+    await page.waitForURL(server.base + "/writing/first-post");
+    const citation = spread.locator('[data-bp-fragment="ss-citation"]');
+    await citation.waitFor({ state: "visible" });
+    await page.goto(url);
+    await spread.getByText("Absolute note").click();
+    await landed("note");
+    await page.evaluate(() => history.back());
+    await page.waitForURL(url);
+    await citation.waitFor({ state: "visible" });
+    await page.evaluate(() => history.forward());
+    await landed("note");
+    await resizeNote("Shift+Tab", desktop, "spread");
+
+    // An unchanged URL must not drag the reader back after a manual turn.
+    await page.keyboard.press("PageUp");
+    await note.waitFor({ state: "detached" });
+    await page.setViewportSize(phone);
+    await page.waitForSelector('.bp-book[data-mode="single"]');
+    assert.equal(await note.count(), 0);
     assert.deepEqual(errors, []);
   },
 );

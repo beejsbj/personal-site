@@ -58,6 +58,7 @@ class App {
   paged!: Chapter;
   pagedRoute!: Route;
   view = 0;
+  private hash = location.hash;
   /** A loose sheet lying on top, for pages that aren't in the book. */
   sheet: Chapter | null = null;
   queue: Promise<unknown> = Promise.resolve();
@@ -176,11 +177,20 @@ class App {
     if (hit) return { target: hit.target, view: this.book.geo.spread ? Math.floor(hit.page / 2) : hit.page };
   }
 
+  /** A same-post link can clear the hash through Astro without a
+   * hashchange. Only reset the book when we actually leave a known target. */
+  private syncHash() {
+    const removed = !location.hash && this.current().fragments?.has(this.hash);
+    this.hash = location.hash;
+    return removed;
+  }
+
   /** A fragment can name a page that isn't in the document yet. */
-  followFragment(reset = false) {
+  followFragment() {
     if (this.sheet || this.busy || this.ctx.signal.aborted) return;
     const hit = this.fragment(this.paged);
-    if (!hit && !(reset && !location.hash)) return;
+    const reset = this.syncHash();
+    if (!hit && !reset) return;
     const view = hit?.view ?? 0;
     if (view !== this.view) {
       this.view = view;
@@ -230,6 +240,7 @@ class App {
       this.followFragment();
       return;
     }
+    const reset = this.syncHash();
     this.route = route;
     const ch = this.build(route);
     const land = this.landAtEnd;
@@ -262,7 +273,7 @@ class App {
     if (ch.key === this.paged.key) {
       this.paged = ch;
       this.pagedRoute = route;
-      this.view = hit?.view ?? Math.min(this.view, this.views(ch) - 1);
+      this.view = hit?.view ?? (reset ? 0 : Math.min(this.view, this.views(ch) - 1));
       this.book.place(this.pagesAt(ch, this.view));
       this.settle();
       return;
@@ -315,19 +326,23 @@ class App {
     if (focus && !this.ctx.face) this.focusPage(this.fragment(this.current())?.target);
   }
 
+  revealFragment(fragment: HTMLElement) {
+    for (let el = fragment.parentElement; el && el !== this.book.main; el = el.parentElement) {
+      if (el instanceof HTMLDetailsElement && !el.querySelector(":scope > summary")?.contains(fragment))
+        el.open = true;
+    }
+    // Opening a disclosure can change the measured height of this page.
+    const flow = fragment.closest<HTMLElement>(".bp-flow");
+    if (flow && flow.scrollHeight > flow.clientHeight + 2)
+      flow.closest(".bp-page")?.setAttribute("data-oversize", "");
+    fragment.scrollIntoView({ block: "nearest" });
+  }
+
   focusPage(fragment?: HTMLElement) {
     if (fragment && this.book.main.contains(fragment)) {
-      for (let el = fragment.parentElement; el && el !== this.book.main; el = el.parentElement) {
-        if (el instanceof HTMLDetailsElement && !el.querySelector(":scope > summary")?.contains(fragment))
-          el.open = true;
-      }
-      // Opening a disclosure can change the measured height of this page.
-      const flow = fragment.closest<HTMLElement>(".bp-flow");
-      if (flow && flow.scrollHeight > flow.clientHeight + 2)
-        flow.closest(".bp-page")?.setAttribute("data-oversize", "");
+      this.revealFragment(fragment);
       if (fragment.tabIndex < 0) fragment.tabIndex = -1;
       fragment.focus({ preventScroll: true });
-      fragment.scrollIntoView({ block: "nearest" });
       return;
     }
     const scope = this.sheet?.loose ?? this.book.main;
@@ -519,10 +534,10 @@ class App {
     const main = this.book.main;
     // Astro can push a same-page hash without a hashchange. Let the
     // router own history, then check the resulting URL after the click.
-    const follow = (href: string, reset = false) => {
+    const follow = (href: string) => {
       this.queue = this.queue.then(() => {
         if (href === location.href && this.paged.key === location.pathname.replace(/\/$/, ""))
-          this.followFragment(reset);
+          this.followFragment();
       });
     };
     main.addEventListener("click", (event) => {
@@ -532,11 +547,7 @@ class App {
       const href = link.href;
       requestAnimationFrame(() => follow(href));
     }, { signal });
-    addEventListener("hashchange", (event) => {
-      const old = new URL(event.oldURL, location.href);
-      const reset = old.pathname === location.pathname && this.paged.fragments?.has(old.hash);
-      follow(event.newURL, reset);
-    }, { signal });
+    addEventListener("hashchange", (event) => follow(event.newURL), { signal });
 
     // a finger drags the page over, and the leaf follows it
     let start: { x: number; y: number; t: number; id: number } | null = null;
@@ -634,6 +645,7 @@ class App {
     this.book.place(this.pagesAt(this.paged, this.view));
     this.renderShelf();
     this.settle(focused);
+    if (landing && !focused) this.revealFragment(landing.target);
   }
 }
 
