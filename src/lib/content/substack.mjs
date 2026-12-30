@@ -67,7 +67,8 @@ export function createSubstackSource({
     // for a body. Neither cache key can vouch for the other.
     try {
       const post = await cache?.get(key(`post:${slug}`));
-      if (post?.tombstone) at = Math.max(at ?? -Infinity, post.at);
+      const latest = post?.tombstone ? post.at : post?.deniedAt;
+      if (Number.isFinite(latest)) at = Math.max(at ?? -Infinity, latest);
     } catch {
       failed = true;
     }
@@ -160,6 +161,10 @@ export function createSubstackSource({
   }
   async function write(part, value, started) {
     const entry = { at: now(), value, started };
+    // A confirmed article may replace the only surviving tombstone if
+    // its independent marker failed. Preserve that date outside the body.
+    if (part.startsWith("post:") && denied.has(part.slice(5)))
+      entry.deniedAt = denied.get(part.slice(5));
     remember(part, entry);
     try {
       await cache?.set(key(part), entry, { ttl });
@@ -356,12 +361,15 @@ export function createSubstackSource({
       const page = arrayPage ? response : response?.posts;
       // An unrelated malformed item must not hide a sibling's revocation.
       // Scan the entire supplied page before rejecting any of its metadata.
+      // Missing audience invalidates the walk below without itself revoking
+      // an older confirmed copy. A negative publication flag still revokes.
       if (Array.isArray(page)) {
         for (const post of page) {
           if (
             typeof post?.slug === "string" &&
             SLUG.test(post.slug) &&
-            !published(post)
+            ((post.audience !== undefined && post.audience !== "everyone") ||
+              (post.is_published !== undefined && post.is_published !== true))
           )
             excluded.add(post.slug);
         }

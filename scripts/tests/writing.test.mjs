@@ -1062,3 +1062,61 @@ test("a failed marker write remains blocked after a different denial replaces th
     await assert.rejects(source.getPost("hello"), ContentUnavailable);
   }
 });
+
+test("a missing audience rejects the walk without revoking bounded, previously public data", async () => {
+  const f = fixture();
+  const known = await f.source.getPost("hello");
+  f.advance(300_001);
+  const malformed = (url) =>
+    url.pathname === "/api/v1/archive"
+      ? {
+          posts: [
+            post("unexpected"),
+            post("hello", {
+              title: "Unverified title",
+              audience: undefined,
+              is_published: true,
+            }),
+          ],
+          nextCursor: null,
+        }
+      : 503;
+  f.routes(malformed);
+  for (const source of [f.source, f.fresh()]) {
+    assert.deepEqual(
+      (await source.getArchive()).map((p) => p.data.title),
+      ["Title hello"],
+    );
+    assert.deepEqual(
+      (await source.getPosts()).map((p) => p.slug),
+      ["hello"],
+    );
+    assert.deepEqual(await source.getPost("hello"), known);
+  }
+  f.advance(3_300_000);
+  const cold = fixture();
+  cold.routes(malformed);
+  for (const source of [f.source, cold.source]) {
+    await assert.rejects(source.getArchive(), ContentUnavailable);
+    await assert.rejects(source.getPosts(), ContentUnavailable);
+    await assert.rejects(source.getPost("hello"), ContentUnavailable);
+  }
+});
+
+test("a body recheck cannot erase the only surviving evidence of a metadata denial", async () => {
+  const f = fixture();
+  await f.source.getPosts();
+  f.advance(1);
+  const set = f.cache.set;
+  f.cache.set = (key, value, options) => {
+    if (key.endsWith(":denied:hello")) throw new Error("marker unavailable");
+    return set(key, value, options);
+  };
+  f.routes(() => 403);
+  assert.equal(await f.source.getPost("hello"), null);
+  assert.deepEqual(await f.fresh().getPosts(), []);
+  f.advance(1);
+  f.routes(() => post("hello", { title: "Confirmed body" }));
+  assert.equal((await f.fresh().getPost("hello")).data.title, "Confirmed body");
+  assert.deepEqual(await f.fresh().getArchive(), []);
+});
