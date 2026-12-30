@@ -165,6 +165,7 @@ function harness({
   });
   const context = {
     exports: {},
+    queueMicrotask,
     window,
     document,
     NodeFilter: { SHOW_TEXT: 4 },
@@ -462,4 +463,93 @@ test("phones: text with no room anywhere still means no peek", () => {
   h.advance(h.PEEK.compact.firstDelay[0]);
   assert.equal(h.stage(), undefined);
   assert.equal(h.document.body.children.length, 0);
+});
+
+test("navigation removes the peek before the snapshot and pauses retries until abort", () => {
+  const h = harness();
+  h.advance(h.PEEK.firstDelay[0]);
+  assert.ok(h.stage());
+  const signal = new Surface();
+  h.document.emit("astro:before-preparation", { signal });
+  assert.equal(h.stage(), undefined);
+  assert.equal(h.timers.size, 0);
+  h.advance(h.PEEK.cooldown[1]);
+  assert.equal(
+    h.stage(),
+    undefined,
+    "history traversal can run without a cover",
+  );
+  signal.emit("abort");
+  h.advance(0);
+  assert.ok(h.stage(), "the original page can peek again");
+});
+
+test("a swap drops the old preparation listener and a cached page can resume", () => {
+  const h = harness();
+  const signal = new Surface();
+  h.document.emit("astro:before-preparation", { signal });
+  h.document.emit("astro:before-swap", { signal });
+  assert.equal(signal.count("abort"), 0);
+  assert.equal(h.timers.size, 0);
+  h.document.emit("astro:page-load");
+  h.document.emit("astro:before-preparation", { signal: new Surface() });
+  h.window.emit("pageshow", { persisted: true });
+  h.advance(h.PEEK.firstDelay[0]);
+  assert.ok(h.stage());
+  assert.equal(h.document.count("pointermove"), 1);
+});
+
+test("compact peeks let taps reach linked pictures and duck on document pointerdown", () => {
+  const css = readFileSync(
+    new URL("../../src/design/unique/PeekingInitials.astro", import.meta.url),
+    "utf8",
+  );
+  assert.match(css, /\.initial-peek \{[^}]*pointer-events: none/);
+  assert.doesNotMatch(css, /pointer-events: auto/);
+  const h = harness({ compact: true });
+  h.advance(h.PEEK.compact.firstDelay[0]);
+  h.document.emit("pointerdown");
+  assert.equal(h.letter().dataset.peek, "duck");
+});
+
+test("a pending preparation survives initial page-load and resumes on fallback", async () => {
+  const h = harness();
+  const event = { signal: new Surface(), loader: async () => { event.defaultPrevented = true; } };
+  h.document.emit("astro:before-preparation", event);
+  h.document.emit("astro:page-load");
+  h.advance(h.PEEK.firstDelay[1]);
+  assert.equal(h.stage(), undefined);
+  await event.loader();
+  h.advance(0);
+  assert.ok(h.stage());
+});
+
+test("a second traversal between swap and page-load blocks new peeks", () => {
+  const h = harness({ compact: true });
+  h.document.emit("astro:before-swap");
+  const signal = new Surface();
+  h.document.emit("astro:before-preparation", { signal });
+  h.document.emit("astro:page-load");
+  h.advance(h.PEEK.compact.firstDelay[0]);
+  assert.equal(h.stage(), undefined);
+  signal.emit("abort");
+  h.advance(0);
+  assert.ok(h.stage(), "the current page can peek again");
+});
+
+test("a late swap for an aborted traversal cannot release the newer pause", () => {
+  const h = harness({ compact: true });
+  const first = new Surface();
+  const second = new Surface();
+  h.document.emit("astro:before-preparation", { signal: first });
+  first.emit("abort");
+  h.document.emit("astro:before-preparation", { signal: second });
+  h.document.emit("astro:before-swap", { signal: first });
+  h.document.emit("astro:page-load");
+  h.advance(h.PEEK.compact.firstDelay[0]);
+  assert.equal(h.stage(), undefined, "the second snapshot is still pending");
+  second.emit("abort");
+  h.advance(0);
+  assert.ok(h.stage(), "resume on the page that actually swapped in");
+  assert.equal(h.document.count("pointermove"), 1);
 });

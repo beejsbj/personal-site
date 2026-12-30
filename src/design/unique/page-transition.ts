@@ -111,6 +111,9 @@ export function installPageTransition() {
   const motion = window.matchMedia(MOTION);
   const root = document.documentElement;
   let cover: HTMLElement | undefined;
+  let coveredBody: HTMLElement | undefined;
+  let finishCover: (() => void) | undefined;
+  let returnFocus: HTMLAnchorElement | undefined;
   // A pill or text link stands in for itself while its seed is up: the
   // cover takes the pointer, so the link loses its hover underneath.
   let restoreStand: (() => void) | undefined;
@@ -149,14 +152,39 @@ export function installPageTransition() {
     root.style.removeProperty("--page-y");
     if (!root.getAttribute("style")) root.removeAttribute("style");
   };
-  const drop = () => {
+  const releasePage = () => {
+    finishCover?.();
+    finishCover = undefined;
     restoreStand?.();
     restoreStand = undefined;
+    if (coveredBody) coveredBody.inert = false;
+    coveredBody = undefined;
+    returnFocus = undefined;
+  };
+  const drop = () => {
+    const focused = returnFocus;
+    releasePage();
     cover?.remove();
     cover = undefined;
     origin = undefined;
     unmark();
+    if (focused?.isConnected && document.activeElement === document.body)
+      focused.focus({ preventScroll: true });
   };
+
+  // The cover disappears under reduced motion. Also yield before Prism
+  // snapshots the body's inert state for its own independent hold.
+  motion.addEventListener("change", () => {
+    if (!motion.matches && cover) drop();
+  });
+  // A stalled route must not lock the page. Escape dismisses the cover,
+  // leaving the request and any subsequent navigation to the router.
+  document.addEventListener("keydown", (event) => {
+    if (cover && event.key === "Escape") drop();
+  });
+  document.addEventListener("prism:open", () => {
+    if (cover) drop();
+  });
 
   document.addEventListener("astro:before-preparation", (event) => {
     drop();
@@ -200,6 +228,7 @@ export function installPageTransition() {
 
     const element = buildCover(label);
     cover = element;
+    if (document.activeElement === clickedLink) returnFocus = clickedLink;
     element.dataset.tone = ball
       ? (link.dataset.tone ?? "peach")
       : link.classList.contains("ds-link--wine")
@@ -257,25 +286,45 @@ export function installPageTransition() {
     const width = face?.getBoundingClientRect().width ?? 0;
     if (width) element.style.setProperty("--page-ball-r", `${width / 2}px`);
     mark(root);
+    // The skip link also sits behind the cover, outside the site frame.
+    // Only release the body if this transition made it inert.
+    if (!document.body.inert) {
+      coveredBody = document.body;
+      coveredBody.inert = true;
+    }
 
     const title = element.querySelector(".page-cover__title");
     const played = new Promise<void>((resolve) => {
-      const timer = window.setTimeout(resolve, SAFETY_MS);
-      const done = () => {
+      // Animation can finish long before loading does. Bound the input
+      // hold even then, without canceling Astro's pending request.
+      const dismiss = () => {
+        if (cover === element) drop();
+      };
+      const timer = window.setTimeout(dismiss, SAFETY_MS);
+      finishCover = () => {
         window.clearTimeout(timer);
         resolve();
       };
       element.addEventListener("animationend", (end) => {
-        if (end.target === title) done();
+        if (end.target === title) resolve();
       });
-      event.signal.addEventListener("abort", () => {
-        if (cover === element) drop();
-        done();
-      });
+      event.signal.addEventListener("abort", dismiss, { once: true });
     });
+    // A prevented preparation falls back to a full navigation. That can
+    // leave this document in place (for instance, a 204 response).
+    const releaseFallback = () => {
+      if (event.defaultPrevented && cover === element) drop();
+    };
+    queueMicrotask(releaseFallback); // canceled dispatch skips the loader
     const load = event.loader;
     event.loader = async () => {
-      await Promise.all([load(), played]);
+      try {
+        await Promise.all([load(), played]);
+        releaseFallback();
+      } catch (error) {
+        if (cover === element) drop();
+        throw error;
+      }
     };
   });
 
@@ -285,8 +334,7 @@ export function installPageTransition() {
     // The old snapshot is already taken, so the link can come back (it may
     // be persisted into the next page).
     cover = undefined;
-    restoreStand?.();
-    restoreStand = undefined;
+    releasePage();
     if (!origin) return;
     mark(event.newDocument.documentElement);
     origin = undefined;

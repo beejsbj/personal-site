@@ -118,10 +118,9 @@ export function installInitialPeeks() {
   const timing = () => (compact.matches ? PEEK.compact : PEEK);
   let nextAt = readNext() ?? Date.now() + between(timing().firstDelay);
   writeNext(nextAt);
-  let cleanup: (() => void) | undefined;
+  let preparing: { signal: AbortSignal; resume: () => void } | undefined;
 
   function mount() {
-    cleanup?.();
     const controller = new AbortController();
     const { signal } = controller;
     const mountedAt = Date.now();
@@ -151,7 +150,7 @@ export function installInitialPeeks() {
     };
     const schedule = (at = nextAt) => {
       clearTimer();
-      if (!motion.matches) return;
+      if (!motion.matches || preparing) return;
       const now = Date.now();
       const wait = Math.max(at - now, mountedAt + timing().settle - now, 0);
       timer = setTimeout(() => attempt(false), wait);
@@ -295,7 +294,7 @@ export function installInitialPeeks() {
 
     const attempt = (forced: boolean) => {
       timer = undefined;
-      if (!motion.matches || active) return;
+      if (!motion.matches || active || preparing) return;
       // Only Daylight peeks: never over another lens, a prism face or the
       // open prism (where the page may be live on its face).
       const root = document.documentElement;
@@ -365,9 +364,6 @@ export function installInitialPeeks() {
       void letter.getBoundingClientRect();
       letter.dataset.peek = "in";
       active.hold = setTimeout(() => leave("out"), PEEK.hold);
-      letter.addEventListener("pointerenter", () => leave("duck"), {
-        signal,
-      });
     };
 
     // Noticed: an approaching pointer, a tap, a scroll.
@@ -442,15 +438,62 @@ export function installInitialPeeks() {
       );
     }
 
-    schedule();
-    cleanup = () => {
-      controller.abort();
+    const pause = () => {
       clearTimer();
       removeNow();
     };
+    schedule();
+    return { schedule, pause, controller };
   }
 
-  mount();
-  document.addEventListener("astro:before-swap", () => cleanup?.());
-  document.addEventListener("astro:page-load", mount);
+  let page: ReturnType<typeof mount> | undefined = mount();
+  const unmount = () => {
+    page?.controller.abort();
+    page?.pause();
+    page = undefined;
+  };
+  const remount = () => {
+    unmount();
+    page = mount();
+  };
+
+  // An aborted traversal can still swap while its successor loads. Keep
+  // the pause with the navigation signal, independent of the page mount.
+  document.addEventListener("astro:before-preparation", (event) => {
+    preparing?.resume();
+    const { signal } = event;
+    const resume = () => {
+      if (preparing?.signal !== signal) return;
+      signal.removeEventListener("abort", resume);
+      preparing = undefined;
+      page?.schedule();
+    };
+    preparing = { signal, resume };
+    page?.pause();
+    signal.addEventListener("abort", resume, { once: true });
+    queueMicrotask(() => {
+      if (event.defaultPrevented) resume();
+    });
+    const load = event.loader;
+    event.loader = async () => {
+      try {
+        await load();
+        if (event.defaultPrevented) resume();
+      } catch (error) {
+        resume();
+        throw error;
+      }
+    };
+  });
+  document.addEventListener("astro:before-swap", (event) => {
+    unmount();
+    if (preparing && preparing.signal === event.signal) preparing.resume();
+  });
+  document.addEventListener("astro:page-load", remount);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      preparing?.resume();
+      remount();
+    }
+  });
 }

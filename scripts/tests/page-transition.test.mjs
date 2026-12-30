@@ -146,3 +146,196 @@ test("pills and text swell as a pill, balls as a circle", () => {
     /\.page-cover__ball \{[^}]*max-width: var\(--page-ball-max\)/,
   );
 });
+
+/** Fire the router events with the cover animation completed immediately.
+ * Loading and swapping remain under the test's control. */
+function navigation(timer = () => 1, animate = true) {
+  class Element extends EventTarget {
+    inert = false;
+    dataset = {};
+    classList = { contains: () => false };
+    style = {
+      setProperty(name, value) { this[name] = value; },
+      removeProperty(name) { delete this[name]; },
+      getPropertyValue(name) { return this[name] ?? ""; },
+      getPropertyPriority() { return ""; },
+    };
+    getAttribute() {}
+    setAttribute() {}
+    removeAttribute() {}
+    hasAttribute() {
+      return false;
+    }
+    append() {}
+    remove() {}
+    closest() {
+      return this;
+    }
+    querySelector(selector) {
+      if (selector === ".page-cover__title" && animate) {
+        queueMicrotask(() => this.dispatchEvent(new Event("animationend")));
+        return this;
+      }
+      return null;
+    }
+  }
+  const body = new Element();
+  const document = Object.assign(new EventTarget(), {
+    body,
+    documentElement: new Element(),
+    createElement: () => new Element(),
+  });
+  const motion = Object.assign(new EventTarget(), { matches: true });
+  const window = Object.assign(new EventTarget(), {
+    innerHeight: 800,
+    innerWidth: 1200,
+    matchMedia: () => motion,
+    setTimeout: timer,
+    clearTimeout() {},
+  });
+  const context = {
+    exports: {},
+    document,
+    window,
+    queueMicrotask,
+    Element,
+    getComputedStyle: () => ({ fontSize: "18px" }),
+  };
+  vm.runInNewContext(compiled, context);
+  context.exports.installPageTransition();
+  const prepare = (loader = async () => {}, navigationType = "push") => {
+    const controller = new AbortController();
+    const sourceElement = Object.assign(
+      new Element(),
+      link({ ball: true, box: rect(0, 0, 80, 80) }),
+    );
+    const event = Object.assign(new Event("astro:before-preparation", { cancelable: true }), {
+      sourceElement,
+      navigationType,
+      signal: controller.signal,
+      loader,
+    });
+    document.dispatchEvent(event);
+    return { abort: () => controller.abort(), load: event.loader, event };
+  };
+  const swap = () =>
+    document.dispatchEvent(
+      Object.assign(new Event("astro:before-swap"), {
+        newDocument: { documentElement: new Element() },
+      }),
+    );
+  const restore = () =>
+    window.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+  return { body, prepare, swap, restore, motion, document };
+}
+
+test("a slow cover blocks keyboard input until the outgoing page swaps", async () => {
+  const page = navigation();
+  const destination = Promise.withResolvers();
+  const pending = page.prepare(() => destination.promise).load();
+  await Promise.resolve();
+  assert.equal(page.body.inert, true, "still covered after the animation");
+  destination.resolve();
+  await pending;
+  assert.equal(page.body.inert, true, "still covered before the snapshot");
+  page.swap();
+  assert.equal(page.body.inert, false);
+  page.prepare(undefined, "traverse");
+  assert.equal(page.body.inert, false, "no cover on history traversal");
+});
+
+test("cover cleanup restores only the input it blocked", async () => {
+  const page = navigation();
+  page.prepare().abort();
+  assert.equal(page.body.inert, false);
+  const failed = page.prepare(async () => {
+    throw new Error("failed");
+  });
+  await assert.rejects(failed.load(), /failed/);
+  assert.equal(page.body.inert, false);
+  page.prepare();
+  failed.abort();
+  assert.equal(page.body.inert, true, "stale abort left the next cover alone");
+  page.restore();
+  assert.equal(page.body.inert, false);
+  page.body.inert = true;
+  page.prepare().abort();
+  assert.equal(page.body.inert, true, "already inert before preparation");
+});
+
+test("a prevented preparation releases input without a swap or abort", async () => {
+  const page = navigation();
+  const fallback = page.prepare(async () => fallback.event.preventDefault());
+  const style = fallback.event.sourceElement.style;
+  assert.equal(style.opacity, "0");
+  await fallback.load();
+  assert.equal(style.opacity, "", "the original ball is visible after fallback");
+  assert.equal(fallback.event.signal.aborted, false);
+  assert.equal(page.body.inert, false);
+  const canceled = page.prepare();
+  canceled.event.preventDefault();
+  await Promise.resolve();
+  assert.equal(page.body.inert, false, "a canceled dispatch skips the loader");
+});
+
+test("a covered page yields to reduced motion and to a new Prism hold", () => {
+  const page = navigation();
+  page.prepare();
+  assert.equal(page.body.inert, true);
+  page.motion.matches = false;
+  page.motion.dispatchEvent(new Event("change"));
+  assert.equal(page.body.inert, false, "the cover is no longer visible");
+
+  page.motion.matches = true;
+  const pending = page.prepare();
+  assert.equal(page.body.inert, true);
+  page.document.dispatchEvent(new Event("prism:open"));
+  assert.equal(page.body.inert, false, "Prism must capture an interactive body");
+  page.body.inert = true;
+  pending.abort();
+  assert.equal(page.body.inert, true, "the old cover cannot release Prism's hold");
+});
+
+test("Escape releases input while Astro still waits for the destination", async () => {
+  const page = navigation();
+  const destination = Promise.withResolvers();
+  const pending = page.prepare(() => destination.promise).load();
+  await Promise.resolve();
+  assert.equal(page.body.inert, true);
+  page.document.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+  assert.equal(page.body.inert, false);
+  destination.resolve();
+  await pending;
+  assert.equal(page.body.inert, false);
+});
+
+test("a dismissed cover does not wait for its animation timer", async () => {
+  const page = navigation(undefined, false);
+  const pending = page.prepare().load();
+  page.document.dispatchEvent(new Event("prism:open"));
+  const result = await Promise.race([
+    pending.then(() => "dismissed"),
+    new Promise((resolve) => setImmediate(() => resolve("waiting"))),
+  ]);
+  assert.equal(result, "dismissed");
+  assert.equal(page.body.inert, false);
+});
+
+test("a stalled load releases input without Escape and cannot drop a later cover", async () => {
+  const timers = [];
+  const page = navigation((callback, ms) => timers.push({ callback, ms }));
+  const destination = Promise.withResolvers();
+  const pending = page.prepare(() => destination.promise).load();
+  await Promise.resolve();
+  assert.equal(page.body.inert, true);
+  assert.equal(timers[0].ms, 2000);
+  timers[0].callback();
+  assert.equal(page.body.inert, false, "no input required to recover");
+  page.prepare();
+  timers[0].callback();
+  destination.resolve();
+  await pending;
+  assert.equal(page.body.inert, true, "the new cover owns the hold");
+});
