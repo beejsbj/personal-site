@@ -26,9 +26,16 @@ export function prewarmShell(lens: string) {
 const SHELL_TIMEOUT_MS = 5_000;
 // This request may have started in prewarmShell. Abort it at the source
 // so a stalled request leaves the loader's pending map and a retry can run.
-const contentLoader = createContentLoader((input, init) =>
-  fetch(input, { ...init, signal: AbortSignal.timeout(SHELL_TIMEOUT_MS) }),
-);
+function createShellLoader() {
+  return createContentLoader((input, init) => {
+    const controller = new AbortController();
+    // Keep the deadline through response.json(), including in browsers
+    // without AbortSignal.timeout.
+    window.setTimeout(() => controller.abort(), SHELL_TIMEOUT_MS);
+    return fetch(input, { ...init, signal: controller.signal });
+  });
+}
+let contentLoader = createShellLoader();
 let fixtureContent: SiteContent | undefined;
 /** `stale`: a page change within a mounted shell need not wait on the
  * network; content refreshes behind it. Writing always asks fresh. */
@@ -141,10 +148,12 @@ async function mount(lens: string) {
   // mounting after the deadline, even if the visitor retries the same lens.
   let timer = 0;
   const deadline = new Promise<never>((_, reject) => {
-    timer = window.setTimeout(
-      () => reject(new Error("Lens shell timed out.")),
-      SHELL_TIMEOUT_MS,
-    );
+    timer = window.setTimeout(() => {
+      // A queued visit can start before the fetch abort reaches the
+      // pending map. Retire that map before releasing the next visit.
+      contentLoader = createShellLoader();
+      reject(new Error("Lens shell timed out."));
+    }, SHELL_TIMEOUT_MS);
   });
   try {
     if (active?.lens === lens) {
