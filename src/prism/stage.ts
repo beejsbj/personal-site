@@ -11,7 +11,7 @@
 import { LENSES, type Lens } from "./lenses";
 import { FACE_PARAM, currentLens, setLens } from "./lens-state";
 import { holdPage, type LivePage } from "./live-page";
-import { prewarmShell } from "./shell-runtime";
+import { hasShell, prewarmShell } from "./shell-runtime";
 import {
   BODY_Y,
   EYE_Y,
@@ -221,10 +221,16 @@ export function createPrism(): Prism {
     const hostRange = Math.max(html.scrollHeight - innerHeight, 1);
 
     await loaded;
-    await shellsReady(frames);
+    const readyToOpen = await shellsReady(frames);
     // Torn down while the faces loaded (a navigation, a lens change): leave
     // the page as it is, not held and inert under a prism that is gone.
     if (stage !== root) return;
+    if (!readyToOpen) {
+      // Leave the page usable and let the visitor try again. The dormant
+      // previews can finish loading without showing a blank face.
+      onClose?.();
+      return;
+    }
 
     const layout = () => {
       geometry = measure();
@@ -589,16 +595,20 @@ function applyGeometry(root: HTMLElement, geometry: Geometry) {
  * wait briefly for them so the camera never moves over half-built faces. */
 function shellsReady(faces: (HTMLIFrameElement | null)[], timeout = 1500) {
   const start = performance.now();
-  return new Promise<void>((resolve) => {
+  return new Promise<boolean>((resolve) => {
     const check = () => {
-      const pending = faces.some((face) => {
-        const root = face?.contentDocument?.documentElement;
+      const ready = faces.every((face, i) => {
+        const root = face
+          ? face.contentDocument?.documentElement
+          : document.documentElement;
+        const lens = LENSES[i].id;
+        // A frame may still be about:blank or have fallen back to Daylight.
         return (
-          root?.hasAttribute("data-lens-shell") &&
-          !root.hasAttribute("data-shell-ready")
+          root?.dataset.lens === lens &&
+          (!hasShell(lens) || root.hasAttribute("data-shell-ready"))
         );
       });
-      if (!pending || performance.now() - start > timeout) resolve();
+      if (ready || performance.now() - start > timeout) resolve(ready);
       else setTimeout(check, 50);
     };
     check();
