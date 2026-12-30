@@ -19,7 +19,10 @@ const { media = [], ...data } = Astro.props;
 {media.length > 0 && (
   <div class="media-rail" {...data}>
     {media.map((item) => (
-      <figure class="media-rail__item">
+      <figure class:list={[
+          "media-rail__item",
+          { "media-rail__item--portrait": item.width && item.height && item.height > item.width },
+        ]}>
         {item.type === "video" ? (
           <video controls muted playsinline preload="metadata">
             <source src={item.src} />

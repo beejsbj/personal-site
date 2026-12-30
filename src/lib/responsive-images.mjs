@@ -5,6 +5,7 @@ const covers = [400, 800, 1200];
 export const variants = new Map([
   ["/images/burooj4.jpg", [160, 320, 480, 640]],
   ["/images/projects/dayshaper.png", covers],
+  ["/images/speedbreaker/hero.png", covers],
   ["/images/projects/conduit-market.jpg", [400, 670]],
   ["/images/projects/api3-ecosystem.jpg", covers],
   ["/images/projects/flashcards.png", covers],

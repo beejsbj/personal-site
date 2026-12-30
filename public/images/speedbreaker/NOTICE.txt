@@ -1,0 +1,7 @@
+Speedbreaker artwork and example screens
+https://github.com/beejsbj/speedbreaker/tree/00cb408cebfa531b672b704a2fd81cf9aac3173b
+
+The PNG files are unmodified copies of docs/brand/hero.png and
+docs/design/screenshots/{overlay-01-breath,overlay-03-choices-ready,settings-01-home-on}.png.
+The build resizes and encodes the hero as WebP for project lists.
+Distributed under the Apache License, Version 2.0. See the accompanying LICENSE.
