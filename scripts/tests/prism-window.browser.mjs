@@ -17,9 +17,8 @@
  * view, Back Page's book coming onto the desk or ink being written in, and
  * Hion's arriving page. Same server and Chromium as prism-parity.browser.mjs. */
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { findChromium, launchChromium } from "./lib/chromium.mjs";
 import test from "node:test";
 import { serveRuntimeFixture } from "./lib/runtime-fixture.mjs";
 
@@ -33,24 +32,6 @@ const SIZES = {
     hasTouch: true,
   },
 };
-
-function chromium() {
-  if (process.env.PRISM_CHROMIUM) return process.env.PRISM_CHROMIUM;
-  const cache = join(homedir(), "Library/Caches/ms-playwright");
-  if (!existsSync(cache)) return null;
-  const found = readdirSync(cache)
-    .filter((name) => name.startsWith("chromium_headless_shell-"))
-    .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))
-    .map((name) =>
-      join(
-        cache,
-        name,
-        "chrome-headless-shell-mac-arm64/chrome-headless-shell",
-      ),
-    )
-    .find((path) => existsSync(path));
-  return found ?? null;
-}
 
 /** Runs in every frame (the page and each face): logs each entrance as it
  * starts. */
@@ -256,22 +237,106 @@ const faceEntrances = (page) =>
     ),
   );
 
-const executable = chromium();
-const skip = executable
+const skip = findChromium()
   ? false
   : "no Chromium: set PRISM_CHROMIUM or install a Playwright headless shell";
+
+async function checkBypass(page, lens, key = "Tab") {
+  const url = page.url();
+  const historyLength = await page.evaluate(() => history.length);
+  const main = await page.getByRole("main").getAttribute("id");
+  await page.keyboard.press(key);
+  assert.equal(
+    await page.evaluate(() => document.activeElement.getAttribute("href")),
+    `#${main}`,
+    "the first keyboard stop targets the visible main",
+  );
+  if (lens === "cut-paper")
+    assert.equal(
+      await page.locator("a:focus").textContent(),
+      (await page.locator(".skip-link").textContent()).trim(),
+    );
+  // A focused link can still be translated offscreen or behind the toolbar.
+  await until(page, "skip link is obscured", () => {
+    const link = document.activeElement;
+    const { x, y, width, height } = link.getBoundingClientRect();
+    return (
+      link.checkVisibility({ opacityProperty: true }) &&
+      x >= 0 &&
+      y >= 0 &&
+      x + width <= innerWidth &&
+      y + height <= innerHeight &&
+      document.elementFromPoint(x + width / 2, y + height / 2) === link
+    );
+  });
+  await page.keyboard.press("Enter");
+  // Back Page may focus the heading inside its book.
+  assert.equal(
+    await page.evaluate((lens) => {
+      const active = document.activeElement;
+      return lens === "back-page" ? active.closest("main")?.id : active.id;
+    }, lens),
+    main,
+  );
+  if (lens === "daylight") assert.equal(page.url(), `${url}#${main}`);
+  else {
+    assert.equal(page.url(), url);
+    assert.equal(await page.evaluate(() => history.length), historyLength);
+  }
+}
+
+test(
+  "keyboard skip links reach the active lens at 360px",
+  { skip, timeout: 120_000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    try {
+      for (const lens of LENSES)
+        await t.test(lens, async () => {
+          const page = await browser.newPage({
+            viewport: { width: 360, height: 780 },
+            reducedMotion: "reduce",
+          });
+          try {
+            await page.goto(`${server.base}/?lens=${lens}`);
+            if (lens !== "daylight")
+              await page.waitForSelector("html[data-shell-ready]");
+            await checkBypass(page, lens);
+            if (lens !== "cut-paper") return;
+
+            await page.click('.cp-browser [href="/projects"]');
+            await page.waitForSelector('#cp-main [data-screen="projects"]');
+            for (const screen of ["home", "projects"]) {
+              if (screen === "home") await page.goBack();
+              else await page.goForward();
+              await page.waitForSelector(`#cp-main [data-screen="${screen}"]`);
+              // Route changes focus the heading. Step back from the toolbar.
+              await page.focus(".cp-logo");
+              await checkBypass(page, lens, "Shift+Tab");
+            }
+          } finally {
+            await page.close();
+          }
+        });
+    } finally {
+      await browser.close();
+    }
+  },
+);
 
 test(
   "pulling out and stepping back in is one window",
   { skip, timeout: 20 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     assert.ok(
       existsSync("dist/client/index.html"),
       "build first: dist/client is missing",
     );
     const server = await serveRuntimeFixture();
-    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => server.close());
+    const browser = await launchChromium();
     try {
       for (const size of Object.keys(SIZES))
         for (const lens of LENSES) {
@@ -385,7 +450,6 @@ test(
         }
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
@@ -431,9 +495,9 @@ test(
   "turning the prism paints no face late",
   { skip, timeout: 20 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
-    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => server.close());
+    const browser = await launchChromium();
     try {
       for (const size of [...Object.keys(SIZES), "desktop-2x"])
         for (const lens of size === "desktop-2x" ? ["daylight"] : LENSES)
@@ -446,7 +510,6 @@ test(
           });
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
@@ -489,10 +552,9 @@ test(
   "lure counts visible time and remains usable when storage access throws",
   { skip, timeout: 90000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
     t.after(() => server.close());
-    const browser = await browserType.launch({ executablePath: executable });
+    const browser = await launchChromium();
     t.after(() => browser.close());
     const page = await browser.newPage({ hasTouch: true });
     const errors = [];
@@ -544,10 +606,10 @@ test(
     skip: skip || (LENSES.includes("cut-paper") ? false : "no cut-paper"),
     timeout: 5 * 60_000,
   },
-  async () => {
-    const { chromium: browserType } = await import("playwright-core");
+  async (t) => {
     const server = await serveRuntimeFixture();
-    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => server.close());
+    const browser = await launchChromium();
     try {
       const context = await browser.newContext({ ...SIZES.desktop });
       await context.addInitScript((all) => {
@@ -627,7 +689,6 @@ test(
       await context.close();
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
@@ -699,9 +760,9 @@ test(
   "the live page turns in lockstep with the prism",
   { skip, timeout: 5 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
-    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => server.close());
+    const browser = await launchChromium();
     try {
       for (const size of Object.keys(SIZES))
         await t.test(size, async () => {
@@ -731,7 +792,6 @@ test(
         });
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
