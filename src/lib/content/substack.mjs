@@ -64,32 +64,42 @@ export function createSubstackSource({
   // withdrawal records write-only for denials. A separate receipt lets a
   // reader distinguish an uneventful miss from a hidden withdrawal. Losing
   // a receipt never authorizes cached data or resets a withdrawal.
-  async function receipt(slug, initialize) {
+  async function receipt(slug, initialize, walkStarted = -Infinity) {
     if (!cache) return { id: "local" };
     try {
       const name = key(`access:${slug}`);
       const access = await cache.get(name);
-      if (access?.id || !initialize || denied.has(slug)) return access;
+      // Only a complete walk begun strictly after a withdrawal can replace
+      // lost proof. A new id never matches a pre-withdrawal body or listing.
+      if (
+        access?.id ||
+        !initialize ||
+        (denied.has(slug) && gone(slug, walkStarted))
+      )
+        return access;
       await cache.set(name, { id: crypto.randomUUID() }, { ttl: denialTtl });
       return await cache.get(name);
     } catch {
       return null;
     }
   }
-  async function authorize(entry) {
+  async function authorize(entry, walkStarted) {
     if (!cache) return;
     const ids = new Map();
     await inBatches(entry.value, async ({ slug }) => {
-      ids.set(slug, (await receipt(slug, true))?.id ?? null);
+      ids.set(slug, (await receipt(slug, true, walkStarted))?.id ?? null);
     });
     entry.receipts = entry.value.map(({ slug }) => ids.get(slug));
   }
-  async function refreshDenial(slug, initialize = false, onMissing) {
+  async function refreshDenial(
+    slug,
+    { initialize = false, onMissing, checkIntent = true } = {},
+  ) {
     const access = await receipt(slug, initialize);
     if (!cache) return access;
     if (!access?.id) onMissing?.();
     let failed = false;
-    let recorded = false;
+    let recorded = -Infinity;
     for (const part of ["denied", "post"]) {
       try {
         const record = await cache.get(key(`${part}:${slug}`));
@@ -99,17 +109,29 @@ export function createSubstackSource({
             ? record.at
             : record?.deniedAt;
         if (Number.isFinite(at)) {
-          recorded = true;
+          recorded = Math.max(recorded, at);
           if (at > (denied.get(slug) ?? -Infinity)) denied.set(slug, at);
         }
       } catch {
         failed = true;
       }
     }
-    if (recorded && access?.at > denied.get(slug)) denied.set(slug, access.at);
-    return failed || !access?.id || (access.changed && !recorded)
-      ? null
-      : access;
+    if (access?.changed && !Number.isFinite(recorded)) return null;
+    if (access?.at > denied.get(slug)) denied.set(slug, access.at);
+    if (checkIntent) {
+      try {
+        const intent = await cache.get(key(`withdrawing:${slug}`));
+        if (intent && intent.at > recorded) {
+          denied.set(slug, Math.max(intent.at, denied.get(slug) ?? -Infinity));
+          // A later walk can start while all the denial writes are stalled.
+          // Do not trust its old receipt until the withdrawal has settled.
+          if (!(await cache.get(key(`settled:${intent.id}`)))) return null;
+        }
+      } catch {
+        return null;
+      }
+    }
+    return failed || !access?.id ? null : access;
   }
   async function discardBody(slug) {
     memory.delete(`post:${slug}`);
@@ -123,10 +145,23 @@ export function createSubstackSource({
   // Each withdrawal record can invalidate a reader independently. Never
   // wait for the other writes or best-effort eviction to signal the change.
   let revision;
+  let verifiedArchiveRevision;
+  const revisionId = (value) => value?.id ?? value;
   const changes = () => (cache ? cache.get(key("revision")) : revision);
   async function changed() {
     revision = crypto.randomUUID();
     await cache?.set(key("revision"), revision, { ttl: denialTtl });
+  }
+  async function verifyArchiveWithdrawal() {
+    const intent = await cache.get(key("archive-withdrawing"));
+    if (!intent) return;
+    const denial = await cache.get(key("archive-denied"));
+    const committed = denial?.id === intent.id || denial?.at > intent.at;
+    if (!committed && !(await cache.get(key(`settled:${intent.id}`))))
+      throw uncertain();
+    const current = await publication();
+    if (!current || current.tombstone || began(current) <= intent.at)
+      throw uncertain();
   }
   async function verified(check) {
     for (let i = 0; i < 2; i++) {
@@ -136,51 +171,84 @@ export function createSubstackSource({
         before = await changes();
         if (!before) throw uncertain();
       }
-      if (before?.withdrawing) throw uncertain();
-      const result = await check();
-      if (before === (await changes())) return result;
+      // A scoped reservation only blocks its own slug. Legacy or archive
+      // markers have no such proof, so no list can be verified under them.
+      if (before?.withdrawing && !before.slug) throw uncertain();
+      const id = revisionId(before);
+      if (cache && verifiedArchiveRevision !== id) {
+        await verifyArchiveWithdrawal();
+        verifiedArchiveRevision = id;
+      }
+      const result = await check(id);
+      const after = await changes();
+      if (!after) throw uncertain();
+      if (id === revisionId(after)) return result;
+      if (after.withdrawing) throw uncertain();
     }
     throw uncertain();
   }
-  async function recordDenials(records) {
-    // Invalidate the previous revision before exposing the first record.
-    // While its acknowledgement is outstanding there is no safe snapshot.
-    // Each completed record publishes a fresh revision below.
+  async function recordDenials(intent, records, slug) {
+    // Reserve the target before invalidating readers. Another writer may
+    // advance the revision, but it cannot clear this withdrawal. The timestamp
+    // also protects older listings and bodies if every regular write fails.
+    let reserved = false;
     try {
-      await cache?.set(key("revision"), { withdrawing: true }, { ttl });
+      const part = slug ? `withdrawing:${slug}` : "archive-withdrawing";
+      await cache?.set(key(part), intent, { ttl: denialTtl });
+      reserved = true;
+    } catch {
+      // Still try the independent records below.
+    }
+    // Stop reads spanning the change before exposing any record. New reads
+    // can verify siblings even if the cache rejects every subsequent write.
+    try {
+      const marker =
+        reserved && slug
+          ? { withdrawing: true, id: intent.id, slug }
+          : { withdrawing: true };
+      await cache?.set(key("revision"), marker, { ttl });
     } catch {
       // Still persist the independent denials on a best-effort cache.
     }
-    await Promise.allSettled(
+    const writes = await Promise.allSettled(
       records.map(async ([part, record]) => {
         await cache?.set(key(part), record, { ttl: denialTtl });
         await changed();
       }),
     );
+    // Only a failed write needs separate completion evidence. Never clear
+    // another writer's reservation by updating the shared target in place.
+    if (reserved && writes.some((write) => write.status === "rejected")) {
+      try {
+        await cache?.set(key(`settled:${intent.id}`), true, { ttl: denialTtl });
+      } catch {
+        // The reservation still excludes the affected content.
+      }
+    }
   }
   async function revoke(slugs, at = now()) {
     for (const slug of slugs)
       denied.set(slug, Math.max(at, denied.get(slug) ?? at));
     await inBatches([...slugs], async (slug) => {
-      // Each denial changes the receipt exactly once. A delayed receipt
-      // can invalidate a newer listing, never re-authorize an older one.
       const time = denied.get(slug);
+      const intent = { id: crypto.randomUUID(), at: time };
       const records = [
         [`post:${slug}`, { at: time, tombstone: true }],
         [`denied:${slug}`, time],
-        [
-          `access:${slug}`,
-          { id: crypto.randomUUID(), changed: true, at: time },
-        ],
+        [`access:${slug}`, { ...intent, changed: true }],
       ];
-      await recordDenials(records);
+      await recordDenials(intent, records, slug);
       await discardBody(slug);
     });
   }
+  // A reservation precedes its revision change. Once checked, an unchanged
+  // snapshot at the same revision needs only the three regular record reads.
+  const checkedRevision = new WeakMap();
   async function listedPosts(
     snapshot,
     requireComplete,
     refreshMissing = false,
+    revision,
   ) {
     const started = began(snapshot);
     const cutoff = now() - denialWindow;
@@ -188,10 +256,15 @@ export function createSubstackSource({
     const unresolved = new Set();
     let missing = false;
     if (cache) {
+      const checkIntent =
+        !revision || checkedRevision.get(snapshot) !== revision;
       await inBatches(Array.from(snapshot.value.keys()), async (index) => {
         const { slug } = snapshot.value[index];
-        const access = await refreshDenial(slug, false, () => {
-          if (!gone(slug, started)) missing = true;
+        const access = await refreshDenial(slug, {
+          checkIntent,
+          onMissing() {
+            if (!gone(slug, started)) missing = true;
+          },
         });
         if (!access || access.id !== snapshot.receipts?.[index])
           unresolved.add(slug);
@@ -206,6 +279,8 @@ export function createSubstackSource({
         if (!gone(slug, started))
           throw new ContentUnavailable("Archive access could not be verified.");
     }
+    if (revision && [...unresolved].every((slug) => gone(slug, started)))
+      checkedRevision.set(snapshot, revision);
     return visible;
   }
   async function read(part) {
@@ -285,11 +360,11 @@ export function createSubstackSource({
         previous?.value?.map(({ slug }, i) => [slug, previous.since[i]]),
       );
       entry.since = entry.value.map(({ slug }) => prior.get(slug) ?? id);
-      await authorize(entry);
+      await authorize(entry, entry.started);
     }
     if (entry.tombstone) {
       lastComplete = entry;
-      await recordDenials([
+      await recordDenials(entry, [
         ["archive-denied", entry],
         ["publication", entry],
       ]);
@@ -311,6 +386,10 @@ export function createSubstackSource({
     const head = { id, started: entry.started, after: entry.after };
     await cache.set(key("publication"), head, { ttl: denialTtl });
     if ((await cache.get(key("proposal"))) === id) {
+      // The pointer now selects an empty slot. Invalidate readers of its
+      // predecessor before making the new complete list visible, even if
+      // the notification after publication is delayed.
+      await changed();
       await cache.set(key(`${id}:archive`), entry, { ttl: denialTtl });
     }
     const committed = await latestArchive();
@@ -411,14 +490,14 @@ export function createSubstackSource({
       const slug = part.startsWith("post:") ? part.slice(5) : null;
       const entry = await read(part);
       const previous =
-        slug && entry && entry.publication !== context ? undefined : entry;
+        slug && entry && entry.publication !== context() ? undefined : entry;
       if (!force && previous?.value && age(previous) < FRESH) return previous;
       try {
         const started = now();
         const value = slug
           ? await loadBody(slug, load)
           : await load(previous?.value);
-        return await write(part, value, started, entry, context);
+        return await write(part, value, started, entry, context?.());
       } catch (error) {
         const transient =
           !(error instanceof SourceError) ||
@@ -653,8 +732,13 @@ export function createSubstackSource({
   async function completeIndex(requireComplete = false) {
     let snapshot = await cached("archive", archive);
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { posts, head } = await verified(async () => ({
-        posts: await listedPosts(snapshot, requireComplete, attempt === 0),
+      const { posts, head } = await verified(async (revision) => ({
+        posts: await listedPosts(
+          snapshot,
+          requireComplete,
+          attempt === 0,
+          revision,
+        ),
         head: await publication(),
       }));
       if (!posts) {
@@ -722,11 +806,13 @@ export function createSubstackSource({
     !snapshot.value.some((post) => post.slug === slug);
   const postContext = (snapshot, slug, access) =>
     JSON.stringify([membership(snapshot, slug), access?.id]);
-  const postAccess = (slug, started) =>
-    verified(() => checkPost(slug, started));
+  async function postAccess(slug, started) {
+    const check = await verified(() => checkPost(slug, started));
+    if (!check.access && !check.revoked) throw uncertain();
+    return check;
+  }
   async function checkPost(slug, started) {
     const access = await refreshDenial(slug);
-    if (!access && !gone(slug, started)) throw uncertain();
     const snapshot = await latestArchive(true);
     const removed =
       snapshot &&
@@ -768,11 +854,8 @@ export function createSubstackSource({
       // Stale lists cannot rule out a new public article API response.
       if (authoritative) return null;
     }
-    const access = await refreshDenial(
-      slug,
-      !snapshot || snapshot.pending || absent,
-    );
-    const context = postContext(snapshot, slug, access);
+    let access = await refreshDenial(slug);
+    const context = () => postContext(snapshot, slug, access);
     try {
       const before = denied.get(slug);
       let confirmed = false;
@@ -785,7 +868,7 @@ export function createSubstackSource({
             snapshot?.pending ||
             denied.has(slug) ||
             prior?.tombstone ||
-            (prior && prior.publication !== context) ||
+            (prior && prior.publication !== context()) ||
             absent;
           const onSite = new Set(posts.map((post) => post.slug));
           let full;
@@ -822,6 +905,11 @@ export function createSubstackSource({
             canonical: entry.data.canonical,
             onSite,
           });
+          // Unknown URLs need no receipt until the API confirms public bytes.
+          // loadBody still checks for a withdrawal across this entire fetch.
+          if (!access && (!snapshot || snapshot.pending || absent))
+            access = await refreshDenial(slug, { initialize: true });
+          if (!access) throw uncertain();
           return {
             ...entry,
             data: {
@@ -883,30 +971,31 @@ export function createSubstackSource({
     if (slug === null) return { posts: await getPosts() };
     const started = now();
     const article = await readPost(slug).catch(() => undefined);
+    const siblings = (posts) => posts?.filter((post) => post.slug !== slug);
     if (!article)
-      return { entry: article, posts: await getPosts().catch(() => undefined) };
+      return {
+        entry: article,
+        posts: siblings(await getPosts().catch(() => undefined)),
+      };
     const { index, entry } = await verified(async () => {
       const index = await getIndex().catch(() => undefined);
       const { snapshot, access, revoked } = await checkPost(slug, started);
+      if (snapshot?.pending || snapshot?.tombstone) throw uncertain();
       if (revoked) return { index, entry: null };
       if (
-        snapshot?.pending ||
         !access ||
         article.publication !== postContext(snapshot, slug, access)
       )
-        throw uncertain();
+        return { index };
       return { index, entry: article.value };
     });
     // Even the final revision read can outlast either stale deadline.
-    if (
-      (entry && age(article) >= MAX_STALE) ||
-      (index && now() - index.listedAt >= MAX_STALE)
-    )
-      throw uncertain();
-    const posts = index?.posts;
+    if (index && now() - index.listedAt >= MAX_STALE) throw uncertain();
+    if (entry && age(article) < MAX_STALE)
+      return { entry, posts: index?.posts };
     return {
-      entry,
-      posts: entry ? posts : posts?.filter((p) => p.slug !== slug),
+      entry: entry === null ? null : undefined,
+      posts: siblings(index?.posts),
     };
   }
   return { getPosts, getPost, getArchive, revokedSince, getPrismWriting };

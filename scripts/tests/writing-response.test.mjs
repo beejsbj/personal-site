@@ -188,5 +188,60 @@ test("Prism checks the whole response across the final article lookup", async (t
       }
     });
   }
+  for (const failure of ["access", "body age"]) {
+    await t.test(
+      `article-only ${failure} failure keeps safe siblings`,
+      async (t) => {
+        const slug = failure === "access" ? "unknown-access" : "old-body";
+        const url = api + "?writing=" + slug;
+        const selected = fixturePost(slug, {
+          body_html: "<p>Private article text</p>",
+          cover_image: "https://covers.invalid/private.jpg",
+        });
+        server.state.denied = undefined;
+        server.state.outage = false;
+        server.state.posts = [selected, fixturePost("stable")];
+        server.advance(300_001);
+        const first = await (await server.fetch(url)).json();
+        assert.equal(first.writing.entry.html, selected.body_html);
+        if (failure === "body age") {
+          server.advance(3_599_999);
+          assert.equal((await server.fetch("/writing/")).status, 200);
+          server.state.outage = true;
+        }
+        const { receipts } = [...data.values()].findLast((v) => v?.receipts);
+        const get = cache.get;
+        let siblingReads = 0;
+        let intercepted = false;
+        t.mock.method(cache, "get", async (key) => {
+          const value = await get(key);
+          if (value?.id === receipts[1]) siblingReads++;
+          // The second list has checked the sibling. Only the final article
+          // recheck and the enclosing revision verification remain.
+          if (siblingReads === 2 && value?.id === receipts[0]) {
+            intercepted = true;
+            if (failure === "access") return null;
+            server.advance(1);
+          }
+          return value;
+        });
+        const response = await server.fetch(url);
+        const { writing } = await response.json();
+        assert.equal(intercepted, true);
+        assert.equal(writing.status, "available");
+        assert.equal(writing.entryStatus, "unavailable");
+        assert.equal(writing.entry, undefined);
+        assert.deepEqual(
+          writing.posts.map((post) => post.slug),
+          ["stable"],
+        );
+        assert.doesNotMatch(
+          JSON.stringify(writing),
+          /Private article text|private\.jpg|unknown-access|old-body/,
+        );
+        assertNoStore(response);
+      },
+    );
+  }
   assert.deepEqual(server.foreign, []);
 });

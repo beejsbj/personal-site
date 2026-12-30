@@ -1104,8 +1104,10 @@ for (const delayed of ["publication", "archive-denied"]) {
     assert.equal((await f.source.getArchive()).length, 1);
     f.advance(299_999);
     let reads = 0;
-    const last = pauseCache(f, "get", (key) =>
-      key.endsWith(":revision") && ++reads === 2,
+    const last = pauseCache(
+      f,
+      "get",
+      (key) => key.endsWith(":revision") && ++reads === 2,
     );
     const pending = f.source.getArchive();
     assert.match(await Promise.race([last.started, pending]), /:revision$/);
@@ -1116,7 +1118,8 @@ for (const delayed of ["publication", "archive-denied"]) {
     try {
       await hold.started;
       await new Promise((resolve) => setImmediate(resolve));
-      const other = delayed === "publication" ? "archive-denied" : "publication";
+      const other =
+        delayed === "publication" ? "archive-denied" : "publication";
       assert.ok(f.shared.get(`burooj-writing-v1:${origin}:${other}`).tombstone);
       last.release();
       await assert.rejects(pending, ContentUnavailable);
@@ -1957,7 +1960,7 @@ test("overlapping proposals recover an empty publication with a fresh walk", asy
 });
 
 for (const freshBody of [false, true]) {
-  test(`the last Prism read respects the ${freshBody ? "list" : "body"} deadline`, async () => {
+  test(`the last Prism read rejects an expired ${freshBody ? "list" : "list and body"}`, async () => {
     const f = fixture();
     if (freshBody) await f.source.getArchive();
     else await f.source.getPost("hello");
@@ -2021,4 +2024,339 @@ test("a cold cursor 400 allows RSS for readers only and cannot undo an archive d
   await assert.rejects(f.source.getPosts(), ContentUnavailable);
   status = 400;
   await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
+});
+
+for (const [peer, method] of [
+  ["second withdrawal", "getPost"],
+  ["second withdrawal", "getArchive"],
+  ["complete archive", "getPost"],
+  ["complete archive", "getArchive"],
+]) {
+  test(`a ${peer} cannot reopen an outstanding withdrawal in ${method}`, async () => {
+    const f = fixture();
+    const rows = Array.from({ length: 17 }, (_, i) => post("row-" + i));
+    rows[0].cover_image = "https://covers.invalid/private.jpg";
+    const publish = peer === "complete archive";
+    const count = publish ? 1 : 2;
+    const answers = Array.from({ length: count }, () =>
+      Promise.withResolvers(),
+    );
+    const requests = answers.map(() => Promise.withResolvers());
+    const archive = (url) => {
+      const offset = Number(url.searchParams.get("offset"));
+      return rows.slice(offset, offset + 12);
+    };
+    f.routes((url) => {
+      if (url.pathname === "/api/v1/archive") return archive(url);
+      const row = Number(url.pathname.at(-1));
+      requests[row].resolve();
+      return answers[row].promise;
+    });
+    await f.source.getArchive();
+    const writers = answers.map((_, i) => f.fresh().getPost("row-" + i));
+    await Promise.all(requests.map((request) => request.promise));
+    if (publish) f.advance(299_999);
+    f.routes(() => rows[0]);
+    assert.match((await f.source.getPost("row-0")).body, /Hello world/);
+    f.advance(1);
+    const ready = Promise.withResolvers();
+    const commit = Promise.withResolvers();
+    const visible = Promise.withResolvers();
+    const acknowledge = Promise.withResolvers();
+    const set = f.cache.set;
+    let waiting = 0;
+    let written = 0;
+    f.cache.set = async (key, value, options) => {
+      if (
+        /:(post|denied):row-0$/.test(key) ||
+        (key.endsWith(":access:row-0") && value.changed)
+      ) {
+        if (++waiting === 3) ready.resolve();
+        await commit.promise;
+        await set(key, value, options);
+        if (++written === 3) visible.resolve();
+        await acknowledge.promise;
+      } else await set(key, value, options);
+    };
+    answers[0].resolve(403);
+    await ready.promise;
+    let peers;
+    if (publish) {
+      // A walk can start even after the withdrawal, while its writes wait.
+      f.advance(1);
+      f.routes(archive);
+      peers = await f.fresh().getPosts();
+    } else {
+      answers[1].resolve(403);
+      assert.equal(await writers[1], null);
+    }
+    f.routes(() => 503);
+    let reads = 0;
+    const last = pauseCache(f, "get", (key) =>
+      method === "getPost"
+        ? key.endsWith(":revision") && ++reads === 4
+        : key.endsWith(":access:row-16"),
+    );
+    const reader = f.source[method]("row-0").catch((error) => {
+      if (!(error instanceof ContentUnavailable)) throw error;
+      return null;
+    });
+    try {
+      // A reader can refuse immediately if it already sees the withdrawal.
+      await Promise.race([last.started, reader]);
+      commit.resolve();
+      await visible.promise;
+      last.release();
+      const result = await reader;
+      if (method === "getPost") assert.equal(result, null);
+      else if (result)
+        assert.deepEqual(
+          result.map((p) => p.slug),
+          rows.slice(count).map((p) => p.slug),
+        );
+    } finally {
+      last.release();
+      acknowledge.resolve();
+      assert.equal(await writers[0], null);
+    }
+    if (publish) {
+      assert.deepEqual(
+        peers.map((p) => p.slug),
+        rows.slice(1).map((p) => p.slug),
+      );
+      f.advance(300_001);
+      f.routes(archive);
+      assert.equal((await f.fresh().getArchive()).length, 17);
+    } else assert.equal((await f.fresh().getArchive()).length, 15);
+  });
+}
+
+test("a committed omission wins before its revision notification finishes", async () => {
+  const f = fixture();
+  const prefix = `burooj-writing-v1:${origin}:`;
+  const archive = (url) =>
+    url.pathname === "/api/v1/archive" ? [post("stable")] : 503;
+  f.routes(archive);
+  await f.source.getArchive();
+  const old = f.shared.get(prefix + "publication").id;
+  f.advance(300_001);
+  f.routes((url) =>
+    url.pathname === "/api/v1/posts/changed" ? post("changed") : 503,
+  );
+  assert.ok(await f.source.getPost("changed"));
+  f.advance(1);
+  f.routes(() => 503);
+  let reads = 0;
+  const last = pauseCache(
+    f,
+    "get",
+    (key) => key.endsWith(":revision") && ++reads === 4,
+  );
+  const reader = f.source.getPost("changed");
+  assert.match(await Promise.race([last.started, reader]), /:revision$/);
+  f.advance(1);
+  f.routes(archive);
+  const notify = pauseWrite(f, (key) => {
+    const id = f.shared.get(prefix + "publication").id;
+    return (
+      key.endsWith(":revision") &&
+      id !== old &&
+      f.shared.has(prefix + id + ":archive")
+    );
+  });
+  const writer = f.fresh().getArchive();
+  try {
+    assert.match(await Promise.race([notify.started, writer]), /:revision$/);
+    assert.equal(f.shared.has(prefix + "denied:changed"), false);
+    last.release();
+    assert.equal(await reader, null);
+  } finally {
+    last.release();
+    notify.release();
+    await expectStable(writer);
+  }
+});
+
+test("a warm reader replaces a missing receipt only after a newer public walk", async () => {
+  const f = fixture();
+  const prefix = `burooj-writing-v1:${origin}:`;
+  const old = await f.source.getPost("hello");
+  const body = f.shared.get(prefix + "body:hello");
+  f.advance(1);
+  f.shared.delete(prefix + "body:hello");
+  f.routes(() => 403);
+  assert.equal(await f.fresh().getPost("hello"), null);
+  assert.deepEqual(await f.source.getArchive(), []);
+  f.shared.delete(prefix + "access:hello");
+  f.shared.set(prefix + "body:hello", body);
+  f.routes(() => 503);
+  assert.deepEqual(await f.source.getArchive(), []);
+  f.advance(300_001);
+  const restored = post("hello", {
+    title: "Restored",
+    body_html: "<p>New text.</p>",
+  });
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? [restored] : 503));
+  assert.equal((await f.source.getArchive())[0].data.title, "Restored");
+  assert.equal(f.shared.get(prefix + "denied:hello"), 1);
+  assert.ok(f.shared.get(prefix + "post:hello").tombstone);
+  for (const reader of [f.source, f.fresh()]) {
+    assert.equal((await reader.getPosts())[0].data.title, "Restored");
+    await assert.rejects(reader.getPost("hello"), ContentUnavailable);
+  }
+  f.routes(() => restored);
+  const article = await f.source.getPost("hello");
+  assert.notEqual(article.body, old.body);
+  assert.equal(article.body, restored.body_html);
+});
+
+test("unknown URLs during an outage leave no access receipts", async () => {
+  const f = fixture();
+  await f.source.getArchive();
+  f.advance(300_001);
+  const keys = [...f.shared.keys()];
+  f.routes(() => 503);
+  for (let i = 0; i < 10; i++)
+    await assert.rejects(f.source.getPost("missing-" + i), ContentUnavailable);
+  assert.deepEqual([...f.shared.keys()], keys);
+});
+
+test("failed article denial writes leave reliable exclusion without blocking siblings", async () => {
+  const f = fixture();
+  const rows = [post("changed"), post("stable")];
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? rows : post("changed"),
+  );
+  const article = await f.source.getPost("changed");
+  assert.ok(article);
+  f.shared.delete(`burooj-writing-v1:${origin}:body:changed`);
+  f.advance(1);
+  const set = f.cache.set;
+  let failures = 0;
+  f.cache.set = (key, ...args) => {
+    if (/:(access|post|denied):changed$/.test(key)) {
+      failures++;
+      throw new Error("denial store unavailable");
+    }
+    return set(key, ...args);
+  };
+  f.routes(() => 403);
+  assert.equal(await f.fresh().getPost("changed"), null);
+  f.cache.set = set;
+  assert.equal(failures, 3);
+  f.routes((url) =>
+    url.pathname === "/api/v1/posts/stable" ? post("stable") : 503,
+  );
+  for (const reader of [f.source, f.fresh()]) {
+    await expectStable(reader.getPosts());
+    await expectStable(reader.getArchive());
+    assert.equal((await reader.getPost("stable")).slug, "stable");
+    await assert.rejects(reader.getPost("changed"), ContentUnavailable);
+  }
+  f.advance(300_001);
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? rows : 503));
+  assert.equal((await f.source.getArchive()).length, 2);
+  await assert.rejects(f.source.getPost("changed"), ContentUnavailable);
+});
+
+for (const failure of ["access", "publication", "revision", "body"]) {
+  test(`Prism final check isolates ${failure} uncertainty`, async () => {
+    const f = fixture();
+    const changed = post("changed", {
+      body_html: "<p>Old article</p>",
+      cover_image: "https://covers.invalid/private.jpg",
+    });
+    const rows = [changed, post("stable")];
+    f.routes((url) => (url.pathname === "/api/v1/archive" ? rows : changed));
+    assert.equal((await f.source.getPost("changed")).body, changed.body_html);
+    if (failure === "body") {
+      f.advance(3_599_999);
+      f.routes((url) => (url.pathname === "/api/v1/archive" ? rows : 503));
+      await f.source.getArchive();
+    }
+    const get = f.cache.get;
+    let revisions = 0;
+    let intercepted = false;
+    f.cache.get = async (key) => {
+      if (key.endsWith(":revision") && ++revisions === 8) {
+        if (failure === "revision") {
+          intercepted = true;
+          return null;
+        }
+        if (failure === "body") {
+          intercepted = true;
+          f.advance(1);
+        }
+      }
+      if (revisions === 7 && key.endsWith(":access:changed")) {
+        if (failure === "access") {
+          intercepted = true;
+          throw new Error("final access lookup failed");
+        }
+        if (failure === "publication") {
+          intercepted = true;
+          return { id: "unrelated" };
+        }
+      }
+      return get(key);
+    };
+    const result = f.source.getPrismWriting("changed");
+    if (failure === "revision") {
+      await assert.rejects(result, ContentUnavailable);
+    } else {
+      const writing = await result;
+      assert.equal(writing.entry, undefined);
+      await expectStable(writing.posts);
+      assert.doesNotMatch(
+        JSON.stringify(writing),
+        /changed|Old article|private\.jpg/,
+      );
+    }
+    assert.equal(intercepted, true);
+  });
+}
+
+test("a committed article reservation protects siblings even if every following write fails", async () => {
+  const f = fixture();
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive"
+      ? [post("changed"), post("stable")]
+      : 403,
+  );
+  await f.source.getArchive();
+  const set = f.cache.set;
+  let pending = false;
+  f.cache.set = async (key, value, options) => {
+    if (pending) throw new Error("cache lost writes");
+    await set(key, value, options);
+    if (key.endsWith(":revision") && value?.withdrawing) pending = true;
+  };
+  assert.equal(await f.fresh().getPost("changed"), null);
+  assert.ok(pending);
+  f.cache.set = set;
+  f.routes(() => 503);
+  await expectStable(f.source.getPosts());
+  await expectStable(f.fresh().getArchive());
+});
+
+test("a new publication cannot settle a pending archive-wide denial", async () => {
+  const f = fixture();
+  await f.source.getArchive();
+  f.advance(300_001);
+  f.routes(() => 403);
+  const pointer = pauseWrite(f, (key) => key.endsWith(":publication"));
+  const denial = pauseWrite(f, (key) => key.endsWith(":archive-denied"));
+  const old = assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  try {
+    await Promise.all([pointer.started, denial.started]);
+    f.advance(1);
+    f.routes(() => [post("stable")]);
+    await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+    await assert.rejects(f.source.getPosts(), ContentUnavailable);
+  } finally {
+    pointer.release();
+    denial.release();
+    await old;
+  }
+  await checkRecovery(f);
 });
