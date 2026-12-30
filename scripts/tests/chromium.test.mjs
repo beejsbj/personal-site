@@ -14,24 +14,17 @@ test("Prism discovers the native Playwright shell and respects explicit override
     fs.writeFileSync(path, "", { mode: 0o755 });
     return path;
   };
-  for (const suffix of [
-    "linux64",
-    "linux-arm64",
-    "mac-x64",
-    "mac-arm64",
-    "win64",
-  ]) {
-    // Playwright uses mac-arm64 under Rosetta and win64 on Windows ARM64.
-    const binary = suffix.startsWith("mac-")
-      ? join(
-          "Google Chrome for Testing.app",
-          "Contents",
-          "MacOS",
-          "Google Chrome for Testing",
-        )
-      : suffix === "win64"
-        ? "chrome.exe"
-        : "chrome";
+  // Playwright uses mac-arm64 under Rosetta and win64 on Windows ARM64.
+  const app = "Google Chrome for Testing";
+  const mac = join(app + ".app", "Contents", "MacOS", app);
+  const builds = {
+    linux64: "chrome",
+    "linux-arm64": "chrome",
+    "mac-x64": mac,
+    "mac-arm64": mac,
+    win64: "chrome.exe",
+  };
+  for (const [suffix, binary] of Object.entries(builds)) {
     const executable = join(cache, "chromium-100", "chrome-" + suffix, binary);
     const find = () => findChromium({ override: "", executable });
     assert.equal(find(), null);
@@ -46,8 +39,8 @@ test("Prism discovers the native Playwright shell and respects explicit override
             : "chrome-headless-shell",
         ),
       );
-    shell(98);
-    const fallback = shell(99);
+    shell(99);
+    const fallback = shell(101);
     assert.equal(find(), fallback);
     const pinned = shell(100);
     const newest = shell(102);
