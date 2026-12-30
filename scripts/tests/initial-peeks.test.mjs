@@ -488,7 +488,7 @@ test("a swap drops the old preparation listener and a cached page can resume", (
   const h = harness();
   const signal = new Surface();
   h.document.emit("astro:before-preparation", { signal });
-  h.document.emit("astro:before-swap");
+  h.document.emit("astro:before-swap", { signal });
   assert.equal(signal.count("abort"), 0);
   assert.equal(h.timers.size, 0);
   h.document.emit("astro:page-load");
@@ -535,4 +535,21 @@ test("a second traversal between swap and page-load blocks new peeks", () => {
   signal.emit("abort");
   h.advance(0);
   assert.ok(h.stage(), "the current page can peek again");
+});
+
+test("a late swap for an aborted traversal cannot release the newer pause", () => {
+  const h = harness({ compact: true });
+  const first = new Surface();
+  const second = new Surface();
+  h.document.emit("astro:before-preparation", { signal: first });
+  first.emit("abort");
+  h.document.emit("astro:before-preparation", { signal: second });
+  h.document.emit("astro:before-swap", { signal: first });
+  h.document.emit("astro:page-load");
+  h.advance(h.PEEK.compact.firstDelay[0]);
+  assert.equal(h.stage(), undefined, "the second snapshot is still pending");
+  second.emit("abort");
+  h.advance(0);
+  assert.ok(h.stage(), "resume on the page that actually swapped in");
+  assert.equal(h.document.count("pointermove"), 1);
 });
