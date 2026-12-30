@@ -523,3 +523,16 @@ test("a pending preparation survives initial page-load and resumes on fallback",
   h.advance(0);
   assert.ok(h.stage());
 });
+
+test("a second traversal between swap and page-load blocks new peeks", () => {
+  const h = harness({ compact: true });
+  h.document.emit("astro:before-swap");
+  const signal = new Surface();
+  h.document.emit("astro:before-preparation", { signal });
+  h.document.emit("astro:page-load");
+  h.advance(h.PEEK.compact.firstDelay[0]);
+  assert.equal(h.stage(), undefined);
+  signal.emit("abort");
+  h.advance(0);
+  assert.ok(h.stage(), "the current page can peek again");
+});

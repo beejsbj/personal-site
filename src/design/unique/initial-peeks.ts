@@ -120,6 +120,7 @@ export function installInitialPeeks() {
   writeNext(nextAt);
   let cleanup: (() => void) | undefined;
   let preparing: AbortSignal | undefined;
+  let prepare: ((event: DocumentEventMap["astro:before-preparation"]) => void) | undefined;
 
   function mount() {
     cleanup?.();
@@ -403,34 +404,30 @@ export function installInitialPeeks() {
     );
     // By astro:before-swap the outgoing snapshot has already been taken.
     // History traversal can prepare for a long time without a cover.
-    document.addEventListener(
-      "astro:before-preparation",
-      (event) => {
-        preparing = event.signal;
-        clearTimer();
-        removeNow();
-        const resume = () => {
-          if (signal.aborted || preparing !== event.signal) return;
-          preparing = undefined;
-          schedule();
-        };
-        event.signal.addEventListener("abort", resume, { signal, once: true });
-        queueMicrotask(() => {
+    prepare = (event) => {
+      preparing = event.signal;
+      clearTimer();
+      removeNow();
+      const resume = () => {
+        if (signal.aborted || preparing !== event.signal) return;
+        preparing = undefined;
+        schedule();
+      };
+      event.signal.addEventListener("abort", resume, { signal, once: true });
+      queueMicrotask(() => {
+        if (event.defaultPrevented) resume();
+      });
+      const load = event.loader;
+      event.loader = async () => {
+        try {
+          await load();
           if (event.defaultPrevented) resume();
-        });
-        const load = event.loader;
-        event.loader = async () => {
-          try {
-            await load();
-            if (event.defaultPrevented) resume();
-          } catch (error) {
-            resume();
-            throw error;
-          }
-        };
-      },
-      { signal },
-    );
+        } catch (error) {
+          resume();
+          throw error;
+        }
+      };
+    };
     // The prism opening holds the page as its face: a peek on it goes now.
     document.addEventListener(
       "prism:open",
@@ -472,6 +469,7 @@ export function installInitialPeeks() {
 
     schedule();
     cleanup = () => {
+      prepare = undefined;
       preparing = undefined;
       controller.abort();
       clearTimer();
@@ -480,6 +478,12 @@ export function installInitialPeeks() {
   }
 
   mount();
+  // A second traversal can start after swap but before page-load. Mount
+  // that page early so the pending traversal still owns the pause.
+  document.addEventListener("astro:before-preparation", (event) => {
+    if (!prepare) mount();
+    prepare?.(event);
+  });
   document.addEventListener("astro:before-swap", () => cleanup?.());
   document.addEventListener("astro:page-load", () => {
     if (!preparing) mount();

@@ -265,19 +265,20 @@ export function installPageTransition() {
 
     const title = element.querySelector(".page-cover__title");
     const played = new Promise<void>((resolve) => {
-      const timer = window.setTimeout(resolve, SAFETY_MS);
-      const done = () => {
+      // Animation can finish long before loading does. Bound the input
+      // hold even then, without canceling Astro's pending request.
+      const dismiss = () => {
+        if (cover === element) drop();
+      };
+      const timer = window.setTimeout(dismiss, SAFETY_MS);
+      finishCover = () => {
         window.clearTimeout(timer);
         resolve();
       };
-      finishCover = done;
       element.addEventListener("animationend", (end) => {
-        if (end.target === title) done();
+        if (end.target === title) resolve();
       });
-      event.signal.addEventListener("abort", () => {
-        if (cover === element) drop();
-        done();
-      });
+      event.signal.addEventListener("abort", dismiss, { once: true });
     });
     // A prevented preparation falls back to a full navigation. That can
     // leave this document in place (for instance, a 204 response).

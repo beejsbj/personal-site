@@ -108,7 +108,7 @@ test("pills and text swell as a pill, balls as a circle", () => {
 
 /** Fire the router events with the cover animation completed immediately.
  * Loading and swapping remain under the test's control. */
-function navigation(timer = (finish) => queueMicrotask(finish)) {
+function navigation(timer = () => 1, animate = true) {
   class Element extends EventTarget {
     inert = false;
     dataset = {};
@@ -125,7 +125,11 @@ function navigation(timer = (finish) => queueMicrotask(finish)) {
     closest() {
       return this;
     }
-    querySelector() {
+    querySelector(selector) {
+      if (selector === ".page-cover__title" && animate) {
+        queueMicrotask(() => this.dispatchEvent(new Event("animationend")));
+        return this;
+      }
       return null;
     }
   }
@@ -259,7 +263,7 @@ test("Escape releases input while Astro still waits for the destination", async 
 });
 
 test("a dismissed cover does not wait for its animation timer", async () => {
-  const page = navigation(() => 1);
+  const page = navigation(undefined, false);
   const pending = page.prepare().load();
   page.document.dispatchEvent(new Event("prism:open"));
   const result = await Promise.race([
@@ -268,4 +272,21 @@ test("a dismissed cover does not wait for its animation timer", async () => {
   ]);
   assert.equal(result, "dismissed");
   assert.equal(page.body.inert, false);
+});
+
+test("a stalled load releases input without Escape and cannot drop a later cover", async () => {
+  const timers = [];
+  const page = navigation((callback, ms) => timers.push({ callback, ms }));
+  const destination = Promise.withResolvers();
+  const pending = page.prepare(() => destination.promise).load();
+  await Promise.resolve();
+  assert.equal(page.body.inert, true);
+  assert.equal(timers[0].ms, 2000);
+  timers[0].callback();
+  assert.equal(page.body.inert, false, "no input required to recover");
+  page.prepare();
+  timers[0].callback();
+  destination.resolve();
+  await pending;
+  assert.equal(page.body.inert, true, "the new cover owns the hold");
 });
