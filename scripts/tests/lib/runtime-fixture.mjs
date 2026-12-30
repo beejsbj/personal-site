@@ -52,6 +52,17 @@ function isolateRuntimeCache() {
   };
 }
 
+// The imported handler is process-wide. Its source retains the first fetch
+// and Date.now references, so those functions must follow the active server.
+// Advance past both the fresh and stale windows between fixture archives.
+let upstream;
+let clock = 0;
+const fixtureNow = () => clock;
+function fixtureFetch(...args) {
+  if (!upstream) throw new Error("Writing fixture is closed");
+  return upstream(...args);
+}
+
 /** Real emitted Vercel handler and static assets, with a deterministic public
  * upstream. No source credentials, deployment, shared cache or external
  * content is used: any other outbound request is recorded in `foreign`. */
@@ -62,16 +73,18 @@ export async function serveRuntimeFixture({
     fixturePost("second-post", { post_date: "2026-01-01T00:00:00Z" }),
   ],
 } = {}) {
+  if (upstream) throw new Error("Close the previous runtime fixture first");
   const actualFetch = globalThis.fetch;
   const actualNow = Date.now;
   const restoreEnv = isolateRuntimeCache();
-  let time = actualNow();
+  clock = Math.max(actualNow(), clock + 3_600_001);
   const state = { posts, outage: false };
   const requests = [];
   const foreign = [];
   let base;
-  Date.now = () => time;
-  globalThis.fetch = async (input, options) => {
+  Date.now = fixtureNow;
+  globalThis.fetch = fixtureFetch;
+  upstream = async (input, options) => {
     const url = new URL(
       typeof input === "string" || input instanceof URL ? input : input.url,
     );
@@ -89,11 +102,23 @@ export async function serveRuntimeFixture({
     );
     return post ? Response.json(post) : new Response("", { status: 404 });
   };
+  let closed = false;
+  function restore() {
+    if (closed) return;
+    closed = true;
+    upstream = undefined;
+    globalThis.fetch = actualFetch;
+    Date.now = actualNow;
+    restoreEnv();
+  }
   const { default: handler } = await import(
     pathToFileURL(
       resolve(".vercel/output/functions/_render.func/dist/server/entry.mjs"),
     )
-  );
+  ).catch((error) => {
+    restore();
+    throw error;
+  });
   const staticRoot = resolve(".vercel/output/static");
   const file = (path) => {
     try {
@@ -102,6 +127,7 @@ export async function serveRuntimeFixture({
       return null;
     }
   };
+  const active = new Set();
   const server = createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const candidate = resolve(staticRoot, `.${pathname}`);
@@ -120,12 +146,25 @@ export async function serveRuntimeFixture({
     }
     req.headers["x-forwarded-proto"] = "https";
     req.headers["x-forwarded-host"] = "burooj.dev";
-    Promise.resolve(handler(req, res)).catch((error) => {
+    const task = Promise.resolve(handler(req, res)).catch((error) => {
       res.statusCode = 500;
       res.end(String(error));
     });
+    active.add(task);
+    task.finally(() => active.delete(task));
   });
-  await new Promise((done) => server.listen(port, "127.0.0.1", done));
+  try {
+    await new Promise((done, reject) => {
+      server.once("error", reject);
+      server.listen(port, "127.0.0.1", () => {
+        server.off("error", reject);
+        done();
+      });
+    });
+  } catch (error) {
+    restore();
+    throw error;
+  }
   base = `http://127.0.0.1:${server.address().port}`;
   return {
     base,
@@ -134,13 +173,15 @@ export async function serveRuntimeFixture({
     foreign,
     fetch: (path) => actualFetch(`${base}${path}`),
     advance: (ms) => {
-      time += ms;
+      if (closed) throw new Error("Cannot advance a closed fixture");
+      clock += ms;
     },
     async close() {
-      globalThis.fetch = actualFetch;
-      Date.now = actualNow;
-      restoreEnv();
       await new Promise((done) => server.close(done));
+      // A disconnected client can leave a handler filling the shared cache.
+      // Keep its clock and upstream until that handler finishes.
+      await Promise.all(active);
+      restore();
     },
   };
 }

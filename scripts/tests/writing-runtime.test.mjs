@@ -200,3 +200,89 @@ test("built writing routes render natively and update without rebuilding", async
     await fixture.close();
   }
 });
+
+test("successive built handlers read only their own fixture archive", async () => {
+  let previous;
+  for (const word of ["first", "second"]) {
+    const fixture = await serveRuntimeFixture({
+      posts: [fixturePost("shared-slug", { body_html: `<p>${word} body</p>` })],
+    });
+    try {
+      const html = await (await fixture.fetch("/writing/shared-slug")).text();
+      assert.ok(fixture.requests.includes("/api/v1/archive"));
+      assert.ok(fixture.requests.includes("/api/v1/posts/shared-slug"));
+      assert.ok(html.includes(`${word} body`));
+      assert.deepEqual(fixture.foreign, []);
+      if (previous) {
+        const now = Date.now();
+        assert.throws(() => previous.advance(300_001), /closed fixture/);
+        assert.equal(Date.now(), now);
+      }
+      previous = fixture;
+    } finally {
+      await fixture.close();
+    }
+  }
+  const offline = await serveRuntimeFixture();
+  try {
+    offline.state.outage = true;
+    const response = await offline.fetch("/writing/shared-slug");
+    assert.equal(response.status, 503, "no stale body from the last server");
+    assert.doesNotMatch(await response.text(), /second body/);
+  } finally {
+    await offline.close();
+  }
+});
+
+test("failed fixture startup restores the clock and fetch before the next server", async () => {
+  const now = Date.now;
+  const fetch = globalThis.fetch;
+  await assert.rejects(serveRuntimeFixture({ port: -1 }), {
+    code: "ERR_SOCKET_BAD_PORT",
+  });
+  assert.equal(Date.now, now);
+  assert.equal(globalThis.fetch, fetch);
+  const next = await serveRuntimeFixture();
+  await next.close();
+});
+
+test("disconnecting does not release a fixture with a pending archive", { timeout: 15_000 }, async (t) => {
+  const { get } = await import("node:http");
+  const posts = [fixturePost("retired")];
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const json = Response.json.bind(Response);
+  t.mock.method(Response, "json", (data, init) => {
+    if (data !== posts) return json(data, init);
+    started.resolve();
+    return release.promise.then(() => json(data, init));
+  });
+  const old = await serveRuntimeFixture({ posts });
+  const request = get(old.base + "/writing/retired");
+  const disconnected = new Promise((resolve) => request.once("close", resolve));
+  request.on("error", (error) => assert.equal(error.code, "ECONNRESET"));
+  let finished = false;
+  let closing;
+  // A test timeout does not unwind an await on an unreached mock.
+  t.after(async () => {
+    request.destroy();
+    release.resolve();
+    await (closing ?? old.close());
+  });
+  await started.promise;
+  request.destroy();
+  await disconnected;
+  closing = old.close().then(() => { finished = true; });
+  await new Promise(setImmediate);
+  assert.equal(finished, false, "the retired archive is still pending");
+  release.resolve();
+  await closing;
+
+  const next = await serveRuntimeFixture({ posts: [fixturePost("current")] });
+  t.after(() => next.close());
+  const response = await next.fetch("/writing/current");
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.ok(next.requests.includes("/api/v1/archive"));
+  assert.ok(!next.requests.includes("/api/v1/posts/retired"));
+});
