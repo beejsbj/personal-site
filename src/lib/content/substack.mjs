@@ -84,9 +84,10 @@ export function createSubstackSource({
     });
     entry.receipts = entry.value.map(({ slug }) => ids.get(slug));
   }
-  async function refreshDenial(slug, initialize = false) {
+  async function refreshDenial(slug, initialize = false, onMissing) {
     const access = await receipt(slug, initialize);
     if (!cache) return access;
+    if (!access?.id) onMissing?.();
     let failed = false;
     let recorded = false;
     for (const part of ["denied", "post"]) {
@@ -118,6 +119,28 @@ export function createSubstackSource({
       // The denial records protect readers even if eviction fails.
     }
   }
+  // Bracket a read across all batches, including its last async lookup.
+  // Every completed withdrawal or publication writes a new ID once.
+  // IDs are never restored, even when an older write finishes last.
+  let revision;
+  const changes = () => (cache ? cache.get(key("revision")) : revision);
+  async function changed() {
+    revision = crypto.randomUUID();
+    await cache?.set(key("revision"), revision, { ttl: denialTtl });
+  }
+  async function verified(check) {
+    for (let i = 0; i < 2; i++) {
+      let before = await changes();
+      if (!before) {
+        await changed();
+        before = await changes();
+        if (!before) throw uncertain();
+      }
+      const result = await check();
+      if (before === (await changes())) return result;
+    }
+    throw uncertain();
+  }
   async function revoke(slugs, at = now()) {
     for (const slug of slugs)
       denied.set(slug, Math.max(at, denied.get(slug) ?? at));
@@ -140,20 +163,29 @@ export function createSubstackSource({
       );
       await discardBody(slug);
     });
+    await changed();
   }
-  async function listedPosts(snapshot, requireComplete) {
+  async function listedPosts(
+    snapshot,
+    requireComplete,
+    refreshMissing = false,
+  ) {
     const started = began(snapshot);
     const cutoff = now() - denialWindow;
     for (const [slug, at] of denied) if (at <= cutoff) denied.delete(slug);
     const unresolved = new Set();
+    let missing = false;
     if (cache) {
       await inBatches(Array.from(snapshot.value.keys()), async (index) => {
         const { slug } = snapshot.value[index];
-        const access = await refreshDenial(slug);
+        const access = await refreshDenial(slug, false, () => {
+          if (!gone(slug, started)) missing = true;
+        });
         if (!access || access.id !== snapshot.receipts?.[index])
           unresolved.add(slug);
       });
     }
+    if (refreshMissing && missing) return;
     const visible = snapshot.value.filter(
       ({ slug }) => !unresolved.has(slug) && !gone(slug, started),
     );
@@ -182,15 +214,17 @@ export function createSubstackSource({
       // A successful walk never writes the archive-wide access denial.
       // Even a silently dropped pointer update cannot erase a 403.
       const denial = await cache.get(key("archive-denied"));
-      if (denial && (!head || denial.at >= began(head))) return denial;
+      // A later write by an older denial must never re-authorize a walk
+      // that raced another 403. Only admit walks that started after this
+      // exact denial, regardless of when either write reached the cache.
+      if (denial && (denial.id !== head?.after || denial.at >= began(head)))
+        return { ...denial, after: denial.id };
       if (
         lastComplete?.tombstone &&
         (!head || lastComplete.at >= began(head)) &&
         age(lastComplete) < denialWindow
       )
         return lastComplete;
-      if (!head && lastComplete && age(lastComplete) < denialWindow)
-        throw uncertain();
       return head;
     } catch {
       throw uncertain();
@@ -198,7 +232,11 @@ export function createSubstackSource({
   }
   async function latestArchive(verifyAbsence = false) {
     const head = await publication();
-    if (!head && verifyAbsence && (await cache?.get(key("proposal"))))
+    if (
+      !head &&
+      verifyAbsence &&
+      (lastComplete || (await cache?.get(key("proposal"))))
+    )
       throw uncertain();
     if (!head || head.tombstone || !cache) return head;
     if (head.id === lastComplete?.id) return lastComplete;
@@ -230,6 +268,7 @@ export function createSubstackSource({
     const id = crypto.randomUUID();
     entry.id = id;
     if (!entry.tombstone) {
+      entry.after = previous?.after;
       const prior = new Map(
         previous?.value?.map(({ slug }, i) => [slug, previous.since[i]]),
       );
@@ -258,7 +297,7 @@ export function createSubstackSource({
     const prior = await publication();
     if (current?.id !== prior?.id)
       return reconcile(await latestArchive(), entry);
-    const head = { id, started: entry.started };
+    const head = { id, started: entry.started, after: entry.after };
     await cache.set(key("publication"), head, { ttl: denialTtl });
     if ((await cache.get(key("proposal"))) === id) {
       await cache.set(key(`${id}:archive`), entry, { ttl: denialTtl });
@@ -291,7 +330,16 @@ export function createSubstackSource({
   async function write(part, value, started, previous, context) {
     const entry = { at: now(), value, started };
     if (part === "archive") {
-      const current = await publishArchive(entry, previous);
+      let current = await publishArchive(entry, previous);
+      if (current?.pending && current.id === entry.id) {
+        // A competing proposal can leave our pointer selected but empty.
+        // Only its owner retries, once, using a new walk. Filling the old
+        // slot could restore bytes superseded by a withdrawal.
+        const started = now();
+        const value = await archive(previous?.value);
+        current = await publishArchive({ started, at: now(), value }, current);
+      }
+      await changed();
       if (current?.tombstone)
         throw new SourceError("Archive access has not been restored.", 403);
       if (!current || current.pending) throw uncertain();
@@ -311,7 +359,10 @@ export function createSubstackSource({
   }
   async function forget(part, at = now()) {
     const entry = { at, tombstone: true };
-    if (part === "archive") return publishArchive(entry);
+    if (part === "archive") {
+      await publishArchive(entry);
+      return changed();
+    }
     remember(part, entry);
     try {
       await cache?.set(key(part), entry, { ttl });
@@ -344,14 +395,14 @@ export function createSubstackSource({
     const index = snapshot.value.findIndex((post) => post.slug === slug);
     return index < 0 ? `absent:${snapshot.id}` : snapshot.since[index];
   };
-  async function cached(part, load, context) {
+  async function cached(part, load, context, force = false) {
     if (pending.has(part)) return pending.get(part);
     const promise = (async () => {
       const slug = part.startsWith("post:") ? part.slice(5) : null;
       const entry = await read(part);
       const previous =
         slug && entry && entry.publication !== context ? undefined : entry;
-      if (previous?.value && age(previous) < FRESH) return previous;
+      if (!force && previous?.value && age(previous) < FRESH) return previous;
       try {
         const started = now();
         const value = slug
@@ -562,7 +613,8 @@ export function createSubstackSource({
   async function feed(onSite) {
     return parseFeed(await text("/feed"), base, { onSite });
   }
-  async function visibleFeed(snapshot) {
+  const visibleFeed = (snapshot) => verified(() => checkFeed(snapshot));
+  async function checkFeed(snapshot) {
     // RSS can never restore publication or clear an article tombstone.
     // Validate metadata without loading any cached article payloads.
     const visible = await listedPosts(snapshot, false);
@@ -585,8 +637,16 @@ export function createSubstackSource({
   async function completeIndex(requireComplete = false) {
     let snapshot = await cached("archive", archive);
     for (let attempt = 0; attempt < 2; attempt++) {
-      const posts = await listedPosts(snapshot, requireComplete);
-      const head = await publication();
+      const { posts, head } = await verified(async () => ({
+        posts: await listedPosts(snapshot, requireComplete, attempt === 0),
+        head: await publication(),
+      }));
+      if (!posts) {
+        // Receipts may expire between two successful five-minute refreshes.
+        // Only a new complete walk can replace missing access proof.
+        snapshot = await cached("archive", archive, undefined, true);
+        continue;
+      }
       if (head?.id === snapshot.id) {
         const elapsed = age(snapshot);
         if (elapsed >= MAX_STALE)
@@ -612,7 +672,7 @@ export function createSubstackSource({
       )
         throw new ContentUnavailable(error.message, { cause: error });
       try {
-        const latest = await latestArchive();
+        const latest = await latestArchive(true);
         if (latest?.tombstone || latest?.pending) throw uncertain();
         const posts = await visibleFeed(await cached("feed", () => feed()));
         if (!posts.length)
@@ -634,7 +694,9 @@ export function createSubstackSource({
     !snapshot.value.some((post) => post.slug === slug);
   const postContext = (snapshot, slug, access) =>
     JSON.stringify([membership(snapshot, slug), access?.id]);
-  async function postAccess(slug, started) {
+  const postAccess = (slug, started) =>
+    verified(() => checkPost(slug, started));
+  async function checkPost(slug, started) {
     const access = await refreshDenial(slug);
     if (!access && !gone(slug, started)) throw uncertain();
     const snapshot = await latestArchive(true);

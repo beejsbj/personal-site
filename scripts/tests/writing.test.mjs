@@ -654,6 +654,7 @@ test("unknown URLs do not write cache tombstones", async () => {
     [
       prefix + "proposal",
       prefix + "publication",
+      prefix + "revision",
       prefix + id + ":archive",
       prefix + "access:hello",
     ].sort(),
@@ -876,7 +877,7 @@ test("warm archives verify each denial without loading article bodies", async ()
   reads = 0;
   assert.deepEqual(ids(await f.source.getPosts()), expected);
   assert.equal(bodyReads, 0);
-  assert.equal(reads, 4 + 3 * entries.length);
+  assert.equal(reads, 6 + 3 * entries.length);
   assert.ok(peak <= 16);
 });
 
@@ -935,20 +936,130 @@ test("a 403 during a pending body refresh beats late bytes, RSS and stale fallba
 });
 
 function pauseWrite(f, matches) {
+  return pauseCache(f, "set", matches);
+}
+
+function pauseCache(f, operation, matches) {
   const started = Promise.withResolvers();
   const release = Promise.withResolvers();
-  const set = f.cache.set;
+  const run = f.cache[operation];
   let paused = false;
-  f.cache.set = async (key, value, options) => {
-    if (!paused && matches(key, value)) {
+  f.cache[operation] = async (key, ...args) => {
+    if (!paused && matches(key, ...args)) {
       paused = true;
       started.resolve(key);
       await release.promise;
     }
-    return set(key, value, options);
+    return run(key, ...args);
   };
   return { started: started.promise, release: release.resolve };
 }
+
+test("a denial of the first row wins while the seventeenth row is pending", async () => {
+  const f = fixture();
+  const rows = Array.from({ length: 17 }, (_, i) => post("row-" + i));
+  f.routes((url) => {
+    if (url.pathname !== "/api/v1/archive") return 403;
+    const offset = Number(url.searchParams.get("offset"));
+    return rows.slice(offset, offset + 12);
+  });
+  assert.equal((await f.source.getArchive()).length, rows.length);
+  f.advance(1);
+  const tail = pauseCache(f, "get", (key) => key.endsWith(":access:row-16"));
+  const pending = f.source.getPosts();
+  assert.match(await Promise.race([tail.started, pending]), /:access:row-16$/);
+  f.advance(1);
+  assert.equal(await f.fresh().getPost("row-0"), null);
+  tail.release();
+  const expected = rows.slice(1).map((p) => p.slug);
+  assert.deepEqual(
+    (await pending).map((p) => p.slug),
+    expected,
+  );
+  assert.deepEqual(
+    (await f.fresh().getArchive()).map((p) => p.slug),
+    expected,
+  );
+});
+
+for (const method of ["getPost", "getPosts", "getArchive"]) {
+  test(`a peer denial wins during the final publication check in ${method}`, async () => {
+    const f = fixture();
+    assert.match((await f.source.getPost("hello")).body, /Hello world/);
+    f.advance(300_000);
+    f.routes(() => 503);
+    const payload = method === "getPost" ? ":body:hello" : ":archive";
+    let loaded = false;
+    const read = pauseCache(f, "get", (key) => {
+      if (key.endsWith(payload)) loaded = true;
+      return loaded && key.endsWith(":publication");
+    });
+    const pending = f.fresh()[method]("hello");
+    assert.match(await Promise.race([read.started, pending]), /:publication$/);
+    f.advance(1);
+    f.routes((url) => (url.pathname === "/api/v1/posts/hello" ? 403 : 503));
+    assert.equal(await f.fresh().getPost("hello"), null);
+    f.routes(() => 503);
+    read.release();
+    assert.deepEqual(await pending, method === "getPost" ? null : []);
+    assert.deepEqual(await f.fresh().getArchive(), []);
+  });
+
+  for (const loss of ["receipt expiry", "publication eviction"]) {
+    test(`${method} recovers from ${loss} with a healthy archive`, async () => {
+      const f = fixture({ expire: true });
+      const healthy = (url) =>
+        url.pathname === "/api/v1/archive"
+          ? [post("stable")]
+          : url.pathname === "/feed"
+            ? rss()
+            : post("stable");
+      if (loss === "receipt expiry") {
+        f.routes(healthy);
+        await expectStable(f.source.getArchive());
+        // Refresh the snapshot just before the original access receipt expires.
+        f.advance(86_399_000);
+        await expectStable(f.source.getArchive());
+        f.advance(1_500);
+      } else {
+        assert.equal((await f.source.getArchive())[0].slug, "hello");
+        f.advance(300_001);
+        assert.ok(f.shared.delete(`burooj-writing-v1:${origin}:publication`));
+        f.routes(healthy);
+      }
+      if (method === "getPost")
+        assert.equal((await f.source.getPost("stable")).slug, "stable");
+      else await expectStable(f.source[method]());
+    });
+  }
+}
+
+test("a delayed archive denial and positive pointer cannot undo a newer 403", async () => {
+  const f = fixture();
+  f.routes(() => 403);
+  const denial = pauseWrite(f, (key) => key.endsWith(":archive-denied"));
+  const old = assert.rejects(f.source.getArchive(), ContentUnavailable);
+  await denial.started;
+  f.advance(1);
+  f.routes(() => [post()]);
+  const pointer = pauseWrite(
+    f,
+    (key, entry) => key.endsWith(":publication") && !entry.tombstone,
+  );
+  const positive = f.fresh().getArchive();
+  await pointer.started;
+  f.advance(1);
+  f.routes(() => 403);
+  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  f.routes(() => 503);
+  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  denial.release();
+  await old;
+  pointer.release();
+  const result = await positive.catch((error) => error);
+  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  assert.ok(result instanceof ContentUnavailable);
+});
 
 test("a delayed body write cannot return withdrawn bytes to its caller or another caller joining the write", async () => {
   for (const delay of [0, 1]) {
@@ -1709,3 +1820,44 @@ for (const outcome of ["omission", "403"]) {
     await checkRecovery(f);
   });
 }
+
+test("overlapping proposals recover an empty publication with a fresh walk", async () => {
+  const f = fixture();
+  await f.source.getArchive();
+  f.advance(300_001);
+  let walks = 0;
+  f.routes(() => {
+    walks++;
+    return [post(walks > 2 ? "stable" : "old")];
+  });
+  const pointer = pauseWrite(f, (key) => key.endsWith(":publication"));
+  const first = f.source.getArchive();
+  await pointer.started;
+  const announced = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  const set = f.cache.set;
+  f.cache.set = async (key, ...args) => {
+    await set(key, ...args);
+    if (key.endsWith(":proposal") && walks === 2) {
+      announced.resolve();
+      await resume.promise;
+    }
+  };
+  const peer = f.fresh();
+  const second = peer.getArchive();
+  await announced.promise;
+  f.advance(1);
+  pointer.release();
+  const a = await first.catch((error) => error);
+  resume.resolve();
+  const b = await second.catch((error) => error);
+  assert.equal(walks, 3);
+  await expectStable(a);
+  await expectStable(b);
+  f.advance(300_001);
+  f.routes(() => 503);
+  for (const reader of [f.source, peer, f.fresh()]) {
+    await expectStable(reader.getArchive());
+    await expectStable(reader.getPosts());
+  }
+});
