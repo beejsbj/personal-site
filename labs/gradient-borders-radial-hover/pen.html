@@ -1,0 +1,44 @@
+<main class="stage">
+  <header>
+    <p class="eyebrow">CSS only &middot; no script</p>
+    <h1>Gradient hairline borders</h1>
+    <p class="lede">Each card's border is an <code>::after</code> pushed out by <code>inset: -1px</code> and sent behind the card with <code>z-index: -1</code>. The card's own <code>--paper</code> background hides all of it except the 1px rim. Hover a card: the wash from the top edge swells and brightens.</p>
+  </header>
+
+  <section class="cards">
+    <article class="card border-gradient-green background-radial-green" tabindex="0">
+      <h2>Green</h2>
+      <p>Hue 166. The rim fades from 40% green at the top to nothing by the bottom.</p>
+      <code>.border-gradient-green</code>
+      <code>.background-radial-green</code>
+    </article>
+    <article class="card border-gradient-blue background-radial-blue" tabindex="0">
+      <h2>Blue</h2>
+      <p>Same recipe, hue + 60. Only the custom properties change.</p>
+      <code>.border-gradient-blue</code>
+      <code>.background-radial-blue</code>
+    </article>
+    <article class="card border-gradient-violet background-radial-violet" tabindex="0">
+      <h2>Violet</h2>
+      <p>Hue + 90, a little more saturated, with the wash a little taller.</p>
+      <code>.border-gradient-violet</code>
+      <code>.background-radial-violet</code>
+    </article>
+  </section>
+
+  <section class="how">
+    <h2>The two moving parts</h2>
+    <pre>
+.card::after {
+  content: ""; position: absolute;
+  inset: calc(-1 * var(--line-width));  /* 1px outside */
+  z-index: -1;                          /* behind the paper */
+  background: var(--border-gradient-color);
+  border-radius: inherit;
+}
+.card        { background: radial-gradient(90% 55% at 50% 0%, ...) }
+.card:hover  { background: radial-gradient(208% 149% at 50% 0%, ...) }</pre>
+  </section>
+
+  <footer>Made by Burooj for a client site, 2023.</footer>
+</main>

@@ -1,0 +1,6 @@
+{
+  "title": "Logo-assembly loader: back.out letters, elastic.out bars (GSAP)",
+  "description": "A GSAP loader timeline: two letters rise with back.out, three bars drop in with an elastic.out stagger, tilt, snap straight, a caption fades in and the overlay fades out. From a client site, 2024. Letterforms are stand-in shapes.",
+  "tags": ["gsap", "loader", "timeline", "svg", "easing"],
+  "scripts": ["https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"]
+}

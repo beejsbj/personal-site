@@ -1,0 +1,29 @@
+<main class="stage">
+  <header>
+    <p class="eyebrow">CSS only &middot; one pseudo-element, three states</p>
+    <h1>Underline, gradient, spinner</h1>
+    <p class="lede">The button's <code>::before</code> starts as a 1px line at half width, widens to 100% with a gradient on hover, and when an ancestor has <code>[data-loading]</code> it turns into a 20px circle with two borders, drops 30px below the button and spins. Width, height and border-radius all transition on the same element.</p>
+    <label class="switch">
+      <input type="checkbox" id="loading" />
+      <span>Set <code>data-loading</code> on the forms</span>
+    </label>
+  </header>
+
+  <section class="samples">
+    <form class="sample" data-demo>
+      <div data-type="submit">
+        <button class="button" type="button">Add project</button>
+      </div>
+      <p>outlined</p>
+    </form>
+    <form class="sample" data-demo>
+      <div data-type="submit">
+        <button class="button filled" type="button">Add project</button>
+      </div>
+      <p>filled</p>
+    </form>
+  </section>
+  <p class="note">Hover or focus a button to see the underline widen. Toggle loading to see it become the spinner.</p>
+
+  <footer>Made by Burooj for a client site, 2023.</footer>
+</main>
