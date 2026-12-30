@@ -330,6 +330,9 @@ test(
   "pulling out and stepping back in is one window",
   { skip, timeout: 20 * 60_000 },
   async (t) => {
+    const { checkStageControls } = await import(
+      "./lib/prism-stage-controls.mjs"
+    );
     assert.ok(
       existsSync("dist/client/index.html"),
       "build first: dist/client is missing",
@@ -338,6 +341,9 @@ test(
     t.after(() => server.close());
     const browser = await launchChromium();
     try {
+      await t.test("first journey controls and late faces", (t) =>
+        checkStageControls(t, browser, server.base),
+      );
       for (const size of Object.keys(SIZES))
         for (const lens of LENSES) {
           await t.test(

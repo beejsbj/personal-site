@@ -84,6 +84,8 @@ export function createPrism(): Prism {
   let backdrop: HTMLElement | null = null;
   /** One per lens; null for the live page's own face. */
   let frames: (HTMLIFrameElement | null)[] = [];
+  /** An iframe may load after the wait below. Only a settled front frame runs. */
+  let activeFrame: HTMLIFrameElement | null = null;
   /** The lens whose face is the live page (the one the faces were built on). */
   let home = "";
   let loaded: Promise<unknown> = Promise.resolve();
@@ -166,7 +168,7 @@ export function createPrism(): Prism {
               frame.addEventListener(
                 "load",
                 (event) => {
-                  setIdle(frame, true);
+                  setIdle(frame, frame !== activeFrame);
                   resolve(event);
                 },
                 { once: true },
@@ -190,6 +192,7 @@ export function createPrism(): Prism {
     closing?.();
     held?.release();
     held = undefined;
+    activeFrame = null;
     stage?.remove();
     backdrop?.remove();
     stage = null;
@@ -287,8 +290,10 @@ export function createPrism(): Prism {
           );
       });
     };
-    const rest = (front: number | null) =>
+    const rest = (front: number | null) => {
+      activeFrame = front === null ? null : frames[front];
       frames.forEach((face, i) => setIdle(face, i !== front));
+    };
     // Web Animations keep the camera on the compositor and report the real
     // finish, even if a face is busy on the main thread. The live page moves
     // with the camera on the same timeline, in the same function list.
@@ -362,6 +367,8 @@ export function createPrism(): Prism {
 
     const travel = async (step: number) => {
       if (busy || step === 0) return;
+      // Taps, swipes and keys all follow the same one-way first journey.
+      if (root.dataset.journey === "first" && step !== 1) return;
       busy = true;
       index = (((index + step) % SIDES) + SIDES) % SIDES;
       turn -= step * TURN;
@@ -430,8 +437,7 @@ export function createPrism(): Prism {
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "ArrowRight") travel(1);
-      else if (event.key === "ArrowLeft" && root.dataset.journey === "revisiting")
-        travel(-1);
+      else if (event.key === "ArrowLeft") travel(-1);
       else if (event.key === "Escape") stepIn(origin);
       else if (
         event.key === "Enter" &&
@@ -452,8 +458,7 @@ export function createPrism(): Prism {
       const dy = event.clientY - swipeStart.y;
       swipeStart = null;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) travel(1);
-        else if (root.dataset.journey === "revisiting") travel(-1);
+        travel(dx < 0 ? 1 : -1);
         return;
       }
       // A tap on the front face walks into it; a tap on a neighbour turns to it.
@@ -608,7 +613,10 @@ function shellsReady(faces: (HTMLIFrameElement | null)[], timeout = 1500) {
 function trapFocus(event: KeyboardEvent, root: HTMLElement) {
   const focusable = [
     ...root.querySelectorAll<HTMLElement>(".prism-hud button"),
-  ].filter((el) => el.offsetParent !== null);
+  ].filter(
+    (el) =>
+      el.offsetParent !== null && getComputedStyle(el).visibility === "visible",
+  );
   if (!focusable.length) return;
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
