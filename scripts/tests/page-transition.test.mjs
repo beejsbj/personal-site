@@ -146,6 +146,7 @@ function navigation() {
     exports: {},
     document,
     window,
+    queueMicrotask,
     Element,
     getComputedStyle: () => ({ fontSize: "18px" }),
   };
@@ -157,14 +158,14 @@ function navigation() {
       new Element(),
       link({ ball: true, box: rect(0, 0, 80, 80) }),
     );
-    const event = Object.assign(new Event("astro:before-preparation"), {
+    const event = Object.assign(new Event("astro:before-preparation", { cancelable: true }), {
       sourceElement,
       navigationType,
       signal: controller.signal,
       loader,
     });
     document.dispatchEvent(event);
-    return { abort: () => controller.abort(), load: event.loader };
+    return { abort: () => controller.abort(), load: event.loader, event };
   };
   const swap = () =>
     document.dispatchEvent(
@@ -211,4 +212,16 @@ test("cover cleanup restores only the input it blocked", async () => {
   page.body.inert = true;
   page.prepare().abort();
   assert.equal(page.body.inert, true, "already inert before preparation");
+});
+
+test("a prevented preparation releases input without a swap or abort", async () => {
+  const page = navigation();
+  const fallback = page.prepare(async () => fallback.event.preventDefault());
+  await fallback.load();
+  assert.equal(fallback.event.signal.aborted, false);
+  assert.equal(page.body.inert, false);
+  const canceled = page.prepare();
+  canceled.event.preventDefault();
+  await Promise.resolve();
+  assert.equal(page.body.inert, false, "a canceled dispatch skips the loader");
 });

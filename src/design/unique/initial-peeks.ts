@@ -119,6 +119,7 @@ export function installInitialPeeks() {
   let nextAt = readNext() ?? Date.now() + between(timing().firstDelay);
   writeNext(nextAt);
   let cleanup: (() => void) | undefined;
+  let preparing: AbortSignal | undefined;
 
   function mount() {
     cleanup?.();
@@ -127,7 +128,6 @@ export function installInitialPeeks() {
     const mountedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastScroll = -Infinity;
-    let preparing = false;
     let active:
       | {
           stage: HTMLElement;
@@ -406,17 +406,28 @@ export function installInitialPeeks() {
     document.addEventListener(
       "astro:before-preparation",
       (event) => {
-        preparing = true;
+        preparing = event.signal;
         clearTimer();
         removeNow();
-        event.signal.addEventListener(
-          "abort",
-          () => {
-            preparing = false;
-            schedule();
-          },
-          { signal, once: true },
-        );
+        const resume = () => {
+          if (signal.aborted || preparing !== event.signal) return;
+          preparing = undefined;
+          schedule();
+        };
+        event.signal.addEventListener("abort", resume, { signal, once: true });
+        queueMicrotask(() => {
+          if (event.defaultPrevented) resume();
+        });
+        const load = event.loader;
+        event.loader = async () => {
+          try {
+            await load();
+            if (event.defaultPrevented) resume();
+          } catch (error) {
+            resume();
+            throw error;
+          }
+        };
       },
       { signal },
     );
@@ -461,6 +472,7 @@ export function installInitialPeeks() {
 
     schedule();
     cleanup = () => {
+      preparing = undefined;
       controller.abort();
       clearTimer();
       removeNow();
@@ -469,7 +481,9 @@ export function installInitialPeeks() {
 
   mount();
   document.addEventListener("astro:before-swap", () => cleanup?.());
-  document.addEventListener("astro:page-load", mount);
+  document.addEventListener("astro:page-load", () => {
+    if (!preparing) mount();
+  });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) mount();
   });

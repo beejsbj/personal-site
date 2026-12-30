@@ -165,6 +165,7 @@ function harness({
   });
   const context = {
     exports: {},
+    queueMicrotask,
     window,
     document,
     NodeFilter: { SHOW_TEXT: 4 },
@@ -509,4 +510,16 @@ test("compact peeks let taps reach linked pictures and duck on document pointerd
   h.advance(h.PEEK.compact.firstDelay[0]);
   h.document.emit("pointerdown");
   assert.equal(h.letter().dataset.peek, "duck");
+});
+
+test("a pending preparation survives initial page-load and resumes on fallback", async () => {
+  const h = harness();
+  const event = { signal: new Surface(), loader: async () => { event.defaultPrevented = true; } };
+  h.document.emit("astro:before-preparation", event);
+  h.document.emit("astro:page-load");
+  h.advance(h.PEEK.firstDelay[1]);
+  assert.equal(h.stage(), undefined);
+  await event.loader();
+  h.advance(0);
+  assert.ok(h.stage());
 });

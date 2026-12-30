@@ -255,10 +255,17 @@ export function installPageTransition() {
         done();
       });
     });
+    // A prevented preparation falls back to a full navigation. That can
+    // leave this document in place (for instance, a 204 response).
+    const releaseFallback = () => {
+      if (event.defaultPrevented && cover === element) drop();
+    };
+    queueMicrotask(releaseFallback); // canceled dispatch skips the loader
     const load = event.loader;
     event.loader = async () => {
       try {
         await Promise.all([load(), played]);
+        releaseFallback();
       } catch (error) {
         if (cover === element) drop();
         throw error;
