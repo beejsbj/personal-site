@@ -988,6 +988,35 @@ test("a denial of the first row wins while the seventeenth row is pending", asyn
   );
 });
 
+test("a pending revision cannot authorize an earlier batch after withdrawal", async () => {
+  const { f, tail, pending } = await pauseLastRow();
+  const set = f.cache.set;
+  const waiting = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let delayed = 0;
+  f.cache.set = async (name, value, options) => {
+    if (
+      name.endsWith(":revision") &&
+      f.shared.get(`burooj-writing-v1:${origin}:post:row-0`)?.tombstone
+    ) {
+      if (++delayed === 3) waiting.resolve(true);
+      await release.promise;
+    }
+    await set(name, value, options);
+  };
+  const denial = f.fresh().getPost("row-0");
+  try {
+    assert.equal(await Promise.race([waiting.promise, denial]), true);
+    tail.release();
+    await assert.rejects(pending, ContentUnavailable);
+  } finally {
+    tail.release();
+    release.resolve();
+    await denial;
+  }
+  assert.equal((await f.fresh().getArchive()).length, 16);
+});
+
 test("a peer's committed denial hides the first row before body eviction finishes", async () => {
   const { f, rows, tail, pending } = await pauseLastRow();
   const eviction = pauseCache(f, "delete", (key) =>
@@ -1925,4 +1954,71 @@ test("overlapping proposals recover an empty publication with a fresh walk", asy
     await expectStable(reader.getArchive());
     await expectStable(reader.getPosts());
   }
+});
+
+for (const freshBody of [false, true]) {
+  test(`the last Prism read respects the ${freshBody ? "list" : "body"} deadline`, async () => {
+    const f = fixture();
+    if (freshBody) await f.source.getArchive();
+    else await f.source.getPost("hello");
+    f.advance(3_599_999);
+    f.routes((url) =>
+      freshBody && url.pathname === "/api/v1/posts/hello" ? post() : 503,
+    );
+    const get = f.cache.get;
+    let revisions = 0;
+    f.cache.get = async (key) => {
+      // Index, article and final list each require two reads. The combined
+      // check brackets the last list and article lookup with one more pair.
+      if (key.endsWith(":revision") && ++revisions === 8) f.advance(3);
+      return get(key);
+    };
+    await assert.rejects(f.source.getPrismWriting("hello"), ContentUnavailable);
+    assert.equal(revisions, 8);
+  });
+}
+
+test("a cursor 400 preserves the previous archive's deadline and first-page withdrawals", async () => {
+  const f = fixture();
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post(), post("stable")] : post(),
+  );
+  await f.source.getPost("hello");
+  f.advance(300_001);
+  f.routes((url) => {
+    if (url.searchParams.has("cursor")) return 400;
+    return {
+      posts: [post("partial"), post("hello", { is_published: false })],
+      nextCursor: "expired",
+    };
+  });
+  await expectStable(f.source.getArchive());
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+  await expectStable(f.fresh().getArchive());
+  await assert.rejects(f.fresh().getPost("hello"), ContentUnavailable);
+  f.advance(3_299_999);
+  await assert.rejects(f.source.getArchive(), ContentUnavailable);
+  await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
+});
+
+test("a cold cursor 400 allows RSS for readers only and cannot undo an archive denial", async () => {
+  const f = fixture();
+  let status = 400;
+  f.routes((url) => {
+    if (url.pathname === "/api/v1/posts/recent") return post("recent");
+    if (url.pathname === "/feed") return rss("recent");
+    if (url.searchParams.has("cursor")) return status;
+    return { posts: [post("partial")], nextCursor: "expired" };
+  });
+  await assert.rejects(f.source.getArchive(), ContentUnavailable);
+  assert.deepEqual(
+    (await f.source.getPosts()).map((p) => p.slug),
+    ["recent"],
+  );
+  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  assert.match((await f.source.getPost("recent")).body, /Hello world/);
+  status = 403;
+  await assert.rejects(f.source.getPosts(), ContentUnavailable);
+  status = 400;
+  await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
 });

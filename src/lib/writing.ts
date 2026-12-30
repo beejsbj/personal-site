@@ -43,12 +43,15 @@ export async function getPost(slug: string): Promise<WritingEntry | null> {
   return post ? entry(post) : null;
 }
 
-export async function listForArticle(
-  slug: string,
-  started: number,
-): Promise<{ posts: WritingEntry[] | undefined; revoked: boolean }> {
-  const result = await (await getSource()).listForArticle(slug, started);
-  return { posts: result.posts?.map(entry), revoked: result.revoked };
+export async function getPrismWriting(slug: string | null): Promise<{
+  posts?: WritingEntry[];
+  entry?: WritingEntry | null;
+}> {
+  const result = await (await getSource()).getPrismWriting(slug);
+  return {
+    posts: result.posts?.map(entry),
+    entry: result.entry && entry(result.entry),
+  };
 }
 
 // Revalidate HTML quickly; data freshness and bounded outage fallback are

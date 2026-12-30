@@ -15,14 +15,12 @@ import {
   getTextPage,
   getUpdates,
   getWritingPage,
-  getPosts,
-  getPost,
   labDetail,
   labHasPage,
   updateId,
 } from "../../lib/portfolio";
 import { resolveLink } from "../../lib/rules";
-import { formatDate, listForArticle, writingHeaders } from "../../lib/writing";
+import { formatDate, getPrismWriting, writingHeaders } from "../../lib/writing";
 import type { WritingEntry } from "../../lib/writing";
 import type {
   SiteContent,
@@ -180,37 +178,19 @@ export const GET: APIRoute = async ({ url }) => {
   const base = await authored;
   const writing: WritingContent = { posts: [], status: "unavailable" };
   const slug = url.searchParams.get("writing");
-  const started = Date.now();
-  if (slug !== null) {
-    try {
-      const entry = await getPost(slug);
-      writing.entryStatus = entry ? "available" : "missing";
-      if (entry) writing.entry = { ...summary(entry), html: entry.body ?? "" };
-    } catch {
-      writing.entryStatus = "unavailable";
-    }
-  }
-  // An article fetch can revoke a summary, and a list refresh can revoke
-  // the selected article. Validate the pair before assigning either list.
+  if (slug !== null) writing.entryStatus = "unavailable";
   try {
-    const { posts, revoked } = writing.entry
-      ? await listForArticle(writing.entry.slug, started)
-      : { posts: await getPosts(), revoked: false };
-    if (revoked) {
-      writing.entryStatus = "missing";
-      delete writing.entry;
-    }
+    const { posts, entry } = await getPrismWriting(slug);
     if (posts) {
-      writing.posts = posts
-        .filter((post) => !revoked || post.slug !== slug)
-        .map(summary);
+      writing.posts = posts.map(summary);
       writing.status = "available";
     }
+    if (entry) {
+      writing.entry = { ...summary(entry), html: entry.body ?? "" };
+      writing.entryStatus = "available";
+    } else if (entry === null) writing.entryStatus = "missing";
   } catch {
-    if (writing.entry) {
-      writing.entryStatus = "unavailable";
-      delete writing.entry;
-    }
+    // Other portfolio routes stay usable when Writing cannot be verified.
   }
   return new Response(JSON.stringify({ ...base, writing }), {
     headers: {

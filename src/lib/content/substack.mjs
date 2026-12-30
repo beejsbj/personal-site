@@ -136,12 +136,21 @@ export function createSubstackSource({
         before = await changes();
         if (!before) throw uncertain();
       }
+      if (before?.withdrawing) throw uncertain();
       const result = await check();
       if (before === (await changes())) return result;
     }
     throw uncertain();
   }
   async function recordDenials(records) {
+    // Invalidate the previous revision before exposing the first record.
+    // While its acknowledgement is outstanding there is no safe snapshot.
+    // Each completed record publishes a fresh revision below.
+    try {
+      await cache?.set(key("revision"), { withdrawing: true }, { ttl });
+    } catch {
+      // Still persist the independent denials on a best-effort cache.
+    }
     await Promise.allSettled(
       records.map(async ([part, record]) => {
         await cache?.set(key(part), record, { ttl: denialTtl });
@@ -543,7 +552,15 @@ export function createSubstackSource({
       const params = new URLSearchParams({ sort: "new", limit: String(limit) });
       if (cursor) params.set("cursor", cursor);
       else if (legacy) params.set("offset", String(pageNumber * limit));
-      const response = await json(`/api/v1/archive?${params}`);
+      let response;
+      try {
+        response = await json(`/api/v1/archive?${params}`);
+      } catch (error) {
+        // A rejected cursor invalidates this walk without revoking the archive.
+        if (cursor && error instanceof SourceError && error.status === 400)
+          throw new ContentUnavailable(error.message, { cause: error });
+        throw error;
+      }
       // Older publications return arrays. Never switch pagination protocols
       // mid-walk or infer the end of a cursor archive from its page length.
       const arrayPage = Array.isArray(response);
@@ -621,8 +638,6 @@ export function createSubstackSource({
     const visible = await listedPosts(snapshot, false);
     const current = await latestArchive(true);
     if (current?.tombstone || current?.pending) throw uncertain();
-    if (age(snapshot) >= MAX_STALE)
-      throw new ContentUnavailable("The fallback feed expired.");
     return visible
       .filter(
         ({ slug }) =>
@@ -652,7 +667,12 @@ export function createSubstackSource({
         const elapsed = age(snapshot);
         if (elapsed >= MAX_STALE)
           throw new ContentUnavailable("Archive took too long to refresh.");
-        return { posts, snapshot, authoritative: elapsed < FRESH };
+        return {
+          posts,
+          snapshot,
+          listedAt: began(snapshot),
+          authoritative: elapsed < FRESH,
+        };
       }
       snapshot = await latestArchive();
       if (snapshot?.tombstone || snapshot?.pending || !snapshot)
@@ -675,12 +695,19 @@ export function createSubstackSource({
       try {
         const latest = await latestArchive(true);
         if (latest?.tombstone || latest?.pending) throw uncertain();
-        const posts = await visibleFeed(await cached("feed", () => feed()));
+        const fallback = await cached("feed", () => feed());
+        const posts = await visibleFeed(fallback);
+        if (age(fallback) >= MAX_STALE) throw uncertain();
         if (!posts.length)
           throw new ContentUnavailable(
             "The fallback feed contains no public posts.",
           );
-        return { posts, authoritative: false, snapshot: latest };
+        return {
+          posts,
+          listedAt: began(fallback),
+          authoritative: false,
+          snapshot: latest,
+        };
       } catch {
         throw new ContentUnavailable("Writing is temporarily unavailable.");
       }
@@ -713,7 +740,7 @@ export function createSubstackSource({
     if (check.snapshot?.pending) throw uncertain();
     return check.revoked;
   }
-  async function getPost(slug) {
+  async function readPost(slug) {
     if (!SLUG.test(slug ?? "")) return null;
     let index;
     try {
@@ -836,7 +863,7 @@ export function createSubstackSource({
       }
       if (age(result) >= MAX_STALE)
         throw new ContentUnavailable("Post took too long to refresh.");
-      return result.value;
+      return result;
     } catch (error) {
       if (
         error instanceof SourceError &&
@@ -848,15 +875,41 @@ export function createSubstackSource({
   }
   // A recent feed is useful to readers, but cannot enumerate a sitemap.
   const getArchive = async () => (await completeIndex(true)).posts;
-  // The list and selected article share one response. A withdrawal
-  // during the last article check also invalidates sibling summaries.
-  const listForArticle = (slug, started) =>
-    verified(async () => {
-      const posts = await getPosts().catch(() => null);
-      const revoked = await revokedSince(slug, started);
-      return { posts, revoked };
+  const getPost = async (slug) => (await readPost(slug))?.value ?? null;
+
+  // Keep the body's original access proof until the whole response is ready.
+  // A slug can disappear and be listed again between the article and list.
+  async function getPrismWriting(slug) {
+    if (slug === null) return { posts: await getPosts() };
+    const started = now();
+    const article = await readPost(slug).catch(() => undefined);
+    if (!article)
+      return { entry: article, posts: await getPosts().catch(() => undefined) };
+    const { index, entry } = await verified(async () => {
+      const index = await getIndex().catch(() => undefined);
+      const { snapshot, access, revoked } = await checkPost(slug, started);
+      if (revoked) return { index, entry: null };
+      if (
+        snapshot?.pending ||
+        !access ||
+        article.publication !== postContext(snapshot, slug, access)
+      )
+        throw uncertain();
+      return { index, entry: article.value };
     });
-  return { getPosts, getPost, getArchive, revokedSince, listForArticle };
+    // Even the final revision read can outlast either stale deadline.
+    if (
+      (entry && age(article) >= MAX_STALE) ||
+      (index && now() - index.listedAt >= MAX_STALE)
+    )
+      throw uncertain();
+    const posts = index?.posts;
+    return {
+      entry,
+      posts: entry ? posts : posts?.filter((p) => p.slug !== slug),
+    };
+  }
+  return { getPosts, getPost, getArchive, revokedSince, getPrismWriting };
 }
 
 /** RSS fallback exposes exactly the public content: it does not establish an
