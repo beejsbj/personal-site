@@ -295,6 +295,7 @@ export function createTrack(options: TrackOptions) {
         (event) => {
           const el = event.target as HTMLElement;
           requestAnimationFrame(() => {
+            if (signal.aborted || !el.isConnected) return;
             // All of it: a link wrapped onto a second line starts further
             // left on that line than on its first.
             const box = el.getBoundingClientRect();

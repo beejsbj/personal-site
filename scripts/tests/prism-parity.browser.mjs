@@ -357,3 +357,112 @@ test(
     }
   },
 );
+
+test(
+  "Hion settles active motion on the current screen without losing reading position",
+  { skip: skip || !SHELLS.includes("hion") || ONLY === "fixtures" },
+  async () => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = process.env.BASE ? null : await serveRuntimeFixture();
+    const browser = await browserType.launch({ executablePath: executable });
+    try {
+      const page = await browser.newPage({ reducedMotion: "no-preference" });
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`${process.env.BASE ?? server.base}/?lens=hion`);
+      await page.locator(".hion-glints").waitFor({ state: "attached" });
+      await page.locator('.hion-nav a[href="/projects"]').click();
+      const main = page.locator("#hion-main");
+      await page.waitForSelector('#hion-main[data-kind="projects"]:focus');
+      const link = main.locator(".hion-work__title a").nth(2);
+      await link.focus();
+      await link.evaluate((el) =>
+        el.scrollIntoView({ behavior: "instant", block: "center" }),
+      );
+      const y = await page.evaluate(() => scrollY);
+      assert.ok(y > 0);
+      const checkPlace = async () => {
+        assert.equal(await main.getAttribute("data-kind"), "projects");
+        assert.ok(await link.evaluate((el) => el === document.activeElement));
+        assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) <= 1);
+      };
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForSelector(".hion[data-still]");
+      await checkPlace();
+      assert.equal(await page.locator(".hion-glints").count(), 0);
+      assert.equal(
+        await page
+          .locator(".hion")
+          .evaluate(
+            (el) =>
+              el
+                .getAnimations({ subtree: true })
+                .filter((animation) => animation.playState === "running")
+                .length,
+          ),
+        0,
+      );
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.locator(".hion-glints").waitFor({ state: "attached" });
+      await checkPlace();
+      assert.equal(await page.locator(".hion[data-still]").count(), 0);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForSelector(".hion[data-still]");
+      // A downward scroll tucks the navigation away. Reveal it before leaving.
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      await page.locator('.hion-nav a[href="/"]').click();
+      await page.waitForSelector('#hion-main[data-kind="home"]:focus');
+      assert.equal(await page.locator(".hion-glints").count(), 0);
+      await page.setViewportSize({ width: 390, height: 844 });
+      const menu = page.locator(".hion-pull");
+      await menu.click();
+      await page.waitForSelector('.hion-nav a[href="/projects"]:focus');
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        await page.emulateMedia({ reducedMotion });
+        await page.waitForSelector(
+          reducedMotion === "reduce"
+            ? ".hion[data-still]"
+            : ".hion:not([data-still])",
+        );
+        assert.equal(await menu.getAttribute("aria-expanded"), "true");
+        assert.ok(
+          await page.locator('.hion-nav a[href="/projects"]:focus').isVisible(),
+        );
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(
+        `${process.env.BASE ?? server.base}/about/resume?lens=hion`,
+      );
+      const role = page.locator(".hion-timeline__track a[href]").first();
+      await role.focus();
+      const frame = () =>
+        page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => done())),
+            ),
+        );
+      await frame();
+      const bottom = await page.evaluate(() => {
+        scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+        return scrollY;
+      });
+      assert.ok(bottom > 0);
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        await page.emulateMedia({ reducedMotion });
+        await page.waitForSelector(
+          reducedMotion === "reduce"
+            ? ".hion[data-still]"
+            : ".hion:not([data-still])",
+        );
+        await frame();
+        assert.ok(await role.evaluate((el) => el === document.activeElement));
+        assert.ok(Math.abs((await page.evaluate(() => scrollY)) - bottom) <= 1);
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await server?.close();
+    }
+  },
+);
