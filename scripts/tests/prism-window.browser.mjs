@@ -582,6 +582,21 @@ test(
     );
     await landed("part");
     assert.equal(await body.getAttribute("data-ref"), "second-post");
+
+    // Both articles own #ss-note. Back must wait for the incoming sheet.
+    await body.getByText("Read note").click();
+    await landed("note");
+    await body.getByText("Same article").click();
+    await page.waitForSelector('#cp-main [data-ref="first-post"][data-part="writing.body"]');
+    await landed("part");
+    await body.locator("#cp-ss-note").evaluate((note) => {
+      note.addEventListener("focus", () => {
+        throw new Error("Outgoing article took the incoming fragment");
+      });
+    });
+    await page.evaluate(() => history.back());
+    await page.waitForSelector('#cp-main [data-ref="second-post"][data-part="writing.body"]');
+    await landed("note");
     assert.deepEqual(errors, []);
   },
 );

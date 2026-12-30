@@ -36,8 +36,18 @@ function articleBody(html: string, slug: string, { signal, face }: Env) {
   if (!targets.size || face) return { body };
   for (const [hash, target] of targets) target.id = "cp-" + hash.slice(1);
 
+  function targetFor(hash: string) {
+    try {
+      return targets.get(decodeURIComponent(hash));
+    } catch {
+      return undefined;
+    }
+  }
   function focusFragment() {
-    const target = targets.get(location.hash);
+    // Back can change the URL before Astro retires the old sheet. Both
+    // articles may have a footnote with the same fragment.
+    if (location.pathname.replace(/\/$/, "") !== "/writing/" + slug) return false;
+    const target = targetFor(location.hash);
     if (!target?.isConnected || signal.aborted || target.closest("[inert]")) return false;
     // The browser only reveals the native Daylight target. Open enclosing
     // disclosures here too, except when the link points at a visible summary.
@@ -55,7 +65,7 @@ function articleBody(html: string, slug: string, { signal, face }: Env) {
   // hashchange. Check the resulting URL after its click handler has run.
   body.addEventListener("click", (event) => {
     const link = event.target instanceof Element ? event.target.closest("a") : null;
-    if (!link || !targets.has(link.hash) || event.defaultPrevented || event.button !== 0) return;
+    if (!link || !targetFor(link.hash) || event.defaultPrevented || event.button !== 0) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     requestAnimationFrame(() => {
       if (link.href === location.href) focusFragment();
