@@ -22,7 +22,7 @@ import {
   updateId,
 } from "../../lib/portfolio";
 import { resolveLink } from "../../lib/rules";
-import { formatDate, revokedSince, writingHeaders } from "../../lib/writing";
+import { formatDate, listForArticle, writingHeaders } from "../../lib/writing";
 import type { WritingEntry } from "../../lib/writing";
 import type {
   SiteContent,
@@ -190,24 +190,25 @@ export const GET: APIRoute = async ({ url }) => {
       writing.entryStatus = "unavailable";
     }
   }
-  // The article request may have just revoked a previously listed summary.
+  // An article fetch can revoke a summary, and a list refresh can revoke
+  // the selected article. Validate the pair before assigning either list.
   try {
-    writing.posts = (await getPosts()).map(summary);
-    writing.status = "available";
-  } catch {
-    /* Other portfolio routes remain usable during source outages. */
-  }
-  // The list read can itself cross the refresh boundary and withdraw
-  // the article. Absence from an incomplete RSS fallback proves nothing.
-  if (writing.entry) {
-    try {
-      if (await revokedSince(writing.entry.slug, started))
-        writing.entryStatus = "missing";
-    } catch {
-      writing.entryStatus = "unavailable";
+    const { posts, revoked } = writing.entry
+      ? await listForArticle(writing.entry.slug, started)
+      : { posts: await getPosts(), revoked: false };
+    if (revoked) {
+      writing.entryStatus = "missing";
+      delete writing.entry;
     }
-    if (writing.entryStatus !== "available") {
-      writing.posts = writing.posts.filter((post) => post.slug !== slug);
+    if (posts) {
+      writing.posts = posts
+        .filter((post) => !revoked || post.slug !== slug)
+        .map(summary);
+      writing.status = "available";
+    }
+  } catch {
+    if (writing.entry) {
+      writing.entryStatus = "unavailable";
       delete writing.entry;
     }
   }

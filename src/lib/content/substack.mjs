@@ -120,8 +120,8 @@ export function createSubstackSource({
     }
   }
   // Bracket a read across all batches, including its last async lookup.
-  // Every completed withdrawal or publication writes a new ID once.
-  // IDs are never restored, even when an older write finishes last.
+  // Each withdrawal record can invalidate a reader independently. Never
+  // wait for the other writes or best-effort eviction to signal the change.
   let revision;
   const changes = () => (cache ? cache.get(key("revision")) : revision);
   async function changed() {
@@ -141,6 +141,14 @@ export function createSubstackSource({
     }
     throw uncertain();
   }
+  async function recordDenials(records) {
+    await Promise.allSettled(
+      records.map(async ([part, record]) => {
+        await cache?.set(key(part), record, { ttl: denialTtl });
+        await changed();
+      }),
+    );
+  }
   async function revoke(slugs, at = now()) {
     for (const slug of slugs)
       denied.set(slug, Math.max(at, denied.get(slug) ?? at));
@@ -156,14 +164,9 @@ export function createSubstackSource({
           { id: crypto.randomUUID(), changed: true, at: time },
         ],
       ];
-      await Promise.allSettled(
-        records.map(async ([part, record]) => {
-          await cache?.set(key(part), record, { ttl: denialTtl });
-        }),
-      );
+      await recordDenials(records);
       await discardBody(slug);
     });
-    await changed();
   }
   async function listedPosts(
     snapshot,
@@ -275,17 +278,16 @@ export function createSubstackSource({
       entry.since = entry.value.map(({ slug }) => prior.get(slug) ?? id);
       await authorize(entry);
     }
-    if (!cache) {
-      lastComplete = entry;
-      return entry;
-    }
     if (entry.tombstone) {
       lastComplete = entry;
-      await Promise.allSettled(
-        ["archive-denied", "publication"].map(async (name) => {
-          await cache.set(key(name), entry, { ttl: denialTtl });
-        }),
-      );
+      await recordDenials([
+        ["archive-denied", entry],
+        ["publication", entry],
+      ]);
+      return entry;
+    }
+    if (!cache) {
+      lastComplete = entry;
       return entry;
     }
     const current = await latestArchive();
@@ -360,8 +362,7 @@ export function createSubstackSource({
   async function forget(part, at = now()) {
     const entry = { at, tombstone: true };
     if (part === "archive") {
-      await publishArchive(entry);
-      return changed();
+      return publishArchive(entry);
     }
     remember(part, entry);
     try {
@@ -847,7 +848,15 @@ export function createSubstackSource({
   }
   // A recent feed is useful to readers, but cannot enumerate a sitemap.
   const getArchive = async () => (await completeIndex(true)).posts;
-  return { getPosts, getPost, getArchive, revokedSince };
+  // The list and selected article share one response. A withdrawal
+  // during the last article check also invalidates sibling summaries.
+  const listForArticle = (slug, started) =>
+    verified(async () => {
+      const posts = await getPosts().catch(() => null);
+      const revoked = await revokedSince(slug, started);
+      return { posts, revoked };
+    });
+  return { getPosts, getPost, getArchive, revokedSince, listForArticle };
 }
 
 /** RSS fallback exposes exactly the public content: it does not establish an

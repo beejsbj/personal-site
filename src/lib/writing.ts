@@ -43,11 +43,12 @@ export async function getPost(slug: string): Promise<WritingEntry | null> {
   return post ? entry(post) : null;
 }
 
-export async function revokedSince(
+export async function listForArticle(
   slug: string,
   started: number,
-): Promise<boolean> {
-  return (await getSource()).revokedSince(slug, started);
+): Promise<{ posts: WritingEntry[] | undefined; revoked: boolean }> {
+  const result = await (await getSource()).listForArticle(slug, started);
+  return { posts: result.posts?.map(entry), revoked: result.revoked };
 }
 
 // Revalidate HTML quickly; data freshness and bounded outage fallback are

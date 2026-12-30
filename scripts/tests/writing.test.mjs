@@ -955,9 +955,10 @@ function pauseCache(f, operation, matches) {
   return { started: started.promise, release: release.resolve };
 }
 
-test("a denial of the first row wins while the seventeenth row is pending", async () => {
+async function pauseLastRow() {
   const f = fixture();
   const rows = Array.from({ length: 17 }, (_, i) => post("row-" + i));
+  rows[0].cover_image = "https://covers.invalid/private.jpg";
   f.routes((url) => {
     if (url.pathname !== "/api/v1/archive") return 403;
     const offset = Number(url.searchParams.get("offset"));
@@ -969,6 +970,11 @@ test("a denial of the first row wins while the seventeenth row is pending", asyn
   const pending = f.source.getPosts();
   assert.match(await Promise.race([tail.started, pending]), /:access:row-16$/);
   f.advance(1);
+  return { f, rows, tail, pending };
+}
+
+test("a denial of the first row wins while the seventeenth row is pending", async () => {
+  const { f, rows, tail, pending } = await pauseLastRow();
   assert.equal(await f.fresh().getPost("row-0"), null);
   tail.release();
   const expected = rows.slice(1).map((p) => p.slug);
@@ -980,6 +986,35 @@ test("a denial of the first row wins while the seventeenth row is pending", asyn
     (await f.fresh().getArchive()).map((p) => p.slug),
     expected,
   );
+});
+
+test("a peer's committed denial hides the first row before body eviction finishes", async () => {
+  const { f, rows, tail, pending } = await pauseLastRow();
+  const eviction = pauseCache(f, "delete", (key) =>
+    key.endsWith(":body:row-0"),
+  );
+  const denial = f.fresh().getPost("row-0");
+  try {
+    assert.match(
+      await Promise.race([eviction.started, denial]),
+      /:body:row-0$/,
+    );
+    const key = `burooj-writing-v1:${origin}`;
+    assert.equal(f.shared.get(`${key}:post:row-0`).tombstone, true);
+    assert.ok(Number.isFinite(f.shared.get(`${key}:denied:row-0`)));
+    assert.equal(f.shared.get(`${key}:access:row-0`).changed, true);
+    tail.release();
+    const visible = await pending;
+    assert.doesNotMatch(JSON.stringify(visible), /Title row-0|private\.jpg/);
+    assert.deepEqual(
+      visible.map((p) => p.slug),
+      rows.slice(1).map((p) => p.slug),
+    );
+  } finally {
+    tail.release();
+    eviction.release();
+    assert.equal(await denial, null);
+  }
 });
 
 for (const method of ["getPost", "getPosts", "getArchive"]) {
@@ -1032,6 +1067,36 @@ for (const method of ["getPost", "getPosts", "getArchive"]) {
       else await expectStable(f.source[method]());
     });
   }
+}
+
+for (const delayed of ["publication", "archive-denied"]) {
+  test(`a committed archive denial wins while ${delayed} is pending`, async () => {
+    const f = fixture();
+    assert.equal((await f.source.getArchive()).length, 1);
+    f.advance(299_999);
+    let reads = 0;
+    const last = pauseCache(f, "get", (key) =>
+      key.endsWith(":revision") && ++reads === 2,
+    );
+    const pending = f.source.getArchive();
+    assert.match(await Promise.race([last.started, pending]), /:revision$/);
+    f.advance(2);
+    f.routes(() => 403);
+    const hold = pauseWrite(f, (key) => key.endsWith(":" + delayed));
+    const peer = assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+    try {
+      await hold.started;
+      await new Promise((resolve) => setImmediate(resolve));
+      const other = delayed === "publication" ? "archive-denied" : "publication";
+      assert.ok(f.shared.get(`burooj-writing-v1:${origin}:${other}`).tombstone);
+      last.release();
+      await assert.rejects(pending, ContentUnavailable);
+    } finally {
+      last.release();
+      hold.release();
+      await peer;
+    }
+  });
 }
 
 test("a delayed archive denial and positive pointer cannot undo a newer 403", async () => {
