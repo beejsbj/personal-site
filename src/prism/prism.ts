@@ -54,7 +54,7 @@ function mountPage() {
   const summon = (tamed: boolean) => {
     if (lure || signal.aborted) return;
     clearTimeout(timer);
-    if (!tamed) glint();
+    if (!tamed) glint(signal);
     prism.preload();
     lure = mountLure({
       tamed,
@@ -117,11 +117,19 @@ function mountPage() {
 }
 
 /** The first hint: light catching on glass that was always there. */
-function glint() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+function glint(signal: AbortSignal) {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  if (calm.matches) return;
   const light = document.createElement("div");
   light.className = "prism-glint";
   light.setAttribute("aria-hidden", "true");
   document.body.append(light);
-  light.addEventListener("animationend", () => light.remove(), { once: true });
+  const retire = () => {
+    light.remove();
+    calm.removeEventListener("change", retire);
+    signal.removeEventListener("abort", retire);
+  };
+  light.addEventListener("animationend", retire, { once: true });
+  calm.addEventListener("change", retire);
+  signal.addEventListener("abort", retire);
 }

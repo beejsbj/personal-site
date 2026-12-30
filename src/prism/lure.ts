@@ -16,7 +16,7 @@ export interface LureOptions {
 }
 
 export function mountLure({ tamed, onCatch }: LureOptions) {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const lure = document.createElement("button");
   lure.type = "button";
   lure.id = "prism-lure";
@@ -72,11 +72,23 @@ export function mountLure({ tamed, onCatch }: LureOptions) {
     if (dodges >= MAX_DODGES) lure.classList.add("is-tired");
   };
 
-  if (!tamed && !calm) {
+  // Read the current preference on input. Keep an unpolled observer so an
+  // early read cannot consume the change that retires one-shot animations.
+  matchMedia(calm.media).addEventListener(
+    "change",
+    ({ matches }) => {
+      if (!matches) return;
+      hopped = false;
+      lure.classList.remove("is-dodging", "is-catching");
+    },
+    { signal },
+  );
+
+  if (!tamed) {
     addEventListener(
       "pointermove",
       (event) => {
-        if (tamed || event.pointerType !== "mouse") return;
+        if (tamed || calm.matches || event.pointerType !== "mouse") return;
         const now = performance.now();
         const dt = Math.max(now - lastMove.t, 1);
         const speed =
@@ -98,8 +110,9 @@ export function mountLure({ tamed, onCatch }: LureOptions) {
     "pointerdown",
     (event) => {
       // One hop for a jabbing finger; the second touch always lands.
-      if (event.pointerType === "touch" && !tamed && !calm && dodges < 1) {
-        hopped = true;
+      hopped =
+        event.pointerType === "touch" && !tamed && !calm.matches && dodges < 1;
+      if (hopped) {
         dodge(event.clientX, event.clientY);
         dodges = MAX_DODGES;
         lure.classList.add("is-tired");
@@ -110,13 +123,15 @@ export function mountLure({ tamed, onCatch }: LureOptions) {
 
   lure.addEventListener(
     "click",
-    () => {
-      if (hopped) {
+    (event) => {
+      // Keyboard activation has no tap count, even after a cancelled touch.
+      if (hopped && event.detail > 0 && !calm.matches) {
         hopped = false;
         return;
       }
       if (lure.classList.contains("is-caught")) return;
       lure.classList.add("is-caught");
+      if (!calm.matches) lure.classList.add("is-catching");
       onCatch(lure.getBoundingClientRect());
     },
     { signal },
@@ -125,7 +140,7 @@ export function mountLure({ tamed, onCatch }: LureOptions) {
   return {
     element: lure,
     release() {
-      lure.classList.remove("is-caught");
+      lure.classList.remove("is-caught", "is-catching");
     },
     tame() {
       tamed = true;
