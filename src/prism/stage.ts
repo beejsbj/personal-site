@@ -36,7 +36,8 @@ const IN_MS = 1100;
 
 const measure = () => geometry(innerWidth, innerHeight);
 
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const reduced = () => matchMedia(REDUCE).matches;
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /** Same-origin faces share this page's main thread, so a face that isn't
@@ -228,6 +229,17 @@ export function createPrism(): Prism {
 
     const controller = new AbortController();
     const { signal } = controller;
+    // Only finish the active move. Finishing every animation would expose
+    // the away faces held by shadeStill and disturb the page underneath.
+    // Keep this observer separate from the live reads in reduced().
+    let moving: Animation[] = [];
+    matchMedia(REDUCE).addEventListener(
+      "change",
+      ({ matches }) => {
+        if (matches) for (const effect of moving) effect.finish();
+      },
+      { signal },
+    );
     const layout = () => {
       geometry = measure();
       applyGeometry(root, geometry);
@@ -317,7 +329,9 @@ export function createPrism(): Prism {
       );
       unready();
       const shading = shade(at, to, timing);
+      moving = page ? [camera, page, ...shading] : [camera, ...shading];
       await Promise.all([camera.finished, page?.finished]).catch(() => {});
+      moving = [];
       camera.cancel();
       page?.cancel();
       shading.forEach((animation) => animation.cancel());
@@ -433,7 +447,9 @@ export function createPrism(): Prism {
         easing: "ease-out",
         fill: "forwards",
       });
+      moving = [fade];
       await fade.finished.catch(() => {});
+      moving = [];
       if (!signal.aborted) close();
     };
 

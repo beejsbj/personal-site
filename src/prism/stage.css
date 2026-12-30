@@ -508,6 +508,15 @@
     transform 0.2s ease,
     opacity 0.2s ease;
 }
+/* Keyboard focus arrives as soon as the camera settles. Explicitly
+   remove the transition properties to cancel an entrance already in flight. */
+@media (prefers-reduced-motion: reduce) {
+  #prism-stage .prism-hud,
+  #prism-stage[data-outside="true"]:not([data-entering]) .prism-hud,
+  #prism-stage .prism-dot::before {
+    transition: none;
+  }
+}
 #prism-stage .prism-dot[aria-current="true"]::before {
   opacity: 1;
   transform: scale(1.5);
@@ -559,6 +568,12 @@
   mix-blend-mode: difference;
   opacity: var(--burn);
   animation: prism-burn 2.4s cubic-bezier(0.2, 0, 0.1, 1) forwards;
+}
+/* End an existing burn through animationend so its node is retired. */
+@media (prefers-reduced-motion: reduce) {
+  .prism-afterimage {
+    animation-duration: 0s;
+  }
 }
 @keyframes prism-burn {
   from {
