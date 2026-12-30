@@ -85,6 +85,7 @@ export function installPageTransition() {
   const root = document.documentElement;
   let cover: HTMLElement | undefined;
   let coveredBody: HTMLElement | undefined;
+  let finishCover: (() => void) | undefined;
   let returnFocus: HTMLAnchorElement | undefined;
   // A pill or text link stands in for itself while its seed is up: the
   // cover takes the pointer, so the link loses its hover underneath.
@@ -125,6 +126,8 @@ export function installPageTransition() {
     if (!root.getAttribute("style")) root.removeAttribute("style");
   };
   const releasePage = () => {
+    finishCover?.();
+    finishCover = undefined;
     stand?.style.removeProperty("visibility");
     stand = undefined;
     if (coveredBody) coveredBody.inert = false;
@@ -146,6 +149,11 @@ export function installPageTransition() {
   // snapshots the body's inert state for its own independent hold.
   motion.addEventListener("change", () => {
     if (!motion.matches && cover) drop();
+  });
+  // A stalled route must not lock the page. Escape dismisses the cover,
+  // leaving the request and any subsequent navigation to the router.
+  document.addEventListener("keydown", (event) => {
+    if (cover && event.key === "Escape") drop();
   });
   document.addEventListener("prism:open", () => {
     if (cover) drop();
@@ -262,6 +270,7 @@ export function installPageTransition() {
         window.clearTimeout(timer);
         resolve();
       };
+      finishCover = done;
       element.addEventListener("animationend", (end) => {
         if (end.target === title) done();
       });

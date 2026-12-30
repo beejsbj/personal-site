@@ -108,7 +108,7 @@ test("pills and text swell as a pill, balls as a circle", () => {
 
 /** Fire the router events with the cover animation completed immediately.
  * Loading and swapping remain under the test's control. */
-function navigation() {
+function navigation(timer = (finish) => queueMicrotask(finish)) {
   class Element extends EventTarget {
     inert = false;
     dataset = {};
@@ -140,7 +140,7 @@ function navigation() {
     innerHeight: 800,
     innerWidth: 1200,
     matchMedia: () => motion,
-    setTimeout: (finish) => queueMicrotask(finish),
+    setTimeout: timer,
     clearTimeout() {},
   });
   const context = {
@@ -243,4 +243,29 @@ test("a covered page yields to reduced motion and to a new Prism hold", () => {
   page.body.inert = true;
   pending.abort();
   assert.equal(page.body.inert, true, "the old cover cannot release Prism's hold");
+});
+
+test("Escape releases input while Astro still waits for the destination", async () => {
+  const page = navigation();
+  const destination = Promise.withResolvers();
+  const pending = page.prepare(() => destination.promise).load();
+  await Promise.resolve();
+  assert.equal(page.body.inert, true);
+  page.document.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+  assert.equal(page.body.inert, false);
+  destination.resolve();
+  await pending;
+  assert.equal(page.body.inert, false);
+});
+
+test("a dismissed cover does not wait for its animation timer", async () => {
+  const page = navigation(() => 1);
+  const pending = page.prepare().load();
+  page.document.dispatchEvent(new Event("prism:open"));
+  const result = await Promise.race([
+    pending.then(() => "dismissed"),
+    new Promise((resolve) => setImmediate(() => resolve("waiting"))),
+  ]);
+  assert.equal(result, "dismissed");
+  assert.equal(page.body.inert, false);
 });
