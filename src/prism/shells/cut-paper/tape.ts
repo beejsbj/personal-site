@@ -9,6 +9,7 @@
  * The tape is elastic: a year with nothing in it is short, a busy one is
  * tall, so the mapping from time to height is drawn between the rows
  * themselves (every row knows its date). */
+import { listCover } from "../../../lib/responsive-images.mjs";
 import { part } from "../../parts";
 import { h, link } from "./dom";
 import { auditionClip, hearButton, noteVar, roll, type Env } from "./bits";
@@ -39,7 +40,7 @@ export function tape(env: Env, full: boolean) {
     const card = h(
       "article",
       { class: "cp-tcard", style: `--note:${noteVar(index)}`, "data-clip": clip.id },
-      project.cover ? h("img", { class: "cp-tcard__art", src: project.cover, alt: "", loading: "lazy", decoding: "async", width: 56, height: 56 }) : h("span", { class: "cp-tcard__art", "aria-hidden": "true" }),
+      project.cover ? h("img", { class: "cp-tcard__art", ...listCover(project.cover), src: project.cover, alt: "", loading: "lazy", decoding: "async", width: 56, height: 56 }) : h("span", { class: "cp-tcard__art", "aria-hidden": "true" }),
       h(
         "div",
         { class: "cp-tcard__copy" },

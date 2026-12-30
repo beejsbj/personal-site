@@ -13,6 +13,7 @@
  * `data-orbit` marks something one hion goes out of its way to circle. The
  * markup only says what is what (see weave.ts for the attributes); the
  * loom and the ink draw it. */
+import { listCover, shellPortrait } from "../../../lib/responsive-images.mjs";
 import { part, type PartAttrs } from "../../parts";
 import { fallbackBody, featured, fill, inline, rich, type LinkMaker } from "../rich";
 import type { Header, Media, ResumeEntry, Route, SiteContent } from "../types";
@@ -234,7 +235,7 @@ function picture(
           { controls: true, muted: true, playsinline: true, preload: "metadata" },
           h("source", { src: media.src }),
         )
-      : h("img", { src: media.src, alt: media.alt ?? "", loading: "lazy", decoding: "async" });
+      : h("img", { ...("data-woven-cover" in attrs ? listCover(media.src) : shellPortrait(media.src, "auto, 300px")), src: media.src, alt: media.alt ?? "", loading: "lazy", decoding: "async" });
   const children = [
     h("span", { class: "hion-picture__frame" }, shown),
     caption ? h("figcaption", { class: "hion-picture__caption" }, caption) : null,

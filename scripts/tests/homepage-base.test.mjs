@@ -239,3 +239,54 @@ test("local links, stylesheets, icons, and image sources resolve in built output
     );
   }
 });
+
+test("selected list covers and portrait stay within their image budgets", async () => {
+  const { default: sharp } = await import("sharp");
+  const candidate = async (image, width) => {
+    const choices = image.srcset.split(", ").map((item) => {
+      const [url, descriptor] = item.split(" ");
+      return { url, pixels: Number.parseInt(descriptor, 10) };
+    });
+    const selected = choices.find(({ pixels }) => pixels >= width);
+    assert.ok(selected, image.src);
+    const file = join(outputDir, selected.url);
+    const info = await sharp(file).metadata();
+    assert.equal(info.format, "webp");
+    assert.equal(info.width, selected.pixels);
+    assert.ok(statSync(join(outputDir, image.src)).isFile());
+    return statSync(file).size;
+  };
+  const portrait = tags("img").find((image) => image.fetchpriority === "high");
+  assert.equal(
+    portrait.sizes,
+    "(max-width: 40.625rem) 4.25rem, (max-width: 62.5rem) 9.75rem, 8.75rem",
+  );
+  assert.ok((await candidate(portrait, 156 * 2)) <= 40 * 1024);
+  assert.ok((await candidate(portrait, 160)) <= 40 * 1024);
+  assert.ok((await candidate(portrait, 304)) <= 80 * 1024);
+  for (const [path, slot, budget] of [
+    ["index.html", 326, 100],
+    ["projects/index.html", 294, 350],
+  ]) {
+    const page = readFileSync(join(outputDir, path), "utf8");
+    const covers = [...page.matchAll(/<img\b[^>]*>/gi)]
+      .map(([tag]) => attributes(tag))
+      .filter((img) => img.src.startsWith("/images/projects/"));
+    assert.ok(covers.length > 0);
+    let bytes = 0;
+    for (const cover of covers) {
+      assert.equal(cover.loading, "lazy");
+      if (path === "index.html") {
+        const desktop = cover === covers[0]
+          ? "min(45vw - 12.46875rem, 21.84375rem)"
+          : "10.375rem";
+        assert.equal(
+          cover.sizes,
+          `(max-width: 40.625rem) calc(100vw - 4rem), (max-width: 62.5rem) calc(100vw - 23.6875rem), ${desktop}`,
+        );
+      } else assert.match(cover.sizes, /^auto,/);
+      bytes += await candidate(cover, slot * 2);
+    }
+    assert.ok(bytes <= budget * 1024, `${path} requested ${bytes} bytes`);
+  }
+});

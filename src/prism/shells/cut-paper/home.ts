@@ -5,6 +5,7 @@
  * Play and the turntable follows the playhead through the career, putting
  * each project's record on as the playhead reaches its clip. The locators
  * (recent updates) sit underneath; each date moves the playhead there. */
+import { listCover, shellPortrait } from "../../../lib/responsive-images.mjs";
 import { part } from "../../parts";
 import { featured, fill } from "../rich";
 import type { Project } from "../types";
@@ -34,7 +35,7 @@ function hero(env: Env) {
     h(
       "figure",
       { class: "cp-polaroid", ...part("home.portrait") },
-      h("img", { src: hero.portrait.src, alt: hero.portrait.alt, width: 1080, height: 1920, decoding: "async" }),
+      h("img", { ...shellPortrait(hero.portrait.src, "106px"), src: hero.portrait.src, alt: hero.portrait.alt, width: 1080, height: 1920, decoding: "async" }),
       h("figcaption", null, link(hero.portrait.href, {}, hero.portrait.caption)),
     ),
     h("p", { class: "cp-home__greeting", ...part("home.greeting") }, hero.greeting),
@@ -100,7 +101,7 @@ function turntable(env: Env) {
           style: `--note:${noteVar(content.projects.indexOf(project))}`,
         },
         project.cover
-          ? h("img", { class: "cp-crate__art", src: project.cover, alt: "", loading: "lazy", decoding: "async" })
+          ? h("img", { class: "cp-crate__art", ...listCover(project.cover), src: project.cover, alt: "", loading: "lazy", decoding: "async" })
           : h("span", { class: "cp-crate__art", "aria-hidden": "true" }),
         h(
           "span",
@@ -142,7 +143,8 @@ function turntable(env: Env) {
     const index = content.projects.indexOf(project);
     deck.style.setProperty("--note", noteVar(index));
     section.style.setProperty("--note", noteVar(index));
-    label.style.setProperty("--cover", project.cover ? `url("${project.cover}")` : "none");
+    label.replaceChildren();
+    if (project.cover) label.append(h("img", { ...listCover(project.cover), src: project.cover, alt: "", decoding: "async" }));
     platter.setAttribute("aria-label", fill(words.spin, { title: project.title }));
     platter.title = fill(words.spin, { title: project.title });
     when.textContent = `${project.dateLabel} · ${project.role}`;

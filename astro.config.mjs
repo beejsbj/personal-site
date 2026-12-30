@@ -1,5 +1,8 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { variants, variantPath } from "./src/lib/responsive-images.mjs";
 import vercel from "@astrojs/vercel";
 
 const excludedPaths = new Set([
@@ -26,6 +29,25 @@ export default defineConfig({
     "/lab/style-guide": "/style-guide",
   },
   integrations: [
+    {
+      name: "portfolio-images",
+      hooks: {
+        "astro:build:generated": async ({ dir }) => {
+          for (const [src, widths] of variants) {
+            const original = fileURLToPath(
+              new URL(`./public${src}`, import.meta.url),
+            );
+            for (const width of widths) {
+              const path = new URL(variantPath(src, width).slice(1), dir);
+              await sharp(original)
+                .resize({ width })
+                .webp({ quality: 82 })
+                .toFile(fileURLToPath(path));
+            }
+          }
+        },
+      },
+    },
     sitemap({
       customSitemaps: ["https://burooj.dev/writing/sitemap.xml"],
       filter: (page) => !excludedPaths.has(new URL(page).pathname),

@@ -286,6 +286,39 @@ test(
         await t.test(`${jobs.length} lens × route pages`, async () => {
           await pool(jobs);
         });
+        if (server && LENSES.includes("daylight")) {
+          await t.test("list cover budget includes the other faces", async () => {
+            const { statSync } = await import("node:fs");
+            for (const [path, budget] of [["/", 100], ["/projects/", 350]]) {
+              for (const deviceScaleFactor of [1, 2]) {
+                const page = await browser.newPage({
+                  viewport: { width: 390, height: 844 },
+                  deviceScaleFactor,
+                  reducedMotion: "reduce",
+                });
+                const covers = new Set();
+                page.on("request", (request) => {
+                  const pathname = new URL(request.url()).pathname;
+                  if (pathname.startsWith("/images/projects/")) covers.add(pathname);
+                });
+                await page.addInitScript(() => localStorage.setItem("prism:found", "1"));
+                await page.goto(base + path);
+                await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+                await page.click("#prism-lure");
+                await page.waitForSelector('#prism-stage[data-outside="true"]');
+                await page.waitForFunction(() => {
+                  const frames = document.querySelectorAll("#prism-stage iframe");
+                  return frames.length === 4 && [...frames].every((frame) =>
+                    frame.contentDocument?.documentElement.hasAttribute("data-shell-ready"),
+                  );
+                });
+                await page.close();
+                const bytes = [...covers].reduce((n, src) => n + statSync("dist/client" + src).size, 0);
+                assert.ok(bytes > 0 && bytes <= budget * 1024, `${path} at ${deviceScaleFactor}× requested ${bytes} B`);
+              }
+            }
+          });
+        }
       }
       if (ONLY !== "routes") {
         // the harness lists its fixtures and each fixture's routes

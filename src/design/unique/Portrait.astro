@@ -2,6 +2,7 @@
 // Unique specimen: Burooj's photo, circular peach frame, personal caption.
 // Arrival: the photo settles in and its ring breathes twice. A nearby fine
 // pointer may tilt it through --tilt-x/--tilt-y (set by the homepage scene).
+import { responsiveImage } from "../../lib/responsive-images.mjs";
 import Link from "../primitives/Link.astro";
 interface Props {
   src: string;
@@ -15,6 +16,7 @@ const { src, alt, caption, href, ...data } = Astro.props;
 
 <figure {...data}>
   <img
+    {...responsiveImage(src, "(max-width: 40.625rem) 4.25rem, (max-width: 62.5rem) 9.75rem, 8.75rem")}
     src={src}
     alt={alt}
     width="1080"
