@@ -23,7 +23,7 @@ interface Anchor {
 const LINE = 0.4;
 
 export function tape(env: Env, full: boolean) {
-  const { content, session, transport, signal, copy, scroller, overlay, reducedMotion, face } = env;
+  const { content, session, transport, signal, copy, scroller, overlay, face } = env;
   type Row = { t: number; order: number; el: HTMLElement };
   const rows: Row[] = [];
 
@@ -195,7 +195,7 @@ export function tape(env: Env, full: boolean) {
       return;
     }
     const month = Math.floor(t * 12);
-    if (reducedMotion && playing && month === lastMonth) return;
+    if (env.reducedMotion && playing && month === lastMonth) return;
     lastMonth = month;
     const top = listTop() + yOf(t) - lineOffset();
     expected = Math.round(Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight)));

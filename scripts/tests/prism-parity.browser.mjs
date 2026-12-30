@@ -310,3 +310,95 @@ test(
     assert.equal(failures.length, 0, `\n${failures.sort().join("\n")}`);
   },
 );
+
+test(
+  "Cut Paper follows live motion changes and clears each finished wipe",
+  { skip: skip || !SHELLS.includes("cut-paper") || ONLY === "fixtures" },
+  async () => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = process.env.BASE ? null : await serveRuntimeFixture();
+    const browser = await browserType.launch({ executablePath: executable });
+    try {
+      const page = await browser.newPage({ reducedMotion: "no-preference" });
+      await page.addInitScript(() => {
+        window.wipeOpacities = [];
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (frames, options) {
+          if (this.matches(".cp-wipe") && !("opacity" in frames[0]))
+            window.wipeOpacities.push(getComputedStyle(this).opacity);
+          return animate.call(this, frames, options);
+        };
+      });
+      await page.goto(`${process.env.BASE ?? server.base}/?lens=cut-paper`);
+      // Hold the arm lift across a preference change, even on a busy runner.
+      const records = page.locator(".cp-crate__rec");
+      await records.first().waitFor({ state: "attached" });
+      await page.evaluate(() => {
+        const schedule = window.setTimeout;
+        window.setTimeout = function (fn, delay, ...args) {
+          if (delay !== 220) return schedule(fn, delay, ...args);
+          window.setTimeout = schedule;
+          window.pendingSwap = schedule(fn, 60_000, ...args);
+          return window.pendingSwap;
+        };
+        const clear = window.clearTimeout;
+        window.clearTimeout = function (id) {
+          if (id === window.pendingSwap) {
+            window.swapCanceled = true;
+            window.clearTimeout = clear;
+          }
+          clear(id);
+        };
+      });
+      await records.nth(1).dispatchEvent("click");
+      assert.equal(await page.locator(".cp-tt__deck[data-swap]").count(), 1);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await records.nth(2).dispatchEvent("click");
+      assert.equal(await records.nth(2).getAttribute("aria-pressed"), "true");
+      assert.equal(await page.locator(".cp-tt__deck[data-swap]").count(), 0);
+      assert.equal(await page.evaluate(() => window.swapCanceled), true);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const nav = (href) => page.locator(`.cp-key[href="${href}"]`).click();
+      const landed = async (kind) => {
+        await page.waitForSelector(
+          `.cp-screen[data-screen="${kind}"] h1:focus`,
+        );
+        assert.equal(await page.locator(".cp-screen").count(), 1);
+        assert.equal(
+          await page.locator(".cp-wipe").getAttribute("data-state"),
+          "idle",
+        );
+        assert.equal(
+          await page
+            .locator(".cp-wipe")
+            .evaluate((el) => el.getAnimations().length),
+          0,
+        );
+      };
+      await nav("/projects");
+      await landed("projects");
+      await nav("/about");
+      await page.waitForSelector('.cp-wipe[data-state="cutting"]');
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await landed("about");
+      assert.equal(await page.locator(".cp-confetti").count(), 0);
+      await nav("/projects");
+      await landed("projects");
+      assert.deepEqual(await page.evaluate(() => window.wipeOpacities), [
+        "1",
+        "1",
+      ]);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await nav("/about");
+      await landed("about");
+      assert.deepEqual(await page.evaluate(() => window.wipeOpacities), [
+        "1",
+        "1",
+        "1",
+      ]);
+    } finally {
+      await browser.close();
+      await server?.close();
+    }
+  },
+);

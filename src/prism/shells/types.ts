@@ -322,7 +322,9 @@ export interface ShellContext {
    * the page; false on a real first arrival. Running life (loops, play,
    * route-change transitions) is unaffected. */
   settled: boolean;
-  reducedMotion: boolean;
+  /** Live for the mounted shell. Listeners expire with its signal. */
+  readonly reducedMotion: boolean;
+  onMotionChange(listener: (reduced: boolean) => void): void;
   /** Aborted when the shell unmounts. Tie listeners and loops to it. */
   signal: AbortSignal;
   /** True while this page is an off-axis prism face or the camera is moving.
