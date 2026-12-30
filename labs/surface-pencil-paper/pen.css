@@ -1,0 +1,10 @@
+/* Pencil on grain paper. From Tasting Kitchen, November 2026. */
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #2a2926; color: #efe7d4; font: 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
+.page { max-width: 760px; margin: 0 auto; padding: 28px 20px 44px; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+h1 { margin: 4px 0 14px; font-size: 28px; }
+.controls { display: flex; gap: 22px; flex-wrap: wrap; font-size: 12px; margin-bottom: 18px; }
+.controls label { display: flex; gap: 8px; align-items: center; }
+canvas { width: 100%; height: auto; display: block; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.credit { margin: 22px 0 0; font-size: 12px; opacity: .75; }

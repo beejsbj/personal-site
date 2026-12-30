@@ -1,0 +1,6 @@
+{
+  "title": "Surface: punch card (punched holes, printed and written)",
+  "description": "Part of Surfaces. Card stock on a desk, one hole per set. Tap the next hole and it is punched through to the desk, with a handwritten tilted number landing in it. Missed sets show in red pencil. Plain CSS and a little JS. Made by Burooj with AI agents for the Fitness app, 2026.",
+  "tags": ["css", "print", "paper", "inset-shadow", "mask"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Instrument+Sans:wght@500;650&display=swap"]
+}
