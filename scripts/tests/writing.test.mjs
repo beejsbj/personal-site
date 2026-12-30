@@ -880,7 +880,7 @@ test("warm archives verify each denial without loading article bodies", async ()
   reads = 0;
   reservations = 0;
   assert.deepEqual(ids(await f.source.getPosts()), expected);
-  assert.equal(reservations, 1 + entries.length);
+  assert.equal(reservations, 2 * (1 + entries.length));
   assert.equal(bodyReads, 0);
   assert.equal(reads, 6 + 3 * entries.length);
   assert.ok(peak <= 16);
@@ -2430,6 +2430,105 @@ for (const scope of ["article", "archive"]) {
         await writer;
       }
       if (failure === "delayed") await checkRecovery(f);
+    });
+  }
+}
+
+test("a relisting must not inherit bodies across a surviving archive reservation", async () => {
+  const f = fixture();
+  const original = await f.source.getPost("hello");
+  f.advance(300_001);
+  const set = f.cache.set;
+  f.cache.set = (key, ...args) => {
+    if (key.endsWith(":archive-denied") || key.endsWith(":publication"))
+      throw new Error("tombstones unavailable");
+    return set(key, ...args);
+  };
+  f.routes(() => 403);
+  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  f.cache.set = set;
+  f.advance(1);
+  const changed = post("hello", {
+    title: "Replacement",
+    body_html: "<p>Updated.</p>",
+  });
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? [changed] : 503));
+  const reader = f.fresh();
+  assert.equal((await reader.getArchive())[0].data.title, "Replacement");
+  for (const source of [reader, f.source, f.fresh()]) {
+    await assert.rejects(source.getPost("hello"), ContentUnavailable);
+    const result = await source.getPrismWriting("hello");
+    assert.equal(result.entry, undefined);
+    assert.ok(!JSON.stringify(result).includes(original.body));
+  }
+  f.routes(() => changed);
+  assert.equal((await reader.getPost("hello")).body, changed.body_html);
+});
+
+for (const [method, lastRead] of [
+  ["getArchive", 2],
+  ["getPost", 4],
+  ["getPrismWriting", 8],
+]) {
+  for (const scope of ["article", "archive", "sibling"]) {
+    if (scope === "sibling" && method !== "getPrismWriting") continue;
+    test(`${method} rechecks the ${scope} reservation made during the final revision read`, async () => {
+      const f = fixture();
+      f.routes((url) =>
+        url.pathname === "/api/v1/archive" ? [post(), post("stable")] : post(),
+      );
+      assert.ok((await f.source.getPost("hello")).body);
+      f.shared.delete(`burooj-writing-v1:${origin}:body:hello`);
+      const archive = scope === "archive";
+      f.advance(archive ? 299_999 : 1);
+      let reads = 0;
+      const tail = pauseCache(
+        f,
+        "get",
+        (key) => key.endsWith(":revision") && ++reads === lastRead,
+      );
+      const reading = f.source[method]("hello").catch((error) => {
+        if (!(error instanceof ContentUnavailable)) throw error;
+        return null;
+      });
+      const set = f.cache.set;
+      let reserved = false;
+      try {
+        assert.match(await Promise.race([tail.started, reading]), /:revision$/);
+        f.advance(2);
+        f.routes(() => 403);
+        f.cache.set = async (key, ...args) => {
+          if (reserved) throw new Error("lost follow-up write");
+          await set(key, ...args);
+          if (
+            key.includes(":withdrawing:") ||
+            key.endsWith(":archive-withdrawing")
+          )
+            reserved = true;
+        };
+        if (archive)
+          await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+        else
+          assert.equal(
+            await f.fresh().getPost(scope === "sibling" ? "stable" : "hello"),
+            null,
+          );
+        assert.ok(reserved);
+        f.routes(() => 503);
+      } finally {
+        f.cache.set = set;
+        tail.release();
+      }
+      const result = await reading;
+      if (archive || method === "getPost") assert.equal(result, null);
+      else if (result) {
+        const posts = result.posts ?? result;
+        assert.deepEqual(
+          posts.map((p) => p.slug),
+          [scope === "sibling" ? "hello" : "stable"],
+        );
+        if (scope === "article") assert.ok(!result.entry);
+      }
     });
   }
 }
