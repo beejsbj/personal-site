@@ -45,11 +45,19 @@ export function findChromium({
   if (!fs.existsSync(cache)) return null;
   const binary =
     suffix === "win64" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
+  const pinned = basename(installation).replace(
+    "chromium-",
+    "chromium_headless_shell-",
+  );
   return (
     fs
       .readdirSync(cache)
       .filter((name) => /^chromium_headless_shell-\d+$/.test(name))
-      .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))
+      .sort(
+        (a, b) =>
+          Number(b === pinned) - Number(a === pinned) ||
+          Number(b.split("-")[1]) - Number(a.split("-")[1]),
+      )
       .map((name) =>
         join(cache, name, `chrome-headless-shell-${suffix}`, binary),
       )

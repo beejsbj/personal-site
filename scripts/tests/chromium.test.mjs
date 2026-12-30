@@ -46,11 +46,14 @@ test("Prism discovers the native Playwright shell and respects explicit override
             : "chrome-headless-shell",
         ),
       );
-    shell(99);
-    const newest = shell(100);
-    assert.equal(find(), newest);
+    shell(98);
+    const fallback = shell(99);
+    assert.equal(find(), fallback);
+    const pinned = shell(100);
+    const newest = shell(102);
+    assert.equal(find(), pinned);
     if (process.platform !== "win32") {
-      fs.chmodSync(shell(101), 0o600);
+      fs.chmodSync(pinned, 0o600);
       fs.chmodSync(touch(executable), 0o600);
       assert.equal(find(), newest);
       fs.chmodSync(executable, 0o755);
