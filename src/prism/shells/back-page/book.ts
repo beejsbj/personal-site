@@ -55,6 +55,8 @@ export interface Turn {
   seek(progress: number): void;
   /** Let go: finish the turn, or fall back to where it was. */
   release(commit: boolean): Promise<void>;
+  /** Discard a held turn before replacing the current book or its layout. */
+  cancel(): void;
 }
 
 const EASE = "cubic-bezier(.42,.02,.24,1)";
@@ -178,6 +180,10 @@ export class Book {
     this.showing = pages;
     this.markSides();
     for (const page of pages) {
+      // Detached pages were outside the desk when motion stopped. Retire
+      // any unfinished ink as soon as they enter the book again.
+      if (this.still)
+        for (const effect of page.getAnimations({ subtree: true })) effect.cancel();
       if (!("fresh" in page.dataset)) continue;
       delete page.dataset.fresh;
       if (!this.still) this.land?.(page, this.landDelay);
@@ -264,6 +270,7 @@ export class Book {
       return {
         done,
         seek() {},
+        cancel() {},
         release: async (commit) => {
           if (manual && commit) this.place(next);
         },
@@ -372,6 +379,7 @@ export class Book {
     const total = delay + duration;
     return {
       done,
+      cancel: () => finish(false),
       seek(progress: number) {
         const t = Math.max(0, Math.min(1, progress)) * total;
         animations.forEach((a) => (a.currentTime = t));

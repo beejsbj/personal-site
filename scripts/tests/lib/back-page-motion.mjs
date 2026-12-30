@@ -14,6 +14,10 @@ export async function checkBookMotion(browser, base) {
     await page.waitForFunction(
       () =>
         document.querySelector("#bp-main .bp-page") &&
+        !document
+          .querySelector(".bp-book")
+          .getAnimations()
+          .some((a) => a.playState === "running") &&
         !document.querySelector(
           '.bp-leaf, .bp-cast, .bp-book[data-closed], .bp-corners[data-state="turning"], .bp-page[data-fresh]',
         ),
@@ -105,7 +109,9 @@ export async function checkBookMotion(browser, base) {
   await page.waitForSelector(".bp-life[data-boil]", { state: "attached" });
   assert.equal(await page.locator(".bp-motes").count(), 1);
   assert.equal(await page.locator(".bp-life-defs").count(), 1);
-  const soldier = page.locator('.bp-man[data-side="blue"] .bp-man__hit').first();
+  const soldier = page
+    .locator('.bp-man[data-side="blue"] .bp-man__hit')
+    .first();
   await soldier.dispatchEvent("pointerdown", { pointerId: 1, clientX: 300 });
   await soldier.dispatchEvent("pointermove", { pointerId: 1, clientX: 240 });
   await page.waitForSelector(".bp-life-aim", { state: "attached" });
@@ -113,5 +119,55 @@ export async function checkBookMotion(browser, base) {
   await page.locator(".bp-desk").dispatchEvent("pointerup", { pointerId: 1 });
   await quiet();
   assert.ok(await open());
+  // An ink drawing can outlive its spread. Hold the real map effects so
+  // this also exercises a slow return, after the original duration.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(base + "/projects?lens=back-page");
+  await ready();
+  await page.keyboard.press("PageDown");
+  const map = page.locator("#bp-main .bp-map");
+  await map.waitFor();
+  await ready();
+  const held = await map.evaluate((el) => {
+    const ink = el.getAnimations({ subtree: true });
+    for (const effect of ink) effect.pause();
+    return ink.length;
+  });
+  assert.ok(held > 0);
+  await page.keyboard.press("PageUp");
+  await map.waitFor({ state: "detached" });
+  await ready();
+  await motion(false);
+  await page.keyboard.press("PageDown");
+  await map.waitFor();
+  await ready();
+  await quiet();
+  // A turn held during a route change must not revive the old chapter.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(base + "/about/resume?lens=back-page");
+  await motion(true);
+  await touch("pointerdown", 1020);
+  await touch("pointermove", 640);
+  await leaf.first().waitFor({ state: "attached" });
+  await page.locator('.bp-shelf a[href="/projects"]').click();
+  await page.waitForSelector('.bp-shelf a[href="/projects"][aria-current]');
+  await map.waitFor();
+  await motion(false);
+  await touch("pointerup", 640);
+  assert.ok(await map.isVisible());
+
+  // Resizing the book also replaces the page set.
+  await page.goto(base + "/about/resume?lens=back-page");
+  await motion(true);
+  const wide = await page.locator("#bp-main .bp-page").first().elementHandle();
+  await touch("pointerdown", 1020);
+  await touch("pointermove", 640);
+  await leaf.first().waitFor({ state: "attached" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForSelector('.bp-book[data-mode="single"]');
+  await motion(false);
+  assert.equal(await wide.evaluate((el) => el.isConnected), false);
+  await quiet();
   assert.deepEqual(errors, []);
 }

@@ -680,6 +680,26 @@ test(
   },
 );
 
+test(
+  "Back Page settles arrivals, turns and decorations when motion changes",
+  {
+    skip: skip || (LENSES.includes("back-page") ? false : "no back-page"),
+    timeout: 90_000,
+  },
+  async () => {
+    const { chromium: browserType } = await import("playwright-core");
+    const { checkBookMotion } = await import("./lib/back-page-motion.mjs");
+    const server = await serveRuntimeFixture();
+    const browser = await browserType.launch({ executablePath: executable });
+    try {
+      await checkBookMotion(browser, server.base);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  },
+);
+
 /** Every frame of a turn: where the stage draws the live page's face (its
  * camera, body and face transforms) against where the page actually is (its
  * own animation), and whether the two animations share a start time. */
@@ -742,26 +762,6 @@ function lockstep() {
     requestAnimationFrame(tick);
   });
 }
-
-test(
-  "Back Page settles arrivals, turns and decorations when motion changes",
-  {
-    skip: skip || (LENSES.includes("back-page") ? false : "no back-page"),
-    timeout: 90_000,
-  },
-  async () => {
-    const { chromium: browserType } = await import("playwright-core");
-    const { checkBookMotion } = await import("./lib/back-page-motion.mjs");
-    const server = await serveRuntimeFixture();
-    const browser = await browserType.launch({ executablePath: executable });
-    try {
-      await checkBookMotion(browser, server.base);
-    } finally {
-      await browser.close();
-      await server.close();
-    }
-  },
-);
 
 test(
   "the live page turns in lockstep with the prism",

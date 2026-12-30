@@ -63,6 +63,7 @@ class App {
   queue: Promise<unknown> = Promise.resolve();
   landAtEnd = false;
   busy = false;
+  private cancelDrag?: () => void;
   /** The book lying open. */
   bookKey: BookKey = "home";
 
@@ -200,6 +201,7 @@ class App {
   }
 
   async goNow(route: Route) {
+    this.cancelDrag?.();
     // A writing refresh may add metadata stops while the book stays mounted.
     this.order = bookOrder(this.ctx.content, this.copy);
     this.paged.rank = rankOf(this.pagedRoute, this.order);
@@ -493,10 +495,11 @@ class App {
       start = null;
       crossing = 0;
       if (!drag) return;
-      void drag.turn.release(false);
+      drag.turn.cancel();
       drag = null;
       this.busy = false;
     };
+    this.cancelDrag = cancelDrag;
     this.ctx.onMotionChange(cancelDrag);
     signal.addEventListener("abort", cancelDrag);
     main.addEventListener(
@@ -542,7 +545,8 @@ class App {
         const progress = (step > 0 ? -dx : dx) / width;
         const fast = Math.abs(dx) / Math.max(1, elapsed) > 0.45;
         const commit = event.type === "pointerup" && (progress > 0.3 || (fast && progress > 0.05));
-        void turn.release(commit).then(() => {
+        // Once released, finish this turn before any queued reflow or route.
+        this.queue = turn.release(commit).then(() => {
           this.busy = false;
           if (commit) {
             this.view += step;
@@ -576,6 +580,7 @@ class App {
   }
 
   relayout() {
+    this.cancelDrag?.();
     const geo: Geometry = measure();
     const before = this.book.geo;
     const firstPage = before.spread ? this.view * 2 : this.view;
