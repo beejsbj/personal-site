@@ -27,6 +27,8 @@ const { home, projects, updates, labels } = Astro.props;
     <WelcomeHero hero={home.hero} />
     <div class="welcome-art"></div>
   </div>
+  {/* Cover widths exclude the shell gutters, sidebar, grid gap and frame
+      padding. Above 62.5rem the feature takes 45% of the work column. */}
   <div class="below" data-peek-horizon>
     <section class="selected-work" aria-labelledby="home-projects">
       <SectionHeading
@@ -36,7 +38,11 @@ const { home, projects, updates, labels } = Astro.props;
         linkLabel={home.work.link.label}
       />
       {projects.map((project, index) => (
-        <ProjectRow {...project} layout={index === 0 ? "feature" : "row"} />
+        <ProjectRow
+          {...project}
+          layout={index === 0 ? "feature" : "row"}
+          coverSizes={`(max-width: 40.625rem) calc(100vw - 4rem), (max-width: 62.5rem) calc(100vw - 23.6875rem), ${index === 0 ? "min(45vw - 12.46875rem, 21.84375rem)" : "10.375rem"}`}
+        />
       ))}
     </section>
     <aside aria-label={home.sidebarLabel}>

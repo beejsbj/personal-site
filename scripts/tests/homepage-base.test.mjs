@@ -119,7 +119,14 @@ test("the ball nav is the one navigation, its homepage form a real labelled list
   );
   assert.deepEqual(
     links.map((link) => link.text),
-    ["Home", "Projects", "Lab", "About", "Writing", "Say hello (email)"],
+    [
+      "Home",
+      "Projects",
+      "Lab",
+      "About",
+      "Writing",
+      "Say hello (email)",
+    ],
     "Six balls in order; Writing is on the site now, and the outbound ball says where it goes",
   );
   for (const link of links) {
@@ -233,7 +240,7 @@ test("local links, stylesheets, icons, and image sources resolve in built output
   }
 });
 
-test("responsive list art and portrait stay within 390px transfer budgets", async () => {
+test("selected list covers and portrait stay within their image budgets", async () => {
   const { default: sharp } = await import("sharp");
   const candidate = async (image, width) => {
     const choices = image.srcset.split(", ").map((item) => {
@@ -250,7 +257,11 @@ test("responsive list art and portrait stay within 390px transfer budgets", asyn
     return statSync(file).size;
   };
   const portrait = tags("img").find((image) => image.fetchpriority === "high");
-  assert.match(portrait.sizes, /5rem/);
+  assert.equal(
+    portrait.sizes,
+    "(max-width: 40.625rem) 4.25rem, (max-width: 62.5rem) 9.75rem, 8.75rem",
+  );
+  assert.ok((await candidate(portrait, 156 * 2)) <= 40 * 1024);
   assert.ok((await candidate(portrait, 160)) <= 40 * 1024);
   assert.ok((await candidate(portrait, 304)) <= 80 * 1024);
   for (const [path, slot, budget] of [
@@ -265,7 +276,15 @@ test("responsive list art and portrait stay within 390px transfer budgets", asyn
     let bytes = 0;
     for (const cover of covers) {
       assert.equal(cover.loading, "lazy");
-      assert.match(cover.sizes, /^auto,/);
+      if (path === "index.html") {
+        const desktop = cover === covers[0]
+          ? "min(45vw - 12.46875rem, 21.84375rem)"
+          : "10.375rem";
+        assert.equal(
+          cover.sizes,
+          `(max-width: 40.625rem) calc(100vw - 4rem), (max-width: 62.5rem) calc(100vw - 23.6875rem), ${desktop}`,
+        );
+      } else assert.match(cover.sizes, /^auto,/);
       bytes += await candidate(cover, slot * 2);
     }
     assert.ok(bytes <= budget * 1024, `${path} requested ${bytes} bytes`);
