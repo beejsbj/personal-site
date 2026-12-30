@@ -289,7 +289,11 @@ export function installInitialPeeks() {
         removeNow();
         schedule();
       };
-      current.letter.addEventListener("transitionend", done, { once: true });
+      // Colour settles before the letter has cleared the edge.
+      current.letter.addEventListener("transitionend", (event) => {
+        if (event.target === current.letter && event.propertyName === "translate")
+          done();
+      });
       current.exit = setTimeout(done, PEEK.exitFallback);
     };
 

@@ -237,7 +237,10 @@ test("rare: nothing before the first delay, then one peek, then a long cooldown"
   assert.equal(Number(h.storage.get(KEY)), nextAt, "cooldown kept for session");
   h.advance(h.PEEK.hold);
   assert.equal(h.letter().dataset.peek, "out", "ducks by itself");
-  h.letter().emit("transitionend");
+  h.letter().emit("transitionend", {
+    target: h.letter(),
+    propertyName: "translate",
+  });
   assert.equal(h.stage(), undefined, "removed once it has gone");
   assert.ok(
     h.PEEK.hold + h.PEEK.exitFallback < 5_000,
@@ -345,6 +348,11 @@ test("shy: an approaching pointer or a scroll makes it duck", () => {
   s.advance(s.PEEK.firstDelay[0]);
   s.window.emit("scroll");
   assert.equal(s.letter().dataset.peek, "duck");
+  const letter = s.letter();
+  letter.emit("transitionend", { target: letter, propertyName: "color" });
+  assert.equal(s.letter(), letter, "still travelling after the colour change");
+  letter.emit("transitionend", { target: letter, propertyName: "translate" });
+  assert.equal(s.stage(), undefined, "removed when the translation ends");
 });
 
 test("Astro navigation cleans up, and remounting keeps the session's cooldown", () => {

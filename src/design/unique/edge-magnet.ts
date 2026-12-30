@@ -101,7 +101,7 @@ export function installEdgeMagnet() {
           const ny =
             (event.clientY - rect.top - rect.height / 2) / (rect.height / 2);
           // Over the visible circle, on bare page: it can be clicked.
-          const aim = nx * nx + ny * ny <= 1 && !interactive(event.target);
+          const aim = nx * nx + ny * ny <= 1 && barePage(event.target);
           if (aim) root.dataset.aim = "";
           else delete root.dataset.aim;
           if (nx * nx + ny * ny > 1.2) {
@@ -130,7 +130,7 @@ export function installEdgeMagnet() {
         "click",
         (event) => {
           if (!motion.matches || event.defaultPrevented || event.button) return;
-          if (interactive(event.target)) return;
+          if (!barePage(event.target)) return;
           if (window.getSelection?.()?.toString()) return;
           const rect = hit.getBoundingClientRect();
           if (!rect.width || !rect.height) return;
@@ -165,10 +165,29 @@ export function installEdgeMagnet() {
   document.addEventListener("astro:page-load", mount);
 }
 
-/** Content under the pointer that should keep its own click. */
-function interactive(target: EventTarget | null) {
-  const element = target as Element | null;
-  return Boolean(
-    element?.closest?.("a, button, input, select, textarea, label, summary"),
+/** Only layout whitespace can belong to the decoration behind the page.
+ * A heading, portrait or text run is content even without a link. */
+function barePage(target: EventTarget | null) {
+  // An inert page retargets a covered click to the document root.
+  if (
+    document.body.inert ||
+    document.documentElement.hasAttribute("data-page-cover")
+  )
+    return false;
+  const element = target as HTMLElement | null;
+  if (
+    !element?.matches?.(
+      "html, body, main, header, footer, section, article, div",
+    )
+  )
+    return false;
+  if (
+    element.closest(
+      "a, button, label, summary, figure, [role], [contenteditable]",
+    )
+  )
+    return false;
+  return !Array.from(element.childNodes).some(
+    (node) => node.nodeType === 3 && node.textContent?.trim(),
   );
 }

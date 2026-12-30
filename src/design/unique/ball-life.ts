@@ -106,6 +106,7 @@ function installNav(
   let last = 0;
   let hovered: Face | undefined;
   let pressed: Face | undefined;
+  let pressedPointer: number | undefined;
   let pointer: { x: number; y: number; t: number } | undefined;
 
   const tuning = () =>
@@ -142,6 +143,7 @@ function installNav(
     frame = 0;
     last = 0;
     hovered = pressed = pointer = undefined;
+    pressedPointer = undefined;
     faces.forEach(rest);
   };
 
@@ -292,25 +294,36 @@ function installNav(
   nav.addEventListener(
     "pointerdown",
     (event) => {
-      if (!alive() || event.button) return;
+      if (!alive() || event.button || pressed) return;
       pressed = faceOf(event.target);
       if (!pressed) return;
+      pressedPointer = event.pointerId;
       if (!pressed.r) measure();
       aim();
       start();
     },
     { signal },
   );
-  const release = () => {
-    if (!pressed) return;
+  const release = (event: PointerEvent) => {
+    if (!pressed || pressedPointer !== event.pointerId) return;
     const face = pressed;
     pressed = undefined;
+    pressedPointer = undefined;
     aim();
     face.vs += LIFE.bounce;
     start();
   };
   document.addEventListener("pointerup", release, { signal });
   document.addEventListener("pointercancel", release, { signal });
+  document.addEventListener("lostpointercapture", release, { signal });
+  document.addEventListener(
+    "pointermove",
+    (event) => {
+      if (pressed && event.buttons === 0) release(event);
+    },
+    { signal, passive: true },
+  );
+  window.addEventListener("blur", reset, { signal });
   nav.addEventListener(
     "focusin",
     (event) => {

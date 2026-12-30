@@ -37,6 +37,12 @@ class Surface {
 
 function harness(matches = true) {
   const document = new Surface();
+  document.body = { inert: false };
+  document.documentElement = {
+    scrollHeight: 2000,
+    hasAttribute: (name) => name === "data-page-cover" && !!document.covered,
+  };
+  const scrolls = [];
   document.hidden = false;
   const media = new Surface();
   media.matches = matches;
@@ -63,6 +69,9 @@ function harness(matches = true) {
     exports: {},
     document,
     window: {
+      innerHeight: 800,
+      scrollY: 0,
+      scrollTo: ({ top }) => scrolls.push(top),
       matchMedia: (query) => {
         assert.match(query, /hover: hover/);
         assert.match(query, /pointer: fine/);
@@ -99,7 +108,7 @@ function harness(matches = true) {
       clientY: 25,
       ...properties,
     });
-  return { document, media, root, hit, surface, frames, tick, move };
+  return { document, media, root, hit, surface, frames, tick, move, scrolls };
 }
 
 test("corner decoration remains stationary for reduced motion and touch", () => {
@@ -183,4 +192,41 @@ test("Astro navigation removes old listeners and repeated mounting stays singula
   h.move();
   h.tick(4);
   assert.match(h.surface.style.transform, /translate3d/);
+});
+
+test("the circle shortcut and its cursor only activate on bare page", () => {
+  const h = harness();
+  const element = (name, ancestor, childNodes = []) => ({
+    matches: (selector) => selector.split(", ").includes(name),
+    closest: () => ancestor,
+    childNodes,
+  });
+  function point(target) {
+    h.move({ target });
+    h.document.emit("click", { target, clientX: 85, clientY: 25, button: 0 });
+  }
+  for (const target of [
+    element("img"),
+    element("p"),
+    element("h1"),
+    element("button"),
+    element("div", "figure"),
+    element("div", null, [{ nodeType: 3, textContent: "Words" }]),
+  ]) {
+    point(target);
+    assert.equal(h.root.dataset.aim, undefined);
+    assert.deepEqual(h.scrolls, []);
+  }
+  h.document.body.inert = true;
+  point(element("html"));
+  assert.equal(h.root.dataset.aim, undefined);
+  h.document.body.inert = false;
+  h.document.covered = true;
+  point(element("html"));
+  assert.equal(h.root.dataset.aim, undefined);
+  assert.deepEqual(h.scrolls, []);
+  h.document.covered = false;
+  point(element("section"));
+  assert.equal(h.root.dataset.aim, "");
+  assert.deepEqual(h.scrolls, [1200]);
 });

@@ -161,7 +161,7 @@ function harness({ reduced = false, form = "cluster" } = {}) {
       timeStamp: (stamp += 16),
       ...extra,
     });
-  return { motion, nav, document, balls, frames, tick, settle, move };
+  return { motion, nav, document, window, balls, frames, tick, settle, move };
 }
 
 test("only paint moves: nothing but --face-* properties is ever written", () => {
@@ -265,4 +265,22 @@ test("Astro navigation releases everything and remounts once", () => {
   h.document.emit("astro:page-load");
   assert.equal(h.nav.count("pointermove"), 1);
   assert.equal(h.nav.count("pointerdown"), 1);
+});
+
+test("lost contact releases a press without waiting for pointerup", () => {
+  for (const event of ["blur", "pointermove", "lostpointercapture"]) {
+    const h = harness();
+    const [ball] = h.balls;
+    h.nav.emit("pointerdown", { target: ball, button: 0, pointerId: 7 });
+    h.document.emit("pointermove", { buttons: 0, pointerId: 8 });
+    h.document.emit("pointermove", { buttons: 1, pointerId: 7 });
+    h.tick(30);
+    assert.ok(ball.value("--face-sx") < 0.95, "only the held pointer counts");
+    if (event === "blur") h.window.emit(event);
+    else h.document.emit(event, { buttons: 0, pointerId: 7 });
+    h.settle();
+    assert.equal(ball.dataset.alive, undefined, event);
+    h.document.emit("pointerup", { pointerId: 7 });
+    assert.equal(h.frames.size, 0, "late release is a no-op");
+  }
 });
