@@ -318,6 +318,7 @@ const shell: LensShell = {
       stage,
     );
     const urls = await cssTextures();
+    if (signal.aborted) return;
     for (const [key, url] of Object.entries(urls)) {
       world.style.setProperty(`--hion-tooth-${key}`, `url("${url}")`);
     }
@@ -362,6 +363,7 @@ const shell: LensShell = {
     for (const canvas of world.querySelectorAll<HTMLCanvasElement>(".hion-nav canvas")) showStill(canvas);
     // Let the faces arrive before measuring words to hang them.
     await Promise.race([document.fonts?.ready, wait(600)]);
+    if (signal.aborted) return;
     show(context.route, true);
     // The names on the line are written once, by threads of their own
     // frame loop (the line outlives every screen).

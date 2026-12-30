@@ -743,3 +743,178 @@ test(
     }
   },
 );
+
+// A failed lens must leave the same readable page as an ordinary Daylight
+// visit, including the heading and navigation on the pre-paint background.
+const daylightAppearance = (page) =>
+  page.evaluate(() => {
+    const html = document.documentElement;
+    const shell = document.getElementById("lens-shell");
+    const heading = document.querySelector("#main-content h1");
+    const link = document.querySelector('.site-header nav a[href="/about"]');
+    return {
+      lens: html.dataset.lens,
+      hidden: html.hasAttribute("data-lens-shell"),
+      ready: html.hasAttribute("data-shell-ready"),
+      empty: shell.matches(":empty:not([data-shell])"),
+      background: getComputedStyle(document.body).backgroundColor,
+      text: getComputedStyle(document.body).color,
+      heading: getComputedStyle(heading).color,
+      link: getComputedStyle(link).color,
+    };
+  });
+
+test(
+  "failed and stalled shell loads recover to readable Daylight",
+  { skip, timeout: 2 * 60_000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    const options = { ...SIZES.desktop, reducedMotion: "reduce" };
+    try {
+      const baseline = await browser.newPage(options);
+      await baseline.goto(server.base);
+      const daylight = await daylightAppearance(baseline);
+      await baseline.close();
+
+      const unavailable = (route) => route.fulfill({ status: 503 });
+      const recovered = 'html[data-lens="daylight"] #main-content h1';
+      for (const lens of LENSES.filter((lens) => lens !== "daylight"))
+        for (const failure of ["503", "stalled"]) {
+          await t.test(`${lens}: ${failure}`, async (t) => {
+            const page = await browser.newPage(options);
+            t.after(() => page.close());
+            const errors = [];
+            page.on("pageerror", (error) => errors.push(error.message));
+            await page.addInitScript(
+              (lens) => localStorage.setItem("prism:lens", lens),
+              lens,
+            );
+            if (failure === "503") {
+              await page.route("**/prism/content.json", unavailable);
+            } else {
+              // Hold a successful result past the deadline, even if the
+              // underlying fetch is aborted. Release it after recovery.
+              await page.addInitScript(() => {
+                const request = window.fetch;
+                window.fetch = async (...args) => {
+                  const response = await request(...args);
+                  if (!response.url.endsWith("/prism/content.json"))
+                    return response;
+                  window.fetch = request;
+                  const data = await response.json();
+                  await new Promise((done) => (window.releaseContent = done));
+                  return Response.json(data);
+                };
+              });
+            }
+            await page.goto(server.base);
+            await page.waitForSelector(recovered, { timeout: 7000 });
+            if (failure === "stalled") {
+              await page.evaluate(() => window.releaseContent());
+              await page.evaluate(() => new Promise(requestAnimationFrame));
+            }
+            assert.ok(await page.locator("#main-content h1").isVisible());
+            assert.deepEqual(await daylightAppearance(page), daylight);
+            assert.equal(
+              await page.evaluate(() => localStorage.getItem("prism:lens")),
+              lens,
+            );
+            // Follow a real Daylight link. A new page can retry the saved lens.
+            await page.unroute("**/prism/content.json");
+            await page.click('.site-header nav a[href="/about"]');
+            await page.waitForSelector(
+              `html[data-lens="${lens}"][data-shell-ready]`,
+              {
+                timeout: 15000,
+              },
+            );
+            assert.deepEqual(errors, []);
+          });
+        }
+
+      if (LENSES.includes("hion")) {
+        for (const failure of ["503", "timeout"])
+          await t.test(
+            `a failure from an earlier visit cannot reset the same path: ${failure}`,
+            async (t) => {
+              const page = await browser.newPage(options);
+              t.after(() => page.close());
+              const first = Promise.withResolvers();
+              await page.route("**/prism/content.json", first.resolve, {
+                times: 1,
+              });
+              await page.goto(`${server.base}/?lens=hion`);
+              const stale = await first.promise;
+
+              // Follow the server-rendered link while the shell is loading.
+              // Wait for both Astro swaps before failing the original request.
+              const paths = await page.evaluate(async () => {
+                const visit = async (navigate) => {
+                  const loaded = new Promise((done) =>
+                    document.addEventListener("astro:page-load", done, {
+                      once: true,
+                    }),
+                  );
+                  navigate();
+                  await loaded;
+                  return location.pathname;
+                };
+                const away = await visit(() =>
+                  document
+                    .querySelector('.site-header nav a[href="/about"]')
+                    .click(),
+                );
+                const back = await visit(() => history.back());
+                return [away, back];
+              });
+              assert.deepEqual(paths, ["/about", "/"]);
+              assert.equal(stale.request().failure(), null);
+              if (failure === "503") await unavailable(stale);
+              await page.waitForSelector(
+                'html[data-lens="hion"][data-shell-ready]',
+                {
+                  timeout: failure === "503" ? 7000 : 12000,
+                },
+              );
+              assert.equal(
+                await page.evaluate(() => localStorage.getItem("prism:lens")),
+                "hion",
+              );
+            },
+          );
+
+        await t.test(
+          "an active shell loses content on navigation",
+          async (t) => {
+            const page = await browser.newPage(options);
+            t.after(() => page.close());
+            await page.addInitScript(() =>
+              Object.defineProperty(AbortSignal, "timeout", {
+                value: undefined,
+              }),
+            );
+            await page.goto(`${server.base}/?lens=hion`);
+            await page.waitForSelector("html[data-shell-ready]");
+            await page.route("**/prism/content.json", unavailable);
+            await page.click('.hion-nav a[href="/writing"]');
+            await page.waitForSelector(recovered, { timeout: 7000 });
+            assert.equal(new URL(page.url()).pathname, "/writing");
+            assert.ok(await page.locator("#lens-shell:empty").count());
+            assert.equal(
+              await page.locator("html[data-shell-ready]").count(),
+              0,
+            );
+            assert.equal(
+              await page.evaluate(() => localStorage.getItem("prism:lens")),
+              "hion",
+            );
+          },
+        );
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+);

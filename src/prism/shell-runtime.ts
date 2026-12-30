@@ -1,6 +1,7 @@
 /** Mounts, updates and unmounts lens shells. A shell module and its CSS load
  * only when its lens is active. If a shell fails, the server-rendered
  * Daylight page is revealed rather than leaving the visitor with nothing. */
+import { DEFAULT_LENS } from "./lenses";
 import { kindOf } from "./routes";
 export { kindOf } from "./routes";
 import { createContentLoader, writingChanged } from "./content-client";
@@ -22,7 +23,19 @@ export function prewarmShell(lens: string) {
   loadContent().catch(() => {});
 }
 
-const contentLoader = createContentLoader();
+const SHELL_TIMEOUT_MS = 5_000;
+// This request may have started in prewarmShell. Abort it at the source
+// so a stalled request leaves the loader's pending map and a retry can run.
+function createShellLoader() {
+  return createContentLoader((input, init) => {
+    const controller = new AbortController();
+    // Keep the deadline through response.json(), including in browsers
+    // without AbortSignal.timeout.
+    window.setTimeout(() => controller.abort(), SHELL_TIMEOUT_MS);
+    return fetch(input, { ...init, signal: controller.signal });
+  });
+}
+let contentLoader = createShellLoader();
 let fixtureContent: SiteContent | undefined;
 /** `stale`: a page change within a mounted shell need not wait on the
  * network; content refreshes behind it. Writing always asks fresh. */
@@ -117,41 +130,48 @@ function shellRoot() {
 }
 
 async function mount(lens: string) {
+  const html = document.documentElement;
+  // A page-load sync can already be queued when the first attempt fails.
+  if (html.dataset.lens !== lens) return;
+  if (!hasShell(lens)) return unmount();
+
   const root = shellRoot();
   const route = currentRoute();
-  if (active?.lens === lens) {
-    try {
-      const data = await loadContent(route, true);
-      if (
-        currentRoute().path !== route.path ||
-        document.documentElement.dataset.lens !== lens
-      )
-        return;
+  // Back can revisit this path and lens while the first visit is loading.
+  // Astro replaces the main content on each swap but keeps the shell root.
+  const main = document.getElementById("main-content");
+  const current = () =>
+    html.dataset.lens === lens &&
+    document.getElementById("main-content") === main &&
+    currentRoute().path === route.path;
+  // Race the waits themselves. A late import or response cannot resume
+  // mounting after the deadline, even if the visitor retries the same lens.
+  let timer = 0;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      // A queued visit can start before the fetch abort reaches the
+      // pending map. Retire that map before releasing the next visit.
+      contentLoader = createShellLoader();
+      reject(new Error("Lens shell timed out."));
+    }, SHELL_TIMEOUT_MS);
+  });
+  try {
+    if (active?.lens === lens) {
+      const data = await Promise.race([loadContent(route, true), deadline]);
+      if (!current()) return;
       const refresh =
         (route.kind === "writing" || route.kind === "writing-entry") &&
         writingChanged(active.content, data);
       Object.assign(active.content, data);
       return await active.shell.update({ ...route, refresh });
-    } catch (error) {
-      console.error(`Lens shell "${lens}" failed; showing Daylight.`, error);
-      unmount();
-      document.documentElement.removeAttribute("data-lens-shell");
-      return;
     }
-  }
-  unmount();
-  if (!hasShell(lens)) return;
-  const controller = new AbortController();
-  try {
-    const [module, data] = await Promise.all([
-      SHELLS[lens](),
-      loadContent(route),
+    unmount();
+    const [module, data] = await Promise.race([
+      Promise.all([SHELLS[lens](), loadContent(route)]),
+      deadline,
     ]);
-    if (
-      document.documentElement.dataset.lens !== lens ||
-      currentRoute().path !== route.path
-    )
-      return;
+    if (!current()) return;
+    const controller = new AbortController();
     const shell = module.default;
     const settled = document.documentElement.hasAttribute("data-prism-settled");
     active = { lens, shell, controller, content: data };
@@ -162,7 +182,7 @@ async function mount(lens: string) {
       listeners.forEach((listener) => idleListeners.delete(listener));
       prismWatchers.forEach((listener) => prismListeners.delete(listener));
     });
-    await shell.mount({
+    const mounted = shell.mount({
       root,
       content: data,
       route,
@@ -185,22 +205,21 @@ async function mount(lens: string) {
         prismListeners.add(listener);
       },
     });
-    if (
-      document.documentElement.dataset.lens !== lens ||
-      currentRoute().path !== route.path
-    ) {
-      unmount();
-      return;
-    }
+    await Promise.race([mounted, deadline]);
+    if (!current()) return unmount();
     if (settled) settle(root);
-    document.documentElement.setAttribute("data-lens-shell", "");
-    document.documentElement.setAttribute("data-shell-ready", "");
+    html.setAttribute("data-lens-shell", "");
+    html.setAttribute("data-shell-ready", "");
   } catch (error) {
-    console.error(`Lens shell "${lens}" failed; showing Daylight.`, error);
-    controller.abort();
-    active = undefined;
-    root.replaceChildren();
-    document.documentElement.removeAttribute("data-lens-shell");
+    if (current()) {
+      console.error(`Lens shell "${lens}" failed; showing Daylight.`, error);
+      // Reset only the live page. LensBoot can retry the saved preference.
+      html.dataset.lens = DEFAULT_LENS;
+      html.removeAttribute("data-lens-shell");
+    }
+    unmount();
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -219,19 +238,23 @@ export function settle(root: Element) {
 
 function unmount() {
   if (!active) return;
-  active.controller.abort();
-  active.shell.unmount?.();
+  const { controller, shell } = active;
   active = undefined;
-  const root = shellRoot();
-  root.replaceChildren();
-  delete root.dataset.shell;
-  document.documentElement.removeAttribute("data-shell-ready");
+  controller.abort();
+  try {
+    shell.unmount?.();
+  } finally {
+    const root = shellRoot();
+    root.replaceChildren();
+    delete root.dataset.shell;
+    document.documentElement.removeAttribute("data-shell-ready");
+  }
 }
 
 /** Bring the shell in line with the current lens and URL. Serialised, so
  * rapid lens changes and navigations settle in order. */
 export function syncShell(): Promise<void> {
-  const lens = document.documentElement.dataset.lens ?? "daylight";
+  const lens = document.documentElement.dataset.lens ?? DEFAULT_LENS;
   pending = pending.then(() => mount(lens)).catch(() => {});
   return pending;
 }
