@@ -491,6 +491,231 @@ async function lateTiles(browser, base, lens, size) {
  * 18 to 154; shaded instead, 0 to 12. */
 const LATE_TILES = 16;
 
+/** Check the rendered shell at the first ready mutation and through swaps.
+ * A parsed sheet alone may contain only fonts or a subset of the layers. */
+function watchShell(savedLens) {
+  const face = new URL(location.href).searchParams.get("prism-face");
+  const lens = face ?? savedLens;
+  if (!lens || lens === "daylight") return;
+  if (!face) localStorage.setItem("prism:lens", lens);
+  const [selector, property, expected] = {
+    "calling-card": [".cc-skip", "position", "absolute"],
+    "cut-paper": [".cp-app", "display", "grid"],
+    "back-page": [".bp-desk", "position", "fixed"],
+    hion: [".hion", "--hion-black", "#060408"],
+  }[lens];
+  const check = () => {
+    if (!document.documentElement?.hasAttribute("data-shell-ready")) return;
+    const style = document.querySelector("#lens-shell style[data-shell-style]");
+    const view = document.querySelector(selector);
+    window.shellStyled =
+      window.shellStyled !== false &&
+      style?.dataset.shellStyle === lens &&
+      !!style.sheet?.cssRules.length &&
+      !!view &&
+      getComputedStyle(view).getPropertyValue(property).trim() === expected;
+  };
+  new MutationObserver(check).observe(document, {
+    attributes: true,
+    attributeFilter: ["data-shell-ready"],
+    childList: true,
+    subtree: true,
+  });
+  const checkPaint = () => {
+    if (document.querySelector(".site-frame")?.checkVisibility())
+      window.daylightFlashed = true;
+    if (!document.documentElement?.hasAttribute("data-shell-ready"))
+      requestAnimationFrame(checkPaint);
+  };
+  requestAnimationFrame(checkPaint);
+}
+
+test(
+  "shell CSS arrives with the first view and survives navigation",
+  { skip },
+  async (t) => {
+    const server = process.env.BASE ? null : await serveRuntimeFixture();
+    if (server) t.after(() => server.close());
+    const browser = await launchChromium();
+    try {
+      for (const lens of LENSES.filter((id) => id !== "daylight")) {
+        await t.test(lens, async () => {
+          const page = await browser.newPage({ reducedMotion: "reduce" });
+          try {
+            await page.addInitScript(watchShell, lens);
+            await page.goto(`${process.env.BASE ?? server.base}/`);
+            await page.waitForSelector("html[data-shell-ready]");
+            assert.equal(await page.evaluate(() => window.shellStyled), true);
+            assert.equal(
+              await page.evaluate(() => !!window.daylightFlashed),
+              false,
+            );
+            const sheet = await page
+              .locator("#lens-shell style[data-shell-style]")
+              .elementHandle();
+            await page.evaluate(() => {
+              const link = document.createElement("a");
+              link.href = "/projects";
+              document.body.append(link);
+              link.click();
+            });
+            await page.waitForURL("**/projects");
+            await page.waitForSelector(
+              "#lens-shell [data-part='page.title'][data-ref='projects']",
+            );
+            assert.ok(
+              await sheet.evaluate(
+                (el) => el.isConnected && el.sheet.cssRules.length > 0,
+              ),
+            );
+            assert.equal(await page.evaluate(() => window.shellStyled), true);
+          } finally {
+            await page.close();
+          }
+        });
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+async function previewPage(t, savedLens) {
+  const server = process.env.BASE ? null : await serveRuntimeFixture();
+  if (server) t.after(() => server.close());
+  const browser = await launchChromium();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.addInitScript(watchShell, savedLens);
+  await page.addInitScript((all) => {
+    localStorage.setItem("prism:found", "1");
+    localStorage.setItem("prism:journey", JSON.stringify(all));
+  }, ALL);
+  return { page, base: process.env.BASE ?? server.base };
+}
+
+// Match the real stylesheet-bearing chunk without depending on its hash.
+async function interceptHion(page, target, onChunk) {
+  await page.route("**/*.js", async (route) => {
+    const frame = route.request().frame();
+    const match =
+      target === "host"
+        ? frame === page.mainFrame()
+        : frame.url().includes("prism-face=hion");
+    if (!match) return route.continue();
+    const response = await route.fetch();
+    if ((await response.text()).includes("--hion-black:"))
+      return onChunk(route, response);
+    await route.fulfill({ response });
+  });
+}
+
+async function expectDormant(page) {
+  await page.click("#prism-lure");
+  await page.waitForSelector("#prism-lure.is-caught");
+  await until(
+    page,
+    "the lure stayed caught while a preview was unavailable",
+    () =>
+      !document.querySelector("#prism-lure.is-caught") ||
+      document.documentElement.classList.contains("prism-is-open"),
+  );
+  assert.ok(await page.locator("#prism-lure:not(.is-caught)").isVisible());
+  assert.ok(await page.locator("#prism-stage[data-dormant][inert]").count());
+  assert.ok(await page.locator(".site-frame").isVisible());
+}
+
+test(
+  "a cold preview keeps the live page usable until the shell CSS arrives",
+  { skip },
+  async (t) => {
+    const { page, base } = await previewPage(t);
+    // Hold the response through the camera's bounded wait.
+    const held = Promise.withResolvers();
+    let delayed = false;
+    await interceptHion(page, "preview", async (route, response) => {
+      delayed = true;
+      await held.promise;
+      await route.fulfill({ response });
+    });
+    try {
+      await page.goto(base, { waitUntil: "domcontentloaded" });
+      await expectDormant(page);
+      assert.ok(delayed, "the Hion stylesheet chunk was intercepted");
+      const preview = page.frame({ url: /prism-face=hion/ });
+      assert.equal(await preview.locator("html[data-shell-ready]").count(), 0);
+      assert.equal(await preview.locator(".site-frame").isVisible(), false);
+      assert.equal(await preview.locator("#lens-shell > *").count(), 0);
+
+      held.resolve();
+      await preview.waitForSelector("html[data-shell-ready]", {
+        state: "attached",
+      });
+      await pullOut(page);
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForSelector(".prism-face.is-front[data-face=hion]");
+      assert.ok(await preview.locator(".hion").isVisible());
+      assert.equal(await preview.evaluate(() => window.shellStyled), true);
+      assert.equal(
+        await preview.evaluate(() => !!window.daylightFlashed),
+        false,
+      );
+    } finally {
+      held.resolve();
+      await page.unrouteAll({ behavior: "wait" });
+    }
+  },
+);
+
+test(
+  "a cold preview retries failed documents and modules on the next opening",
+  { skip },
+  async (t) => {
+    const { page, base } = await previewPage(t);
+    let rejected = false;
+    await interceptHion(page, "preview", (route) => {
+      rejected = true;
+      return route.fulfill({ status: 503, body: "" });
+    });
+    await page.route("**/*?prism-face=calling-card", (route) =>
+      route.fulfill({ status: 503, contentType: "text/html", body: "Offline" }),
+    );
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await expectDormant(page);
+    assert.ok(rejected, "the Hion module failed");
+    const card = page.frame({ url: /prism-face=calling-card/ });
+    assert.equal(await card.locator("body").textContent(), "Offline");
+    const healthy = page.frame({ url: /prism-face=cut-paper/ });
+    await page.unrouteAll({ behavior: "wait" });
+    await pullOut(page);
+    assert.equal(page.frame({ url: /prism-face=cut-paper/ }), healthy);
+    for (const lens of ["calling-card", "hion"]) {
+      const preview = page.frame({ url: new RegExp(`prism-face=${lens}`) });
+      assert.equal(await preview.evaluate(() => window.shellStyled), true);
+    }
+  },
+);
+
+test(
+  "the live Daylight fallback can open the prism after a saved shell fails",
+  { skip },
+  async (t) => {
+    const { page, base } = await previewPage(t, "hion");
+    let rejected = false;
+    await interceptHion(page, "host", (route) => {
+      rejected = true;
+      return route.fulfill({ status: 503, body: "" });
+    });
+    await page.goto(base);
+    await page.waitForSelector(".site-frame");
+    assert.ok(rejected, "the saved Hion module failed");
+    assert.equal(await page.locator("html[data-shell-ready]").count(), 0);
+    await pullOut(page);
+    await page.click('.prism-dot[data-to="1"]');
+    await page.waitForSelector(".prism-face.is-front[data-face=calling-card]");
+  },
+);
+
 test(
   "turning the prism paints no face late",
   { skip, timeout: 20 * 60_000 },

@@ -5,7 +5,8 @@
  * item file, the lab is a request board, about is a confidant card, the
  * resume is the STATUS screen, updates arrive as phone messages and contact
  * is a literal calling card. Screens change behind a red-and-black slash. */
-import "./shell.css";
+import { shellStyle } from "../style";
+import css from "./shell.css?inline";
 import type { LensShell, Route, ShellContext } from "../types";
 import type { Env, Screen, ScreenFactory } from "./chrome";
 import { copyOf, isTyping } from "./chrome";
@@ -214,7 +215,7 @@ const shell: LensShell = {
       },
       { signal },
     );
-    root.replaceChildren(skip, stage, panelHost);
+    root.replaceChildren(shellStyle("calling-card", css), skip, stage, panelHost);
     wipe = createWipe(root, context.reducedMotion);
     build(context.route, context.settled);
     root.addEventListener("click", onClick, { signal });

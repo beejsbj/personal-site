@@ -1,5 +1,5 @@
 /* Back Page shell: an exercise book on a desk under a lamp. Every selector
-   is scoped to the lens; the shell's CSS stays after it unmounts. */
+   is scoped to the lens. */
 
 :root[data-lens="back-page"] .bp-desk {
   --bp-paper: #f3efe4;
