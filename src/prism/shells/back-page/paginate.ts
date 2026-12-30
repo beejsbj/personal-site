@@ -29,6 +29,8 @@ export function paginate(
 ): HTMLElement[] {
   const pages: HTMLElement[] = [];
   const open = () => {
+    // Only the page being filled needs to participate in layout.
+    pages.at(-1)?.remove();
     const next = blank();
     stage.append(next.page);
     pages.push(next.page);
@@ -36,10 +38,12 @@ export function paginate(
   };
   let cur = open();
   const fits = () => cur.flow.scrollHeight <= cur.flow.clientHeight + 2;
-  const queue = [...blocks];
+  const stack: { block: HTMLElement; items?: ChildNode[] }[] = blocks
+    .map((block) => ({ block }))
+    .reverse();
 
-  while (queue.length) {
-    const block = queue.shift()!;
+  while (stack.length) {
+    const { block, items } = stack.pop()!;
     const brk = block.dataset.bpBreak;
     if (brk && cur.flow.children.length) cur = open();
     if (brk === "right" && spread && (pages.length + offset) % 2 === 1) {
@@ -47,43 +51,44 @@ export function paginate(
       cur.page.dataset.spare = "";
       cur = open();
     }
+    // Keep unplaced items detached, even when the list spans many pages.
+    let pending = items;
+    if (!pending && isList(block)) {
+      pending = [...block.childNodes].reverse();
+      block.replaceChildren();
+    }
     cur.flow.append(block);
-    if (fits()) continue;
-
-    if (isList(block)) {
-      const rest = block.cloneNode(false) as HTMLElement;
-      rest.removeAttribute("id");
-      rest.dataset.bpCont = "";
-      while (!fits() && block.children.length > 1)
-        rest.prepend(block.lastElementChild!);
-      if (fits()) {
+    if (pending) {
+      fillList(block, pending, fits);
+      if (!pending.length) continue;
+      if (block.childElementCount) {
+        const rest = block.cloneNode(false) as HTMLElement;
+        rest.removeAttribute("id");
+        rest.dataset.bpCont = "";
         if (block.tagName === "OL") {
           const start = Number(block.getAttribute("start") ?? 1);
-          rest.setAttribute("start", String(start + block.children.length));
+          rest.setAttribute("start", String(start + block.childElementCount));
         }
-        if (cur.flow.children.length === 1 || block.children.length > 0) {
-          cur = open();
-          queue.unshift(rest);
-          continue;
-        }
+        cur = open();
+        stack.push({ block: rest, items: pending });
+        continue;
       }
-      // not even one item fits here: put them back and move the whole list
-      while (rest.firstElementChild) block.append(rest.firstElementChild);
-    }
+    } else if (fits()) continue;
 
     if (block.tagName === "P") {
       const rest = splitParagraph(block, fits);
       if (rest) {
         cur = open();
-        queue.unshift(rest);
+        stack.push({ block: rest });
         continue;
       }
     }
 
     if (cur.flow.children.length === 1) {
       // too tall for any page: let this page scroll rather than lose words
+      while (pending?.length) block.append(pending.pop()!);
       cur.page.dataset.oversize = "";
-      if (queue.length) cur = open();
+      if (stack.length) cur = open();
       continue;
     }
     block.remove();
@@ -94,16 +99,45 @@ export function paginate(
     const carry = cut > 0 ? kids.slice(cut) : [];
     cur = open();
     carry.forEach((el) => cur.flow.append(el));
-    queue.unshift(block);
+    stack.push({ block, items: pending });
   }
 
-  for (const page of pages) page.remove();
+  cur.page.remove();
   return pages;
+}
+
+/** Try a few items together so short lists usually need only one layout.
+ * Then probe one at a time, never measuring the entire remaining archive. */
+function fillList(
+  list: HTMLElement,
+  pending: ChildNode[],
+  fits: () => boolean,
+) {
+  while (pending.length && list.childElementCount < 3)
+    list.append(pending.pop()!);
+  if (!fits()) {
+    do {
+      pending.push(list.removeChild(list.lastChild!));
+    } while (list.childElementCount && !fits());
+    return;
+  }
+  while (pending.length) {
+    const item = pending.pop()!;
+    list.append(item);
+    if (!fits()) {
+      pending.push(item);
+      item.remove();
+      return;
+    }
+  }
 }
 
 /** Break a paragraph at the last word that fits, the way a hand runs on
  * overleaf. Returns the rest, or null if not even a few words fit. */
-function splitParagraph(p: HTMLElement, fits: () => boolean): HTMLElement | null {
+function splitParagraph(
+  p: HTMLElement,
+  fits: () => boolean,
+): HTMLElement | null {
   const src = p.cloneNode(true) as HTMLElement;
   const cuts: [Text, number][] = [];
   const walker = document.createTreeWalker(src, NodeFilter.SHOW_TEXT);
