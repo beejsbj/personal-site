@@ -177,13 +177,22 @@ export function createSubstackSource({
       }
       // A scoped reservation only blocks its own slug. Legacy or archive
       // markers have no such proof, so no list can be verified under them.
-      if (before?.withdrawing && !before.slug) throw uncertain();
+      const withdrawing = before?.withdrawing ? before.slug : undefined;
+      if (before?.withdrawing) {
+        if (!withdrawing) throw uncertain();
+        // This marker may be the only write that stuck. Exclude its slug
+        // even if both reads of the individual reservation return null.
+        denied.set(
+          withdrawing,
+          Math.max(now(), denied.get(withdrawing) ?? -Infinity),
+        );
+      }
       const id = revisionId(before);
       // Reservations become visible before the revision write. Recheck
       // both the archive and individual articles even on a warm snapshot.
       const observations = new Map();
       if (cache) await verifyArchiveWithdrawal(observations);
-      const result = await check(observations);
+      const result = await check(observations, withdrawing);
       const after = await changes();
       if (!after) throw uncertain();
       if (id === revisionId(after)) {
@@ -826,16 +835,20 @@ export function createSubstackSource({
   // partial walk have no bearing on independently confirmed articles.
   const omitted = (snapshot, slug) =>
     !snapshot.value.some((post) => post.slug === slug);
-  const postContext = (snapshot, slug, access) =>
-    JSON.stringify([membership(snapshot, slug), access?.id]);
+  // A relisting can inherit membership before the archive withdrawal
+  // reaches the cache. Bind bytes to the reservation seen at fetch time,
+  // independently of the walk that supplied the listing.
+  const postContext = (snapshot, slug, access, archiveWithdrawal) =>
+    JSON.stringify([membership(snapshot, slug), access?.id, archiveWithdrawal]);
   async function postAccess(slug, started) {
-    const check = await verified((observations) =>
-      checkPost(slug, started, observations),
+    const check = await verified((observations, withdrawing) =>
+      checkPost(slug, started, observations, withdrawing),
     );
     if (!check.access && !check.revoked) throw uncertain();
     return check;
   }
-  async function checkPost(slug, started, observations) {
+  async function checkPost(slug, started, observations, withdrawing) {
+    if (slug === withdrawing) return { revoked: true };
     const access = await refreshDenial(slug, { observations });
     const snapshot = await latestArchive(true);
     const removed =
@@ -843,7 +856,17 @@ export function createSubstackSource({
       !snapshot.pending &&
       (snapshot.tombstone ||
         (snapshot.at >= started && omitted(snapshot, slug)));
-    return { snapshot, access, revoked: !!removed || gone(slug, started) };
+    return {
+      snapshot,
+      access,
+      revoked: !!removed || gone(slug, started),
+      publication: postContext(
+        snapshot,
+        slug,
+        access,
+        observations.get(key("archive-withdrawing")),
+      ),
+    };
   }
   async function revokedSince(slug, started) {
     const check = await postAccess(slug, started);
@@ -879,8 +902,11 @@ export function createSubstackSource({
       if (authoritative) return null;
     }
     let access = await refreshDenial(slug);
-    const context = () => postContext(snapshot, slug, access);
     try {
+      const archiveWithdrawal = (await cache?.get(key("archive-withdrawing")))
+        ?.id;
+      const context = () =>
+        postContext(snapshot, slug, access, archiveWithdrawal);
       const before = denied.get(slug);
       let confirmed = false;
       const result = await cached(
@@ -888,6 +914,7 @@ export function createSubstackSource({
         async () => {
           const prior = await read(`post:${slug}`);
           const wasRevoked =
+            (archiveWithdrawal && !prior) ||
             !access ||
             snapshot?.pending ||
             denied.has(slug) ||
@@ -954,6 +981,7 @@ export function createSubstackSource({
         const at = denied.get(slug);
         if (
           !confirmed ||
+          !check.access ||
           before !== at ||
           began(result) !== at ||
           check.snapshot?.tombstone
@@ -965,7 +993,7 @@ export function createSubstackSource({
       if (
         !check.access ||
         (check.snapshot?.pending && !confirmed) ||
-        result.publication !== postContext(check.snapshot, slug, check.access)
+        result.publication !== check.publication
       ) {
         if (check.snapshot?.value && omitted(check.snapshot, slug)) {
           await discardBody(slug);
@@ -1001,22 +1029,21 @@ export function createSubstackSource({
         entry: article,
         posts: siblings(await getPosts().catch(() => undefined)),
       };
-    const { index, entry } = await verified(async (observations) => {
-      const index = await getIndex(observations).catch(() => undefined);
-      const { snapshot, access, revoked } = await checkPost(
-        slug,
-        started,
-        observations,
-      );
-      if (snapshot?.pending || snapshot?.tombstone) throw uncertain();
-      if (revoked) return { index, entry: null };
-      if (
-        !access ||
-        article.publication !== postContext(snapshot, slug, access)
-      )
-        return { index };
-      return { index, entry: article.value };
-    });
+    const { index, entry } = await verified(
+      async (observations, withdrawing) => {
+        const index = await getIndex(observations).catch(() => undefined);
+        const { snapshot, access, revoked, publication } = await checkPost(
+          slug,
+          started,
+          observations,
+          withdrawing,
+        );
+        if (snapshot?.pending || snapshot?.tombstone) throw uncertain();
+        if (revoked) return { index, entry: null };
+        if (!access || article.publication !== publication) return { index };
+        return { index, entry: article.value };
+      },
+    );
     // Even the final revision read can outlast either stale deadline.
     if (index && now() - index.listedAt >= MAX_STALE) throw uncertain();
     if (entry && age(article) < MAX_STALE)

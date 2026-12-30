@@ -2434,36 +2434,82 @@ for (const scope of ["article", "archive"]) {
   }
 }
 
-test("a relisting must not inherit bodies across a surviving archive reservation", async () => {
-  const f = fixture();
-  const original = await f.source.getPost("hello");
-  f.advance(300_001);
-  const set = f.cache.set;
-  f.cache.set = (key, ...args) => {
-    if (key.endsWith(":archive-denied") || key.endsWith(":publication"))
-      throw new Error("tombstones unavailable");
-    return set(key, ...args);
-  };
-  f.routes(() => 403);
-  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
-  f.cache.set = set;
-  f.advance(1);
-  const changed = post("hello", {
-    title: "Replacement",
-    body_html: "<p>Updated.</p>",
+for (const [timing, name] of [
+  [
+    "normal",
+    "a relisting must not inherit bodies across a surviving archive reservation",
+  ],
+  [
+    "late",
+    "a late archive reservation invalidates the body inherited by a newer listing",
+  ],
+  [
+    "miss",
+    "one missed archive reservation during a relisting cannot authorize old bytes",
+  ],
+]) {
+  test(name, async () => {
+    const f = fixture();
+    const original = await f.source.getPost("hello");
+    f.advance(300_001);
+    const { set, get } = f.cache;
+    f.cache.set = (key, value, options) => {
+      if (
+        key.endsWith(":archive-denied") ||
+        (key.endsWith(":publication") && value.tombstone)
+      )
+        throw new Error("tombstones unavailable");
+      return set(key, value, options);
+    };
+    const isReservation = (key) => key.endsWith(":archive-withdrawing");
+    const delayed = timing === "late" && pauseWrite(f, isReservation);
+    f.routes(() => 403);
+    const denial = assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+    const reader = f.fresh();
+    const changed = post("hello", {
+      title: "Replacement",
+      body_html: "<p>Updated.</p>",
+    });
+    try {
+      if (delayed)
+        assert.match(
+          await Promise.race([delayed.started, denial]),
+          /:archive-withdrawing$/,
+        );
+      else await denial;
+      let missed = false;
+      f.cache.get = async (key) => {
+        if (timing === "miss" && !missed && isReservation(key)) {
+          missed = true;
+          return null;
+        }
+        return get(key);
+      };
+      f.advance(1);
+      f.routes((url) => (url.pathname === "/api/v1/archive" ? [changed] : 503));
+      assert.equal((await reader.getArchive())[0].data.title, "Replacement");
+      assert.equal(missed, timing === "miss");
+    } finally {
+      if (delayed) delayed.release();
+      await denial;
+      Object.assign(f.cache, { set, get });
+    }
+    if (delayed) {
+      // The earlier listing started after the 403 but inherited the old
+      // body. A second walk clears the pending revision, not that history.
+      f.advance(300_001);
+      assert.equal((await reader.getArchive())[0].data.title, changed.title);
+    }
+    for (const source of [reader, f.source, f.fresh()]) {
+      await assert.rejects(source.getPost("hello"), ContentUnavailable);
+      const result = await source.getPrismWriting("hello");
+      assert.equal(result.entry, undefined);
+      assert.ok(!JSON.stringify(result).includes(original.body));
+    }
+    f.routes(() => changed);
+    assert.equal((await reader.getPost("hello")).body, changed.body_html);
   });
-  f.routes((url) => (url.pathname === "/api/v1/archive" ? [changed] : 503));
-  const reader = f.fresh();
-  assert.equal((await reader.getArchive())[0].data.title, "Replacement");
-  for (const source of [reader, f.source, f.fresh()]) {
-    await assert.rejects(source.getPost("hello"), ContentUnavailable);
-    const result = await source.getPrismWriting("hello");
-    assert.equal(result.entry, undefined);
-    assert.ok(!JSON.stringify(result).includes(original.body));
-  }
-  f.routes(() => changed);
-  assert.equal((await reader.getPost("hello")).body, changed.body_html);
-});
+}
 
 for (const [method, lastRead] of [
   ["getArchive", 2],
@@ -2532,3 +2578,35 @@ for (const [method, lastRead] of [
     });
   }
 }
+
+test("a scoped revision alone withholds its article and keeps verified siblings", async () => {
+  const f = fixture();
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post(), post("stable")] : post(),
+  );
+  const old = await f.source.getPost("hello");
+  f.shared.delete(`burooj-writing-v1:${origin}:body:hello`);
+  f.advance(1);
+  const set = f.cache.set;
+  f.cache.set = async (key, value, options) => {
+    if (key.endsWith(":revision") && value?.withdrawing)
+      await set(key, value, options);
+  };
+  f.routes(() => 403);
+  assert.equal(await f.fresh().getPost("hello"), null);
+  assert.equal(
+    f.shared.get(`burooj-writing-v1:${origin}:revision`).slug,
+    "hello",
+  );
+  f.cache.set = set;
+  f.routes(() => 503);
+  for (const reader of [f.source, f.fresh()]) {
+    await assert.rejects(reader.getPost("hello"), ContentUnavailable);
+    await expectStable(reader.getArchive());
+    await expectStable(reader.getPosts());
+    const result = await reader.getPrismWriting("hello");
+    await expectStable(result.posts);
+    assert.ok(!JSON.stringify(result).includes(old.body));
+    assert.ok(!result.entry);
+  }
+});
