@@ -580,55 +580,69 @@ test(
   },
 );
 
+async function previewPage(t, savedLens) {
+  const server = process.env.BASE ? null : await serveRuntimeFixture();
+  if (server) t.after(() => server.close());
+  const browser = await launchChromium();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.addInitScript(watchShell, savedLens);
+  await page.addInitScript((all) => {
+    localStorage.setItem("prism:found", "1");
+    localStorage.setItem("prism:journey", JSON.stringify(all));
+  }, ALL);
+  return { page, base: process.env.BASE ?? server.base };
+}
+
+// Match the real stylesheet-bearing chunk without depending on its hash.
+async function interceptHion(page, target, onChunk) {
+  await page.route("**/*.js", async (route) => {
+    const frame = route.request().frame();
+    const match =
+      target === "host"
+        ? frame === page.mainFrame()
+        : frame.url().includes("prism-face=hion");
+    if (!match) return route.continue();
+    const response = await route.fetch();
+    if ((await response.text()).includes("--hion-black:"))
+      return onChunk(route, response);
+    await route.fulfill({ response });
+  });
+}
+
+async function expectDormant(page) {
+  await page.click("#prism-lure");
+  await page.waitForSelector("#prism-lure.is-caught");
+  await until(
+    page,
+    "the lure stayed caught while a preview was unavailable",
+    () =>
+      !document.querySelector("#prism-lure.is-caught") ||
+      document.documentElement.classList.contains("prism-is-open"),
+  );
+  assert.ok(await page.locator("#prism-lure:not(.is-caught)").isVisible());
+  assert.ok(await page.locator("#prism-stage[data-dormant][inert]").count());
+  assert.ok(await page.locator(".site-frame").isVisible());
+}
+
 test(
   "a cold preview keeps the live page usable until the shell CSS arrives",
   { skip },
   async (t) => {
-    const server = process.env.BASE ? null : await serveRuntimeFixture();
-    if (server) t.after(() => server.close());
-    const browser = await launchChromium();
-    t.after(() => browser.close());
-    const page = await browser.newPage({ reducedMotion: "reduce" });
-    await page.addInitScript(watchShell);
-    await page.addInitScript((all) => {
-      localStorage.setItem("prism:found", "1");
-      localStorage.setItem("prism:journey", JSON.stringify(all));
-    }, ALL);
-
-    // The full sheet travels in a hashed JS chunk. Hold that actual response
-    // until the first attempt has exhausted the camera's bounded wait.
+    const { page, base } = await previewPage(t);
+    // Hold the response through the camera's bounded wait.
     const held = Promise.withResolvers();
     let delayed = false;
-    await page.route("**/*.js", async (route) => {
-      if (!route.request().frame().url().includes("prism-face=hion"))
-        return route.continue();
-      const response = await route.fetch();
-      if ((await response.text()).includes("--hion-black:")) {
-        delayed = true;
-        await held.promise;
-      }
+    await interceptHion(page, "preview", async (route, response) => {
+      delayed = true;
+      await held.promise;
       await route.fulfill({ response });
     });
     try {
-      await page.goto(process.env.BASE ?? server.base, {
-        waitUntil: "domcontentloaded",
-      });
-      await page.click("#prism-lure");
-      await page.waitForSelector("#prism-lure.is-caught");
-      await until(
-        page,
-        "the lure stayed caught while Hion was pending",
-        () =>
-          !document.querySelector("#prism-lure.is-caught") ||
-          document.documentElement.classList.contains("prism-is-open"),
-      );
+      await page.goto(base, { waitUntil: "domcontentloaded" });
+      await expectDormant(page);
       assert.ok(delayed, "the Hion stylesheet chunk was intercepted");
       const preview = page.frame({ url: /prism-face=hion/ });
-      assert.ok(await page.locator("#prism-lure:not(.is-caught)").isVisible());
-      assert.ok(
-        await page.locator("#prism-stage[data-dormant][inert]").count(),
-      );
-      assert.ok(await page.locator(".site-frame").isVisible());
       assert.equal(await preview.locator("html[data-shell-ready]").count(), 0);
       assert.equal(await preview.locator(".site-frame").isVisible(), false);
       assert.equal(await preview.locator("#lens-shell > *").count(), 0);
@@ -650,6 +664,55 @@ test(
       held.resolve();
       await page.unrouteAll({ behavior: "wait" });
     }
+  },
+);
+
+test(
+  "a cold preview retries failed documents and modules on the next opening",
+  { skip },
+  async (t) => {
+    const { page, base } = await previewPage(t);
+    let rejected = false;
+    await interceptHion(page, "preview", (route) => {
+      rejected = true;
+      return route.fulfill({ status: 503, body: "" });
+    });
+    await page.route("**/*?prism-face=calling-card", (route) =>
+      route.fulfill({ status: 503, contentType: "text/html", body: "Offline" }),
+    );
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await expectDormant(page);
+    assert.ok(rejected, "the Hion module failed");
+    const card = page.frame({ url: /prism-face=calling-card/ });
+    assert.equal(await card.locator("body").textContent(), "Offline");
+    const healthy = page.frame({ url: /prism-face=cut-paper/ });
+    await page.unrouteAll({ behavior: "wait" });
+    await pullOut(page);
+    assert.equal(page.frame({ url: /prism-face=cut-paper/ }), healthy);
+    for (const lens of ["calling-card", "hion"]) {
+      const preview = page.frame({ url: new RegExp(`prism-face=${lens}`) });
+      assert.equal(await preview.evaluate(() => window.shellStyled), true);
+    }
+  },
+);
+
+test(
+  "the live Daylight fallback can open the prism after a saved shell fails",
+  { skip },
+  async (t) => {
+    const { page, base } = await previewPage(t, "hion");
+    let rejected = false;
+    await interceptHion(page, "host", (route) => {
+      rejected = true;
+      return route.fulfill({ status: 503, body: "" });
+    });
+    await page.goto(base);
+    await page.waitForSelector(".site-frame");
+    assert.ok(rejected, "the saved Hion module failed");
+    assert.equal(await page.locator("html[data-shell-ready]").count(), 0);
+    await pullOut(page);
+    await page.click('.prism-dot[data-to="1"]');
+    await page.waitForSelector(".prism-face.is-front[data-face=calling-card]");
   },
 );
 

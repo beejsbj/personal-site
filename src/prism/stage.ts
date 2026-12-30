@@ -86,7 +86,7 @@ export function createPrism(): Prism {
   let frames: (HTMLIFrameElement | null)[] = [];
   /** The lens whose face is the live page (the one the faces were built on). */
   let home = "";
-  let loaded: Promise<unknown> = Promise.resolve();
+  let loaded: Promise<unknown> | undefined;
   /** The page, while the prism holds it. */
   let held: LivePage | undefined;
   let closing: (() => void) | undefined;
@@ -159,23 +159,7 @@ export function createPrism(): Prism {
     frames = [...stage.querySelectorAll(".prism-face")].map((face) =>
       face.querySelector("iframe"),
     );
-    loaded = Promise.all(
-      frames.flatMap((frame) =>
-        frame
-          ? new Promise((resolve) => {
-              frame.addEventListener(
-                "load",
-                (event) => {
-                  setIdle(frame, true);
-                  resolve(event);
-                },
-                { once: true },
-              );
-              setTimeout(resolve, 4000);
-            })
-          : [],
-      ),
-    );
+    loaded = Promise.all(frames.map((face) => face && waitForFace(face)));
     // Faces must lay out at full viewport size while dormant; shells size
     // themselves on mount, and a 0x0 face never recovers.
     applyGeometry(stage, measure());
@@ -194,6 +178,17 @@ export function createPrism(): Prism {
     backdrop?.remove();
     stage = null;
     backdrop = null;
+  }
+
+  // A rejected import stays rejected in that document. Only replace failed
+  // previews on another attempt, leaving slow mounts and ready faces intact.
+  function retryFace(face: HTMLIFrameElement | null, i: number) {
+    if (!face || faceState(face, i) !== "failed") return;
+    const next = face.cloneNode(false) as HTMLIFrameElement;
+    const loading = waitForFace(next);
+    frames[i] = next;
+    face.replaceWith(next);
+    return loading;
   }
 
   function preload() {
@@ -220,7 +215,7 @@ export function createPrism(): Prism {
     const hostScroll = scrollY;
     const hostRange = Math.max(html.scrollHeight - innerHeight, 1);
 
-    await loaded;
+    await (loaded ?? Promise.all(frames.map(retryFace)));
     const readyToOpen = await shellsReady(frames);
     // Torn down while the faces loaded (a navigation, a lens change): leave
     // the page as it is, not held and inert under a prism that is gone.
@@ -228,6 +223,7 @@ export function createPrism(): Prism {
     if (!readyToOpen) {
       // Leave the page usable and let the visitor try again. The dormant
       // previews can finish loading without showing a blank face.
+      loaded = undefined;
       onClose?.();
       return;
     }
@@ -591,23 +587,42 @@ function applyGeometry(root: HTMLElement, geometry: Geometry) {
   root.style.setProperty("--eye-y", `${EYE_Y * 100}%`);
 }
 
+function waitForFace(face: HTMLIFrameElement) {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, 4000);
+    face.addEventListener(
+      "load",
+      () => {
+        clearTimeout(timer);
+        setIdle(face, true);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
+
+function faceState(face: HTMLIFrameElement | null, i: number) {
+  const root = (face ? face.contentDocument : document)?.documentElement;
+  const lens = LENSES[i].id;
+  if (root?.dataset.lens !== lens) return "failed";
+  if (!hasShell(lens)) return "ready";
+  // Boot keeps Daylight hidden while a shell is pending. On failure only
+  // the live page can use its revealed Daylight fallback as the origin.
+  if (!root.hasAttribute("data-lens-shell"))
+    return !face && document.querySelector(".site-frame")?.getClientRects().length
+      ? "ready"
+      : "failed";
+  return root.hasAttribute("data-shell-ready") ? "ready" : "pending";
+}
+
 /** Lens faces mount their shells after the frame loads. On a cold first open,
  * wait briefly for them so the camera never moves over half-built faces. */
 function shellsReady(faces: (HTMLIFrameElement | null)[], timeout = 1500) {
   const start = performance.now();
   return new Promise<boolean>((resolve) => {
     const check = () => {
-      const ready = faces.every((face, i) => {
-        const root = face
-          ? face.contentDocument?.documentElement
-          : document.documentElement;
-        const lens = LENSES[i].id;
-        // A frame may still be about:blank or have fallen back to Daylight.
-        return (
-          root?.dataset.lens === lens &&
-          (!hasShell(lens) || root.hasAttribute("data-shell-ready"))
-        );
-      });
+      const ready = faces.every((face, i) => faceState(face, i) === "ready");
       if (ready || performance.now() - start > timeout) resolve(ready);
       else setTimeout(check, 50);
     };
