@@ -211,6 +211,44 @@ test(
           () => checkListPagination(browser),
         );
       if (ONLY !== "fixtures") {
+        if (SHELLS.includes("calling-card")) {
+          await t.test("Calling Card keeps focus in both panels", async () => {
+            const page = await browser.newPage({ reducedMotion: "reduce" });
+            await page.goto(`${base}/?lens=calling-card`);
+            const focused = (locator) =>
+              locator.evaluate((el) => el === document.activeElement);
+            for (const kind of ["phone", "card"]) {
+              const opener = page.locator(`[data-cmd="${kind}"]`);
+              await opener.press("Enter");
+              const panel = page.locator(`.cc-${kind}[aria-modal="true"]`);
+              const controls = panel.locator("a[href], button");
+              assert.ok(await focused(panel.locator("h2")), kind);
+              await page.keyboard.press("Shift+Tab");
+              assert.ok(await focused(controls.last()), `${kind} from heading`);
+              await page.keyboard.press("Tab");
+              assert.ok(await focused(controls.first()), `${kind} wraps forward`);
+              await page.keyboard.press("Tab");
+              assert.ok(await focused(controls.nth(1)), `${kind} advances`);
+              await page.keyboard.press("Shift+Tab");
+              await page.keyboard.press("Shift+Tab");
+              assert.ok(await focused(controls.last()), `${kind} wraps backward`);
+              await page.keyboard.press("Escape");
+              assert.ok(await focused(opener), `${kind} returns to opener`);
+            }
+            await page.close();
+          });
+          await t.test("Calling Card opens project actions in new tabs", async () => {
+            const page = await browser.newPage({ reducedMotion: "reduce" });
+            await page.goto(`${base}/projects/dayshaper?lens=calling-card`);
+            const actions = page.locator(".cc-shop__card");
+            await actions.first().waitFor();
+            for (const action of await actions.all()) {
+              assert.equal(await action.getAttribute("target"), "_blank");
+              assert.match(await action.getAttribute("rel"), /\bnoreferrer\b/);
+            }
+            await page.close();
+          });
+        }
         const jobs = LENSES.flatMap((lens) =>
           routesFor(content).map((route) => async () => {
             const context = await browser.newContext({

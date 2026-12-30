@@ -260,7 +260,7 @@ export function projectEntry(route: Route, env: Env): Screen {
                 { style: `--i:${i}` },
                 h(
                   "a",
-                  { class: "cc-shop__card", href: link.url, rel: "noreferrer", "data-primary": i === 0 ? "" : null },
+                  { class: "cc-shop__card", href: link.url, target: "_blank", rel: "noreferrer", "data-primary": i === 0 ? "" : null },
                   h("span", { class: "cc-shop__verb", "aria-hidden": "true" }, linkVerb(copy, link.url)),
                   h("span", { class: "cc-shop__label" }, link.label, h("span", { "aria-hidden": "true" }, " ↗")),
                 ),
