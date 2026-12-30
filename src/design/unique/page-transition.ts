@@ -113,7 +113,7 @@ export function installPageTransition() {
   let cover: HTMLElement | undefined;
   // A pill or text link stands in for itself while its seed is up: the
   // cover takes the pointer, so the link loses its hover underneath.
-  let stand: HTMLElement | undefined;
+  let restoreStand: (() => void) | undefined;
   let origin: Origin | undefined;
   let lastClick:
     (Origin & { target: EventTarget | null; time: number }) | undefined;
@@ -150,8 +150,8 @@ export function installPageTransition() {
     if (!root.getAttribute("style")) root.removeAttribute("style");
   };
   const drop = () => {
-    stand?.style.removeProperty("visibility");
-    stand = undefined;
+    restoreStand?.();
+    restoreStand = undefined;
     cover?.remove();
     cover = undefined;
     origin = undefined;
@@ -242,8 +242,13 @@ export function installPageTransition() {
       element.style.setProperty("--seed-radius", px(box.height / 2));
     }
     if (ball || (box && !wrapped)) {
-      stand = link;
-      link.style.setProperty("visibility", "hidden");
+      // A hidden anchor loses keyboard focus even when navigation aborts.
+      // Hide only the ball's paint while its replacement is on screen.
+      const property = ball ? "opacity" : "visibility";
+      const previous = link.style.getPropertyValue(property);
+      const priority = link.style.getPropertyPriority(property);
+      link.style.setProperty(property, ball ? "0" : "hidden", priority);
+      restoreStand = () => link.style.setProperty(property, previous, priority);
     }
     element.style.setProperty("--page-x", `${origin.x}px`);
     element.style.setProperty("--page-y", `${origin.y}px`);
@@ -280,8 +285,8 @@ export function installPageTransition() {
     // The old snapshot is already taken, so the link can come back (it may
     // be persisted into the next page).
     cover = undefined;
-    stand?.style.removeProperty("visibility");
-    stand = undefined;
+    restoreStand?.();
+    restoreStand = undefined;
     if (!origin) return;
     mark(event.newDocument.documentElement);
     origin = undefined;
