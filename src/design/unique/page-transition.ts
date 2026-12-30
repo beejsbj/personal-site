@@ -85,6 +85,7 @@ export function installPageTransition() {
   const root = document.documentElement;
   let cover: HTMLElement | undefined;
   let coveredBody: HTMLElement | undefined;
+  let returnFocus: HTMLAnchorElement | undefined;
   // A pill or text link stands in for itself while its seed is up: the
   // cover takes the pointer, so the link loses its hover underneath.
   let stand: HTMLElement | undefined;
@@ -128,14 +129,27 @@ export function installPageTransition() {
     stand = undefined;
     if (coveredBody) coveredBody.inert = false;
     coveredBody = undefined;
+    returnFocus = undefined;
   };
   const drop = () => {
+    const focused = returnFocus;
     releasePage();
     cover?.remove();
     cover = undefined;
     origin = undefined;
     unmark();
+    if (focused?.isConnected && document.activeElement === document.body)
+      focused.focus({ preventScroll: true });
   };
+
+  // The cover disappears under reduced motion. Also yield before Prism
+  // snapshots the body's inert state for its own independent hold.
+  motion.addEventListener("change", () => {
+    if (!motion.matches && cover) drop();
+  });
+  document.addEventListener("prism:open", () => {
+    if (cover) drop();
+  });
 
   document.addEventListener("astro:before-preparation", (event) => {
     drop();
@@ -187,6 +201,7 @@ export function installPageTransition() {
       .trim();
     const element = buildCover(label);
     cover = element;
+    if (document.activeElement === clickedLink) returnFocus = clickedLink;
     element.dataset.tone = ball
       ? (link.dataset.tone ?? "peach")
       : link.classList.contains("ds-link--wine")

@@ -135,10 +135,11 @@ function navigation() {
     documentElement: new Element(),
     createElement: () => new Element(),
   });
+  const motion = Object.assign(new EventTarget(), { matches: true });
   const window = Object.assign(new EventTarget(), {
     innerHeight: 800,
     innerWidth: 1200,
-    matchMedia: () => ({ matches: true }),
+    matchMedia: () => motion,
     setTimeout: (finish) => queueMicrotask(finish),
     clearTimeout() {},
   });
@@ -177,7 +178,7 @@ function navigation() {
     window.dispatchEvent(
       Object.assign(new Event("pageshow"), { persisted: true }),
     );
-  return { body, prepare, swap, restore };
+  return { body, prepare, swap, restore, motion, document };
 }
 
 test("a slow cover blocks keyboard input until the outgoing page swaps", async () => {
@@ -224,4 +225,22 @@ test("a prevented preparation releases input without a swap or abort", async () 
   canceled.event.preventDefault();
   await Promise.resolve();
   assert.equal(page.body.inert, false, "a canceled dispatch skips the loader");
+});
+
+test("a covered page yields to reduced motion and to a new Prism hold", () => {
+  const page = navigation();
+  page.prepare();
+  assert.equal(page.body.inert, true);
+  page.motion.matches = false;
+  page.motion.dispatchEvent(new Event("change"));
+  assert.equal(page.body.inert, false, "the cover is no longer visible");
+
+  page.motion.matches = true;
+  const pending = page.prepare();
+  assert.equal(page.body.inert, true);
+  page.document.dispatchEvent(new Event("prism:open"));
+  assert.equal(page.body.inert, false, "Prism must capture an interactive body");
+  page.body.inert = true;
+  pending.abort();
+  assert.equal(page.body.inert, true, "the old cover cannot release Prism's hold");
 });
