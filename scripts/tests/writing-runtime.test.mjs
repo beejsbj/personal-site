@@ -202,6 +202,7 @@ test("built writing routes render natively and update without rebuilding", async
 });
 
 test("successive built handlers read only their own fixture archive", async () => {
+  let previous;
   for (const word of ["first", "second"]) {
     const fixture = await serveRuntimeFixture({
       posts: [fixturePost("shared-slug", { body_html: `<p>${word} body</p>` })],
@@ -212,10 +213,24 @@ test("successive built handlers read only their own fixture archive", async () =
       assert.ok(fixture.requests.includes("/api/v1/posts/shared-slug"));
       assert.ok(html.includes(`${word} body`));
       assert.deepEqual(fixture.foreign, []);
-      fixture.advance(15_000);
+      if (previous) {
+        const now = Date.now();
+        assert.throws(() => previous.advance(300_001), /closed fixture/);
+        assert.equal(Date.now(), now);
+      }
+      previous = fixture;
     } finally {
       await fixture.close();
     }
+  }
+  const offline = await serveRuntimeFixture();
+  try {
+    offline.state.outage = true;
+    const response = await offline.fetch("/writing/shared-slug");
+    assert.equal(response.status, 503, "no stale body from the last server");
+    assert.doesNotMatch(await response.text(), /second body/);
+  } finally {
+    await offline.close();
   }
 });
 

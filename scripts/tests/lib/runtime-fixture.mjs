@@ -170,6 +170,7 @@ export async function serveRuntimeFixture({
     foreign,
     fetch: (path) => actualFetch(`${base}${path}`),
     advance: (ms) => {
+      if (closed) throw new Error("Cannot advance a closed fixture");
       clock += ms;
     },
     async close() {
