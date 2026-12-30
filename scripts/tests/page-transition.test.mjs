@@ -70,6 +70,47 @@ test("a pill seeds from its own stretched paint: full width, its height, centred
   );
 });
 
+test("a project cover uses the matching title in its own article", () => {
+  const { seedSource } = load();
+  const title = {
+    href: "/projects/one",
+    querySelector: (selector) =>
+      selector === ".link-label" ? { textContent: "  One\n project  " } : null,
+  };
+  const cover = {
+    ...link({ classes: ["ds-media"], box: rect(120, 40, 280, 200) }),
+    href: title.href,
+    closest: (selector) =>
+      selector === "article" ? { querySelector: () => title } : null,
+  };
+  assert.equal(seedSource(cover).label, "One project");
+  title.href = "/projects/other";
+  assert.equal(seedSource(cover).label, "");
+});
+
+test("the ball seed follows the translated and squashed face", () => {
+  const { seedSource } = load();
+  const ball = link({ ball: true, box: rect(100, 80, 80, 80) });
+  const painted = rect(102, 75, 86, 84);
+  ball.querySelector = (selector) =>
+    selector === ".ball-face" ? { getBoundingClientRect: () => painted } : null;
+  assert.equal(seedSource(ball).rect, painted);
+});
+
+test("wrapped words stay in place as the second line starts the sheet", () => {
+  const { seedSource, seedBox } = load();
+  const words = link({
+    classes: ["ds-link--text"],
+    box: rect(12, 48, 240, 54),
+    lines: [rect(12, 48, 240, 27), rect(12, 75, 82, 27)],
+  });
+  assert.equal(seedSource(words).wrapped, true);
+  assert.deepEqual(
+    { ...seedBox(words, "text", { x: 40, y: 90 }) },
+    { left: 12, top: 75, width: 82, height: 27 },
+  );
+});
+
 test("a text link seeds from the line of words that was clicked", () => {
   const { seedBox } = load();
   const words = link({
@@ -113,7 +154,12 @@ function navigation(timer = () => 1, animate = true) {
     inert = false;
     dataset = {};
     classList = { contains: () => false };
-    style = { setProperty() {}, removeProperty() {} };
+    style = {
+      setProperty(name, value) { this[name] = value; },
+      removeProperty(name) { delete this[name]; },
+      getPropertyValue(name) { return this[name] ?? ""; },
+      getPropertyPriority() { return ""; },
+    };
     getAttribute() {}
     setAttribute() {}
     removeAttribute() {}
@@ -222,7 +268,10 @@ test("cover cleanup restores only the input it blocked", async () => {
 test("a prevented preparation releases input without a swap or abort", async () => {
   const page = navigation();
   const fallback = page.prepare(async () => fallback.event.preventDefault());
+  const style = fallback.event.sourceElement.style;
+  assert.equal(style.opacity, "0");
   await fallback.load();
+  assert.equal(style.opacity, "", "the original ball is visible after fallback");
   assert.equal(fallback.event.signal.aborted, false);
   assert.equal(page.body.inert, false);
   const canceled = page.prepare();

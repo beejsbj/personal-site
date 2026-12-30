@@ -44,6 +44,34 @@ export function ballFor(link: HTMLAnchorElement): HTMLAnchorElement | undefined 
   return undefined;
 }
 
+function textLines(link: Element) {
+  const words = link.querySelector(".ds-link__body") ?? link;
+  return [...words.getClientRects()].filter((line) => line.width);
+}
+
+/** Read the paint before the cover takes the pointer and hover ends. */
+export function seedSource(link: HTMLAnchorElement) {
+  const kind = linkKind(link);
+  const face = kind === "ball" ? link.querySelector(".ball-face") : null;
+  const rect = (face ?? link).getBoundingClientRect();
+  // A project cover is a textless shortcut beside its title link.
+  const title = link.classList.contains("ds-media")
+    ? link
+        .closest("article")
+        ?.querySelector<HTMLAnchorElement>(".ds-heading a[href]")
+    : null;
+  const source = title && title.href === link.href ? title : link;
+  const label = (
+    source.querySelector(".link-label")?.textContent ??
+    source.textContent ??
+    ""
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+  const wrapped = kind === "text" && textLines(link).length > 1;
+  return { kind, rect, label, wrapped };
+}
+
 /** The painted shape a pill or text link shows under the pointer: a pill's
  * stretched paint (full width, its own height, centred), or the line of a
  * text link's words that holds the click (else its first line). */
@@ -63,8 +91,7 @@ export function seedBox(
       height,
     };
   }
-  const words = link.querySelector(".ds-link__body") ?? link;
-  const lines = [...words.getClientRects()].filter((line) => line.width);
+  const lines = textLines(link);
   const hit = point
     ? lines.find(
         (line) =>
@@ -89,7 +116,7 @@ export function installPageTransition() {
   let returnFocus: HTMLAnchorElement | undefined;
   // A pill or text link stands in for itself while its seed is up: the
   // cover takes the pointer, so the link loses its hover underneath.
-  let stand: HTMLElement | undefined;
+  let restoreStand: (() => void) | undefined;
   let origin: Origin | undefined;
   let lastClick:
     (Origin & { target: EventTarget | null; time: number }) | undefined;
@@ -128,8 +155,8 @@ export function installPageTransition() {
   const releasePage = () => {
     finishCover?.();
     finishCover = undefined;
-    stand?.style.removeProperty("visibility");
-    stand = undefined;
+    restoreStand?.();
+    restoreStand = undefined;
     if (coveredBody) coveredBody.inert = false;
     coveredBody = undefined;
     returnFocus = undefined;
@@ -176,11 +203,10 @@ export function installPageTransition() {
     const link = linkKind(clickedLink)
       ? clickedLink
       : (ballFor(clickedLink) ?? clickedLink);
-    const rect = link.getBoundingClientRect();
-    if (!rect.width) return;
+    const { kind, rect, label, wrapped } = seedSource(link);
+    if (!rect.width || (!kind && !label)) return;
     const clamp = (value: number, max: number) =>
       Math.round(Math.min(Math.max(value, 0), max));
-    const kind = linkKind(link);
     const ball = kind === "ball";
     const clicked =
       lastClick &&
@@ -200,13 +226,6 @@ export function installPageTransition() {
       y: clamp(point.y, window.innerHeight),
     };
 
-    const label = (
-      link.querySelector(".link-label")?.textContent ??
-      link.textContent ??
-      ""
-    )
-      .replace(/\s+/g, " ")
-      .trim();
     const element = buildCover(label);
     cover = element;
     if (document.activeElement === clickedLink) returnFocus = clickedLink;
@@ -221,6 +240,7 @@ export function installPageTransition() {
       // That very ball becomes the transition: same place, size and colour.
       element.dataset.from = "ball";
       element.style.setProperty("--page-ball-size", `${rect.width}px`);
+      element.style.setProperty("--page-ball-height", `${rect.height}px`);
       element.style.setProperty(
         "--page-ball-font",
         getComputedStyle(link).fontSize,
@@ -233,7 +253,10 @@ export function installPageTransition() {
       // and the cover swells out of that shape.
       element.dataset.from = kind;
       const seed = element.querySelector<HTMLElement>(".page-cover__ball");
-      if (seed) dressSeed(seed, link, kind);
+      // Keep wrapped words in their original lines until the sheet covers
+      // them. Only the clicked line supplies the starting shape.
+      if (wrapped) seed?.remove();
+      else if (seed) dressSeed(seed, link, kind);
       const px = (value: number) => `${Math.round(value)}px`;
       element.style.setProperty("--seed-t", px(box.top));
       element.style.setProperty("--seed-l", px(box.left));
@@ -246,8 +269,15 @@ export function installPageTransition() {
         px(window.innerHeight - box.top - box.height),
       );
       element.style.setProperty("--seed-radius", px(box.height / 2));
-      stand = link;
-      link.style.setProperty("visibility", "hidden");
+    }
+    if (ball || (box && !wrapped)) {
+      // A hidden anchor loses keyboard focus even when navigation aborts.
+      // Hide only the ball's paint while its replacement is on screen.
+      const property = ball ? "opacity" : "visibility";
+      const previous = link.style.getPropertyValue(property);
+      const priority = link.style.getPropertyPriority(property);
+      link.style.setProperty(property, ball ? "0" : "hidden", priority);
+      restoreStand = () => link.style.setProperty(property, previous, priority);
     }
     element.style.setProperty("--page-x", `${origin.x}px`);
     element.style.setProperty("--page-y", `${origin.y}px`);
