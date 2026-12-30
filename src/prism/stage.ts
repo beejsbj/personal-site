@@ -218,8 +218,6 @@ export function createPrism(): Prism {
     const journey = new Set<string>(read(localStorage, JOURNEY_KEY, []));
     const exits = read(sessionStorage, EXITS_KEY, 0) + 1;
     write(sessionStorage, EXITS_KEY, exits);
-    const hostScroll = scrollY;
-    const hostRange = Math.max(html.scrollHeight - innerHeight, 1);
 
     await loaded;
     await shellsReady(frames);
@@ -410,9 +408,9 @@ export function createPrism(): Prism {
       html.setAttribute("data-prism-settled", "");
       await setLens(lens.id);
       scrollTo({ top: faceScroll, behavior: "instant" });
+      await frame();
+      await frame();
       restoreColumn?.(document);
-      await frame();
-      await frame();
       afterimage(previous, lens, exits);
       await root.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: reduced() ? 0 : 320,
@@ -496,7 +494,9 @@ export function createPrism(): Prism {
       { signal },
     );
 
-    const landingFor = alignFaces(document, frames, hostScroll / hostRange, signal);
+    layout();
+    const progress = scrollY / Math.max(html.scrollHeight - innerHeight, 1);
+    const landingFor = alignFaces(document, frames, progress, signal);
 
     function close() {
       closing = undefined;
@@ -521,7 +521,6 @@ export function createPrism(): Prism {
     html.classList.add("prism-is-open");
     // Anything floating over the page (a B/J peek) leaves before it is held.
     document.dispatchEvent(new Event("prism:open"));
-    layout();
     render();
     body.style.transition = "none";
     body.style.transform = bodyPose(geometry, at);

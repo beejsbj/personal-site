@@ -163,3 +163,17 @@ test("late documents and shells align once, early entry uses the original progre
   waiting.dispatchEvent(new Event("load"));
   assert.equal(waiting.contentDocument.scrollingElement.scrollTop, 0);
 });
+
+test("a mounted shell aligns before its last image finishes loading", () => {
+  const main = pane(1000);
+  const preview = page(main);
+  preview.readyState = "interactive";
+  const frame = Object.assign(new EventTarget(), { contentDocument: preview });
+  const land = alignFaces(page(), [frame], 0.32, new AbortController().signal);
+  assert.equal(main.scrollTop, 320);
+  main.scrollTop = 406;
+  frame.dispatchEvent(new Event("load"));
+  const mounted = pane(1000);
+  land(frame)(page(mounted));
+  assert.equal(mounted.scrollTop, 406);
+});

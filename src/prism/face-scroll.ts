@@ -43,7 +43,7 @@ function whenReady(
     if (
       !page?.documentElement ||
       page.URL === "about:blank" ||
-      page.readyState !== "complete"
+      page.readyState === "loading"
     ) {
       frame.addEventListener("load", loaded, { once: true, signal });
       return;

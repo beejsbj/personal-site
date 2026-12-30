@@ -268,6 +268,12 @@
   visibility: hidden;
   pointer-events: none;
 }
+/* A preloaded face can cross a breakpoint before the camera opens.
+   Keep its reading column laid out at the current viewport size. */
+#prism-stage[data-dormant] .prism-body {
+  width: 100vw;
+  height: 100dvh;
+}
 #prism-stage .prism-camera {
   position: absolute;
   inset: 0;
