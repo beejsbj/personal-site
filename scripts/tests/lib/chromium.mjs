@@ -1,27 +1,22 @@
 import { existsSync, readdirSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { chromium } from "playwright-core";
-
-const shells = {
-  "darwin-arm64": "mac-arm64",
-  "darwin-x64": "mac-x64",
-  "linux-x64": "linux64",
-  "linux-arm64": "linux-arm64",
-  "win32-x64": "win64",
-};
 
 /** Let Playwright resolve platform, XDG and PLAYWRIGHT_BROWSERS_PATH.
  * A headless-only install may omit its full Chromium executable. */
 export function findChromium({
   override = process.env.PRISM_CHROMIUM,
-  executable = chromium.executablePath(),
-  platform = process.platform,
-  arch = process.arch,
+  executable,
 } = {}) {
   if (override) return override;
+  try {
+    executable ??= chromium.executablePath();
+  } catch (error) {
+    if (error.message === "Browser is not supported on current platform")
+      return null;
+    throw error;
+  }
   if (existsSync(executable)) return executable;
-  const suffix = shells[`${platform}-${arch}`];
-  if (!suffix) return null;
   // The macOS executable sits several levels inside an app bundle.
   let installation = dirname(executable);
   while (!/^chromium-\d+$/.test(basename(installation))) {
@@ -29,12 +24,16 @@ export function findChromium({
     if (parent === installation) return null;
     installation = parent;
   }
+  // Use Playwright's browser build even when Node runs under emulation.
+  const folder = relative(installation, executable).split(sep)[0];
+  const suffix = /^chrome-(linux64|linux-arm64|mac-x64|mac-arm64|win64)$/.exec(
+    folder,
+  )?.[1];
+  if (!suffix) return null;
   const cache = dirname(installation);
   if (!existsSync(cache)) return null;
   const binary =
-    platform === "win32"
-      ? "chrome-headless-shell.exe"
-      : "chrome-headless-shell";
+    suffix === "win64" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
   return (
     readdirSync(cache)
       .filter((name) => /^chromium_headless_shell-\d+$/.test(name))
