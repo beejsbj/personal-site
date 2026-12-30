@@ -707,8 +707,9 @@ function lockstep() {
 test(
   "Calling Card retires detached screen listeners without AbortSignal.any",
   { skip, timeout: 90_000 },
-  async () => {
+  async (t) => {
     const server = await serveRuntimeFixture();
+    t.after(() => server.close());
     const browser = await launchChromium();
     try {
       const page = await browser.newPage({
@@ -740,7 +741,6 @@ test(
       assert.ok(await page.locator(dialog).isVisible());
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
