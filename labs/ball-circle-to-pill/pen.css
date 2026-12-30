@@ -1,0 +1,95 @@
+html {
+  --paper: hsl(47, 11%, 85%);
+  --ink: hsl(0, 0%, 10%);
+  --color: hsl(3, 60%, 31%);
+  --color-light: hsl(3, 60%, 41%);
+  --highlight: hsl(30, 60%, 71%);
+  --line-width-thin: 2px;
+  --font1: "Newsreader", serif;
+  --font2: "Lato", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font2);
+}
+
+/* button */
+button,
+a {
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.button {
+  padding: 1em;
+  color: var(--color);
+  transition: 0.2s;
+  position: relative;
+  isolation: isolate;
+}
+
+.button:is(:hover, :focus-visible) {
+  color: var(--highlight);
+}
+
+.button:active {
+  background: var(--color);
+}
+
+.button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: currentColor;
+  transition: 0.2s;
+  height: 3em;
+  width: 3em;
+  background: var(--highlight);
+  z-index: -1;
+  box-shadow: -1vmin 1vmin 2vmin rgba(0, 0, 0, 0.25);
+}
+
+.button:is(:hover, :focus-visible)::before {
+  color: var(--highlight);
+  background: var(--color-light);
+  aspect-ratio: unset;
+  width: 100%;
+  border-radius: 3em;
+}
+
+.button.outline {
+  color: var(--color);
+  padding: 0.5em 1em;
+}
+
+.button.outline:active {
+  background: var(--highlight);
+  color: var(--color);
+}
+
+.button.outline::before {
+  background: unset;
+  border: var(--line-width-thin) solid var(--highlight);
+}
+
+.button.outline:is(:hover, :focus-visible)::before {
+  background: unset;
+  border-color: var(--color);
+}
+
+/* demo stage */
+.stage { padding: 10vmin 8vmin; }
+h1 { margin: 0; font: 600 clamp(2rem, 6vw, 4rem) / 1 var(--font1); color: var(--color); }
+.note { margin: 1rem 0 4rem; }
+.row { display: flex; flex-wrap: wrap; gap: 4rem 5rem; align-items: flex-start; }
+figure { margin: 0; display: grid; gap: 2rem; justify-items: start; }
+.button { display: inline-block; font: 700 1rem var(--font2); text-decoration: none; }
+figcaption { font: 0.8rem monospace; opacity: 0.7; }
+.credit { margin-top: 8rem; font-size: 0.75rem; max-width: 60ch; }

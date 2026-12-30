@@ -1,0 +1,6 @@
+{
+  "title": "The ball, part 6: drag, throw, bounce",
+  "description": "Part 6 of The ball, 2022–2026: the ball gets physics. Round buttons drift away from the cursor, can be dragged, and when released fly under gravity, bounce off the window edges (restitution 0.62) and settle. A pure step function with a damped spring; made by Burooj with AI agents for burooj.dev, 2026.",
+  "tags": ["physics", "drag", "spring", "the-ball", "pointer-events"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"]
+}

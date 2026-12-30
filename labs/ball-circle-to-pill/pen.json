@@ -1,0 +1,6 @@
+{
+  "title": "The ball, part 5: a circle that grows into a pill",
+  "description": "Part 5 of The ball, 2022–2026: the ball becomes a button. A ::before circle sits behind the label; on hover or focus its width goes to 100% and its radius to 3em, and the dot stretches into a pill. Plain CSS, made by Burooj for the second burooj.dev, 2024.",
+  "tags": ["css", "hover", "button", "the-ball", "pill"],
+  "styles": ["https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Lato:wght@400;700&display=swap"]
+}
