@@ -33,7 +33,12 @@ const loadContent = (route?: Route, stale = false) =>
         route?.kind === "writing-entry" ? route.slug : undefined,
         route?.kind === "writing" || route?.kind === "writing-entry",
         stale,
+        document.documentElement.hasAttribute("data-prism-face")
+          ? window
+          : undefined,
       );
+
+export const shareFaceMetadata = contentLoader.shareMetadata;
 
 /** The test harness mounts shells on fixture content at a pretend route. */
 let pretend: (() => Route) | undefined;

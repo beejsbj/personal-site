@@ -216,6 +216,55 @@ async function pullOut(page) {
   await page.waitForTimeout(900);
 }
 
+test(
+  "one metadata request per prism opening through step-in",
+  { timeout: 180_000 },
+  async (t) => {
+    if (skip) return t.skip(skip);
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    t.after(() => browser.close());
+    for (const lens of LENSES)
+      await t.test(lens, async (t) => {
+        const page = await browser.newPage({ reducedMotion: "reduce" });
+        t.after(() => page.close());
+        const url = `${server.base}/prism/content.json`;
+        let requests = 0;
+        page.on("request", (request) => {
+          if (request.url() === url) requests++;
+        });
+        await page.goto(`${server.base}/projects?lens=${lens}&prism=lure`);
+        await pullOut(page);
+        assert.equal(requests, 1, "host and prepared faces");
+        await page.keyboard.press("ArrowRight");
+        const next = ALL[(ALL.indexOf(lens) + 1) % ALL.length];
+        await page.waitForFunction(
+          (next) =>
+            document.querySelector(`.prism-face.is-front[data-face="${next}"]`) &&
+            !document.querySelector(".prism-body").getAnimations().length,
+          next,
+        );
+        await stepIn(page);
+        assert.equal(
+          await page.locator("html").getAttribute("data-lens"),
+          next,
+        );
+        assert.equal(requests, 1, "including prewarm and step-in");
+        if (lens === "daylight") {
+          // A second opening starts cold. One failed response can be retried
+          // by another face or by the host when prewarming the front shell.
+          await page.route(url, (route) => route.fulfill({ status: 503 }), {
+            times: 1,
+          });
+          await pullOut(page);
+          await stepIn(page);
+          assert.equal(requests, 3, "second opening and its retry");
+        }
+      });
+  },
+);
+
 async function stepIn(page) {
   await page.click("#prism-stage .prism-enter");
   await until(

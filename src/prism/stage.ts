@@ -11,7 +11,7 @@
 import { LENSES, type Lens } from "./lenses";
 import { FACE_PARAM, currentLens, setLens } from "./lens-state";
 import { holdPage, type LivePage } from "./live-page";
-import { prewarmShell } from "./shell-runtime";
+import { prewarmShell, shareFaceMetadata } from "./shell-runtime";
 import {
   BODY_Y,
   EYE_Y,
@@ -80,6 +80,7 @@ export interface Prism {
 }
 
 export function createPrism(): Prism {
+  let releaseMetadata: (() => void) | undefined;
   let stage: HTMLElement | null = null;
   let backdrop: HTMLElement | null = null;
   /** One per lens; null for the live page's own face. */
@@ -159,6 +160,7 @@ export function createPrism(): Prism {
     frames = [...stage.querySelectorAll(".prism-face")].map((face) =>
       face.querySelector("iframe"),
     );
+    releaseMetadata = shareFaceMetadata(frames);
     loaded = Promise.all(
       frames.flatMap((frame) =>
         frame
@@ -194,6 +196,10 @@ export function createPrism(): Prism {
     backdrop?.remove();
     stage = null;
     backdrop = null;
+    releaseMetadata?.();
+    releaseMetadata = undefined;
+    frames = [];
+    loaded = Promise.resolve();
   }
 
   function preload() {
@@ -503,13 +509,11 @@ export function createPrism(): Prism {
     );
 
     function close() {
+      if (stage !== root) return;
       closing = undefined;
       controller.abort();
       // Faces are rebuilt next time so they follow the page the visitor is on.
-      root.remove();
-      room.remove();
-      stage = null;
-      backdrop = null;
+      teardown();
       onClose?.();
     }
     // Torn down mid-flight (a navigation): leave a plain page behind.
