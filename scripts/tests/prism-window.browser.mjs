@@ -252,6 +252,7 @@ test(
       "build first: dist/client is missing",
     );
     const server = await serveRuntimeFixture();
+    t.after(() => server.close());
     const browser = await browserType.launch({ executablePath: executable });
     try {
       for (const size of Object.keys(SIZES))
@@ -366,7 +367,6 @@ test(
         }
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
@@ -414,6 +414,7 @@ test(
   async (t) => {
     const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
+    t.after(() => server.close());
     const browser = await browserType.launch({ executablePath: executable });
     try {
       for (const size of [...Object.keys(SIZES), "desktop-2x"])
@@ -427,7 +428,6 @@ test(
           });
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
@@ -472,9 +472,10 @@ test(
     skip: skip || (LENSES.includes("cut-paper") ? false : "no cut-paper"),
     timeout: 5 * 60_000,
   },
-  async () => {
+  async (t) => {
     const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
+    t.after(() => server.close());
     const browser = await browserType.launch({ executablePath: executable });
     try {
       const context = await browser.newContext({ ...SIZES.desktop });
@@ -555,7 +556,6 @@ test(
       await context.close();
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );
@@ -629,6 +629,7 @@ test(
   async (t) => {
     const { chromium: browserType } = await import("playwright-core");
     const server = await serveRuntimeFixture();
+    t.after(() => server.close());
     const browser = await browserType.launch({ executablePath: executable });
     try {
       for (const size of Object.keys(SIZES))
@@ -659,7 +660,6 @@ test(
         });
     } finally {
       await browser.close();
-      await server.close();
     }
   },
 );

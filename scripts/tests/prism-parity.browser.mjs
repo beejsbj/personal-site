@@ -199,13 +199,14 @@ test(
         "build first: dist/client is missing",
       );
     const server = external ? null : await serveRuntimeFixture();
+    if (server) t.after(() => server.close());
     const base = external ?? server.base;
     const browser = await browserType.launch({ executablePath: executable });
-    const content = await (await fetch(`${base}/prism/content.json`)).json();
     const failures = [];
     const record = (where, list) =>
       list.length && failures.push(`${where}\n    ${list.join("\n    ")}`);
     try {
+      const content = await (await fetch(`${base}/prism/content.json`)).json();
       if (SHELLS.includes("back-page") && ONLY !== "routes")
         await t.test(
           "Back Page splits a numbered list with bounded layout reads",
@@ -307,7 +308,6 @@ test(
       }
     } finally {
       await browser.close();
-      await server?.close();
     }
     assert.equal(failures.length, 0, `\n${failures.sort().join("\n")}`);
   },

@@ -25,18 +25,18 @@ test("Prism discovers the native Playwright shell and respects explicit override
     win64: "chrome.exe",
   };
   for (const [suffix, binary] of Object.entries(builds)) {
-    const executable = join(cache, "chromium-100", "chrome-" + suffix, binary);
+    const installation = join(cache, "chromium-100");
+    const executable = join(installation, "chrome-" + suffix, binary);
     const find = () => findChromium({ override: "", executable });
     assert.equal(find(), null);
+    const name = "chrome-headless-shell";
     const shell = (n) =>
       touch(
         join(
           cache,
           "chromium_headless_shell-" + n,
-          "chrome-headless-shell-" + suffix,
-          suffix === "win64"
-            ? "chrome-headless-shell.exe"
-            : "chrome-headless-shell",
+          name + "-" + suffix,
+          suffix === "win64" ? name + ".exe" : name,
         ),
       );
     shell(99);
@@ -45,14 +45,24 @@ test("Prism discovers the native Playwright shell and respects explicit override
     const pinned = shell(100);
     const newest = shell(102);
     assert.equal(find(), pinned);
+    touch(executable);
+    assert.equal(find(), pinned);
     if (process.platform !== "win32") {
+      fs.chmodSync(dirname(installation), 0o100);
+      try {
+        assert.equal(find(), pinned);
+      } finally {
+        fs.chmodSync(dirname(installation), 0o700);
+      }
       fs.chmodSync(pinned, 0o600);
-      fs.chmodSync(touch(executable), 0o600);
+      fs.chmodSync(executable, 0o600);
       assert.equal(find(), newest);
       fs.chmodSync(executable, 0o755);
+      fs.chmodSync(pinned, 0o755);
     }
-    touch(executable);
+    const marker = touch(join(installation, "INSTALLATION_COMPLETE"));
     assert.equal(find(), executable);
+    fs.unlinkSync(marker);
     assert.equal(
       findChromium({ override: "explicit", executable }),
       "explicit",

@@ -27,12 +27,12 @@ export function findChromium({
       return null;
     throw error;
   }
-  if (runnable(executable)) return executable;
+  const full = runnable(executable) ? executable : null;
   // The macOS executable sits several levels inside an app bundle.
   let installation = dirname(executable);
   while (!/^chromium-\d+$/.test(basename(installation))) {
     const parent = dirname(installation);
-    if (parent === installation) return null;
+    if (parent === installation) return full;
     installation = parent;
   }
   // Use Playwright's browser build even when Node runs under emulation.
@@ -40,27 +40,38 @@ export function findChromium({
   const suffix = /^chrome-(linux64|linux-arm64|mac-x64|mac-arm64|win64)$/.exec(
     folder,
   )?.[1];
-  if (!suffix) return null;
+  if (!suffix) return full;
   const cache = dirname(installation);
-  if (!fs.existsSync(cache)) return null;
-  const binary =
-    suffix === "win64" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
-  const pinned = basename(installation).replace(
-    "chromium-",
-    "chromium_headless_shell-",
+  const binary = "chrome-headless-shell";
+  const shell = (name) =>
+    join(
+      cache,
+      name,
+      binary + "-" + suffix,
+      suffix === "win64" ? binary + ".exe" : binary,
+    );
+  // Playwright can expose an executable before extraction has finished.
+  if (full && fs.existsSync(join(installation, "INSTALLATION_COMPLETE")))
+    return full;
+  const pinned = shell(
+    basename(installation).replace("chromium-", "chromium_headless_shell-"),
   );
+  if (runnable(pinned)) return pinned;
+  if (full) return full;
+  // Shared caches may allow traversal without directory listing.
+  let names;
+  try {
+    names = fs.readdirSync(cache);
+  } catch (error) {
+    if (["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(error.code))
+      return null;
+    throw error;
+  }
   return (
-    fs
-      .readdirSync(cache)
+    names
       .filter((name) => /^chromium_headless_shell-\d+$/.test(name))
-      .sort(
-        (a, b) =>
-          Number(b === pinned) - Number(a === pinned) ||
-          Number(b.split("-")[1]) - Number(a.split("-")[1]),
-      )
-      .map((name) =>
-        join(cache, name, `chrome-headless-shell-${suffix}`, binary),
-      )
+      .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))
+      .map(shell)
       .find(runnable) ?? null
   );
 }
