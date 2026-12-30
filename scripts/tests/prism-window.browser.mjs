@@ -536,6 +536,14 @@ test(
       const onFace = await where();
       assert.ok((await loudness()) < 0.001, "heard on its face of the prism");
       await page.waitForTimeout(800);
+      // The transport paints its readout on animation frames. Under load the
+      // entire muted interval can pass between frames. Require a frame, then
+      // compare once, even if the playhead hasn't moved.
+      await until(
+        page,
+        "no animation frame on the Cut Paper face",
+        () => new Promise((done) => requestAnimationFrame(() => done(true))),
+      );
       const stillOnFace = await where();
       assert.ok(
         later(stillOnFace, onFace) > 0,
