@@ -599,6 +599,17 @@ test(
     await page.addInitScript(() => {
       const animate = Element.prototype.animate;
       window.moves = [];
+      document.addEventListener("focusin", (event) => {
+        if (!event.target.matches(".prism-enter")) return;
+        const hud = getComputedStyle(event.target.closest(".prism-hud"));
+        const dot = document.querySelector(".prism-dot");
+        window.controlsOnFocus = [
+          hud.opacity,
+          hud.transform,
+          hud.transitionDelay,
+          getComputedStyle(dot, "::before").transitionDuration,
+        ];
+      });
       Element.prototype.animate = function (frames, options) {
         const animation = animate.call(this, frames, options);
         if (
@@ -632,6 +643,12 @@ test(
     await page.goto(server.base + "/?lens=daylight&prism=open");
     await reduceDuringMove();
     await page.waitForSelector(".prism-enter:focus");
+    assert.deepEqual(await page.evaluate(() => window.controlsOnFocus), [
+      "1",
+      "none",
+      "0s",
+      "0s",
+    ]);
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.keyboard.press("ArrowRight");
@@ -656,6 +673,57 @@ test(
       "calling-card",
     );
     assert.deepEqual(errors, []);
+  },
+);
+
+test(
+  "reducing motion during the prism fade retires an existing afterimage",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await page.goto(server.base + "/?lens=daylight&prism=open");
+    await page.waitForSelector(".prism-enter:focus");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(
+      () =>
+        document.querySelector(
+          '.prism-face.is-front[data-face="calling-card"]',
+        ) && !document.querySelector(".prism-body").getAnimations().length,
+    );
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => {
+      const stage = document.getElementById("prism-stage");
+      const animate = stage.animate.bind(stage);
+      stage.animate = (frames, options) => {
+        const fade = animate(frames, options);
+        fade.pause();
+        const ghost = document.querySelector(".prism-afterimage");
+        const burn = ghost.getAnimations()[0];
+        // Keep the original keyframes and duration. A reduction should
+        // still retire this element via animationend, even on a slow run.
+        burn.updatePlaybackRate(0.01);
+        window.heldFade = fade;
+        return fade;
+      };
+    });
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.heldFade?.playState === "paused");
+    assert.equal(await page.locator(".prism-afterimage").count(), 1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForSelector("#prism-lure:focus");
+    await page
+      .locator(".prism-afterimage")
+      .waitFor({ state: "detached", timeout: 5000 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(
+      await page.locator("#prism-stage, .prism-afterimage").count(),
+      0,
+    );
   },
 );
 
