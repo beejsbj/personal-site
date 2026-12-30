@@ -245,3 +245,44 @@ test("failed fixture startup restores the clock and fetch before the next server
   const next = await serveRuntimeFixture();
   await next.close();
 });
+
+test("disconnecting does not release a fixture with a pending archive", { timeout: 15_000 }, async (t) => {
+  const { get } = await import("node:http");
+  const posts = [fixturePost("retired")];
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const json = Response.json.bind(Response);
+  t.mock.method(Response, "json", (data, init) => {
+    if (data !== posts) return json(data, init);
+    started.resolve();
+    return release.promise.then(() => json(data, init));
+  });
+  const old = await serveRuntimeFixture({ posts });
+  const request = get(old.base + "/writing/retired");
+  const disconnected = new Promise((resolve) => request.once("close", resolve));
+  request.on("error", (error) => assert.equal(error.code, "ECONNRESET"));
+  let finished = false;
+  let closing;
+  try {
+    await started.promise;
+    request.destroy();
+    await disconnected;
+    closing = old.close().then(() => { finished = true; });
+    await new Promise(setImmediate);
+    assert.equal(finished, false, "the retired archive is still pending");
+  } finally {
+    release.resolve();
+    await (closing ?? old.close());
+  }
+
+  const next = await serveRuntimeFixture({ posts: [fixturePost("current")] });
+  try {
+    const response = await next.fetch("/writing/current");
+    assert.equal(response.status, 200);
+    await response.text();
+    assert.ok(next.requests.includes("/api/v1/archive"));
+    assert.ok(!next.requests.includes("/api/v1/posts/retired"));
+  } finally {
+    await next.close();
+  }
+});

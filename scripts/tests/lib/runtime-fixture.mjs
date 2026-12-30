@@ -127,6 +127,7 @@ export async function serveRuntimeFixture({
       return null;
     }
   };
+  const active = new Set();
   const server = createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const candidate = resolve(staticRoot, `.${pathname}`);
@@ -145,10 +146,12 @@ export async function serveRuntimeFixture({
     }
     req.headers["x-forwarded-proto"] = "https";
     req.headers["x-forwarded-host"] = "burooj.dev";
-    Promise.resolve(handler(req, res)).catch((error) => {
+    const task = Promise.resolve(handler(req, res)).catch((error) => {
       res.statusCode = 500;
       res.end(String(error));
     });
+    active.add(task);
+    task.finally(() => active.delete(task));
   });
   try {
     await new Promise((done, reject) => {
@@ -175,6 +178,9 @@ export async function serveRuntimeFixture({
     },
     async close() {
       await new Promise((done) => server.close(done));
+      // A disconnected client can leave a handler filling the shared cache.
+      // Keep its clock and upstream until that handler finishes.
+      await Promise.all(active);
       restore();
     },
   };
