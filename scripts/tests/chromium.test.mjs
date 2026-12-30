@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import fs from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -7,11 +7,11 @@ import { chromium } from "playwright-core";
 import { findChromium } from "./lib/chromium.mjs";
 
 test("Prism discovers the native Playwright shell and respects explicit overrides", (t) => {
-  const cache = mkdtempSync(join(tmpdir(), "prism-browser-"));
-  t.after(() => rmSync(cache, { recursive: true, force: true }));
+  const cache = fs.mkdtempSync(join(tmpdir(), "prism-browser-"));
+  t.after(() => fs.rmSync(cache, { recursive: true, force: true }));
   const touch = (path) => {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, "");
+    fs.mkdirSync(dirname(path), { recursive: true });
+    fs.writeFileSync(path, "", { mode: 0o755 });
     return path;
   };
   for (const suffix of [
@@ -49,6 +49,12 @@ test("Prism discovers the native Playwright shell and respects explicit override
     shell(99);
     const newest = shell(100);
     assert.equal(find(), newest);
+    if (process.platform !== "win32") {
+      fs.chmodSync(shell(101), 0o600);
+      fs.chmodSync(touch(executable), 0o600);
+      assert.equal(find(), newest);
+      fs.chmodSync(executable, 0o755);
+    }
     touch(executable);
     assert.equal(find(), executable);
     assert.equal(

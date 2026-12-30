@@ -1,6 +1,17 @@
-import { existsSync, readdirSync } from "node:fs";
+import fs from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { chromium } from "playwright-core";
+
+function runnable(path) {
+  try {
+    fs.accessSync(path, fs.constants.X_OK);
+    return fs.statSync(path).isFile();
+  } catch (error) {
+    if (["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(error.code))
+      return false;
+    throw error;
+  }
+}
 
 /** Let Playwright resolve platform, XDG and PLAYWRIGHT_BROWSERS_PATH.
  * A headless-only install may omit its full Chromium executable. */
@@ -16,7 +27,7 @@ export function findChromium({
       return null;
     throw error;
   }
-  if (existsSync(executable)) return executable;
+  if (runnable(executable)) return executable;
   // The macOS executable sits several levels inside an app bundle.
   let installation = dirname(executable);
   while (!/^chromium-\d+$/.test(basename(installation))) {
@@ -31,16 +42,17 @@ export function findChromium({
   )?.[1];
   if (!suffix) return null;
   const cache = dirname(installation);
-  if (!existsSync(cache)) return null;
+  if (!fs.existsSync(cache)) return null;
   const binary =
     suffix === "win64" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
   return (
-    readdirSync(cache)
+    fs
+      .readdirSync(cache)
       .filter((name) => /^chromium_headless_shell-\d+$/.test(name))
       .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))
       .map((name) =>
         join(cache, name, `chrome-headless-shell-${suffix}`, binary),
       )
-      .find((path) => existsSync(path)) ?? null
+      .find(runnable) ?? null
   );
 }
