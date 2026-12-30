@@ -485,7 +485,7 @@ test(
           t.after(() => page.close());
           const prior = `${server.base}/about?lens=daylight`;
           const url = shared
-            ? `${server.base}/projects?lens=daylight&prism=lure&tag=a&tag=b#work`
+            ? `${server.base}/projects?lens=daylight&prism=lure&tag=a&tag=b&space=a%20b&flag&tilde=~#work`
             : `${server.base}/projects`;
           const expected = url.replace("lens=daylight", "lens=calling-card");
           const saved = () =>
@@ -579,6 +579,114 @@ test(
     await page.waitForSelector('html[data-lens="calling-card"][data-shell-ready]');
     assert.equal(page.url(), adopted);
     assert.equal(await saved(), "calling-card");
+  },
+);
+
+test(
+  "Back dismisses a reopened prism and lets the restored entry adopt a new lens",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ ...SIZES.desktop, reducedMotion: "reduce" });
+    const url = server.base + "/projects?lens=daylight&prism=lure";
+    await page.goto(url);
+    await page.locator(".skip-link").evaluate((link) => link.click());
+    await page.waitForURL(url + "#main-content");
+    await previewCallingCard(page);
+    await stepIn(page);
+    await pullOut(page);
+    await page.goBack();
+    await page.waitForURL(url);
+    await page.waitForSelector('html[data-lens="daylight"]:not([data-shell-ready])');
+    assert.equal(await page.locator("#prism-stage").count(), 0);
+    assert.equal(await page.locator("body").evaluate((body) => body.inert), false);
+    await previewCallingCard(page);
+    await stepIn(page);
+    assert.equal(page.url(), url.replace("daylight", "calling-card"));
+    await page.reload();
+    await page.waitForSelector('html[data-lens="calling-card"][data-shell-ready]');
+  },
+);
+
+test(
+  "Back during a pending lens mount releases input and keeps restored scroll",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ ...SIZES.desktop, reducedMotion: "reduce" });
+    const url = server.base + "/projects?lens=daylight&prism=lure";
+    let pending;
+    await page.route("**/prism/content.json", (route) => {
+      if (route.request().frame() !== page.mainFrame()) return route.continue();
+      pending = route;
+    });
+    await page.goto(url);
+    await page.locator(".skip-link").evaluate((link) => link.click());
+    await page.waitForURL(url + "#main-content");
+    await previewCallingCard(page);
+    await page.click(".prism-enter");
+    await page.waitForURL(url.replace("daylight", "calling-card") + "#main-content");
+    assert.ok(pending);
+    assert.equal(await page.locator("#prism-stage[data-entering]").count(), 1);
+    await page.goBack();
+    await page.waitForURL(url);
+    await page.waitForSelector('html[data-lens="daylight"]');
+    const released = await page.evaluate(() => {
+      let received = false;
+      document.addEventListener("keydown", () => (received = true), { once: true });
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      scrollTo({ top: 400, behavior: "instant" });
+      return received && !document.querySelector("#prism-stage, #prism-lure.is-caught");
+    });
+    await until(page, "Astro did not save the restored scroll", () => history.state.scrollY === 400);
+    await pending.continue();
+    await (await pending.request().response()).finished();
+    // Allow the abandoned step's mount, scroll and dissolve to complete.
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await page.evaluate(() => [scrollY, history.state.scrollY]), [400, 400]);
+    assert.ok(released, "the old dialog kept input while the mount was pending");
+    assert.equal(await page.evaluate(() => localStorage.getItem("prism:lens")), "daylight");
+  },
+);
+
+test(
+  "the first skip link after adoption keeps the same document",
+  { skip, timeout: 90_000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ ...SIZES.desktop, reducedMotion: "reduce" });
+    await page.addInitScript((lenses) => localStorage.setItem("prism:journey", JSON.stringify(lenses)), ALL);
+    const url = server.base + "/projects?lens=daylight&prism=lure";
+    await page.goto(url.replace("daylight", "calling-card"));
+    await pullOut(page);
+    await page.keyboard.press("ArrowLeft");
+    await until(page, "Daylight never came to the front", () =>
+      document.querySelector('.prism-face.is-front[data-face="daylight"]') &&
+      !document.querySelector(".prism-body").getAnimations().length,
+    );
+    await stepIn(page);
+    assert.equal(page.url(), url);
+    const body = await page.locator("body").elementHandle();
+    const entry = () => page.evaluate(() => [history.length, history.state.index]);
+    const [length, index] = await entry();
+    await page.focus(".skip-link");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(url + "#main-content");
+    assert.equal(await body.evaluate((node) => node === document.body), true);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "main-content");
+    assert.deepEqual(await entry(), [length + 1, index + 1]);
+    await page.goBack();
+    await page.waitForURL(url);
+    assert.deepEqual(await entry(), [length + 1, index]);
   },
 );
 
