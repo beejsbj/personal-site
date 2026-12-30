@@ -776,7 +776,7 @@ test("different writers cannot overwrite one another's denials or expose warm bo
   f.routes((url) => (url.pathname === "/api/v1/archive" ? archive : post("a")));
   assert.ok(await f.source.getPost("a"));
   // Leave one process warm while the shared body is evicted.
-  f.shared.delete(`burooj-writing-v1:${origin}:post:a`);
+  f.shared.delete(`burooj-writing-v1:${origin}:body:a`);
   f.routes((url) => (url.pathname === "/api/v1/archive" ? archive : 403));
   await Promise.all([first.getPost("a"), second.getPost("b")]);
   for (const reader of [first, second, f.source, f.fresh()])
@@ -936,7 +936,7 @@ test("a delayed body write cannot return withdrawn bytes to its caller or anothe
     const f = fixture();
     const write = pauseWrite(
       f,
-      (key, entry) => key.endsWith(":post:hello") && !entry.tombstone,
+      (key, entry) => key.endsWith(":body:hello") && !entry.tombstone,
     );
     const original = f.source.getPost("hello");
     await write.started;
@@ -952,12 +952,20 @@ test("a delayed body write cannot return withdrawn bytes to its caller or anothe
   }
 });
 
-test("a delayed marker cannot roll back a newer article tombstone", async () => {
+test("a delayed marker cannot roll back a newer article tombstone", () =>
+  checkDelayedDenial((key) => key.endsWith(":denied:hello")));
+
+test("a delayed tombstone cannot roll back a newer denial marker", () =>
+  checkDelayedDenial(
+    (key, entry) => key.endsWith(":post:hello") && entry.tombstone,
+  ));
+
+async function checkDelayedDenial(matches) {
   const f = fixture();
   f.advance(4);
   await f.source.getPosts();
   f.advance(300_001);
-  const write = pauseWrite(f, (key) => key.endsWith(":denied:hello"));
+  const write = pauseWrite(f, matches);
   f.routes((url) => (url.pathname === "/api/v1/archive" ? 500 : 403));
   const old = f.source.getPost("hello");
   await write.started;
@@ -976,6 +984,51 @@ test("a delayed marker cannot roll back a newer article tombstone", async () => 
   assert.equal(await old, null);
   assert.deepEqual(ids(await f.fresh().getPosts()), ["stable"]);
   assert.deepEqual(ids(await f.fresh().getArchive()), ["stable"]);
+}
+
+test("a late tombstone cannot uncover a warm body fetched before a second denial", async () => {
+  const f = fixture();
+  f.advance(4);
+  await f.source.getPosts();
+  f.advance(299_999);
+  const write = pauseWrite(
+    f,
+    (key, entry) => key.endsWith(":post:hello") && entry.tombstone,
+  );
+  f.routes(() => 403);
+  const old = f.source.getPost("hello");
+  await write.started;
+  f.advance(2);
+  const warm = f.fresh();
+  f.routes(() => [post(), post("stable")]);
+  assert.equal((await warm.getArchive()).length, 2);
+  const started = Promise.withResolvers();
+  const response = Promise.withResolvers();
+  f.routes(() => {
+    started.resolve();
+    return response.promise;
+  });
+  const later = f.fresh().getPost("hello");
+  await started.promise;
+  f.routes(() => post());
+  assert.ok(await warm.getPost("hello"));
+  f.advance(2);
+  response.resolve(403);
+  assert.equal(await later, null);
+  assert.deepEqual(
+    (await f.fresh().getArchive()).map((p) => p.slug),
+    ["stable"],
+  );
+  f.advance(1);
+  write.release();
+  assert.equal(await old, null);
+  f.routes(() => 403);
+  const after = await warm.getArchive();
+  assert.equal(await warm.getPost("hello"), null);
+  assert.deepEqual(
+    after.map((p) => p.slug),
+    ["stable"],
+  );
 });
 
 test("losing the shared signal cannot hide a denial from warm or cold lists", async () => {
@@ -1042,7 +1095,7 @@ test("a failed marker write remains blocked after a different denial replaces th
   const posts = [post(), post("second"), post("stable")];
   f.routes((url) => (url.pathname === "/api/v1/archive" ? posts : post()));
   await f.source.getPost("hello");
-  f.shared.delete(`burooj-writing-v1:${origin}:post:hello`);
+  f.shared.delete(`burooj-writing-v1:${origin}:body:hello`);
   const set = f.cache.set;
   f.cache.set = (key, value, options) => {
     if (key.endsWith(":denied:hello")) throw new Error("marker unavailable");
@@ -1119,4 +1172,60 @@ test("a body recheck cannot erase the only surviving evidence of a metadata deni
   f.routes(() => post("hello", { title: "Confirmed body" }));
   assert.equal((await f.fresh().getPost("hello")).data.title, "Confirmed body");
   assert.deepEqual(await f.fresh().getArchive(), []);
+});
+
+test("a stale archive may expire while its shared denial signal is being read", async () => {
+  const f = fixture();
+  await f.source.getPosts();
+  f.advance(3_599_999);
+  f.routes(() => 500);
+  const get = f.cache.get;
+  f.cache.get = async (key) => {
+    const value = await get(key);
+    if (key.endsWith(":denials")) f.advance(2);
+    return value;
+  };
+  await assert.rejects(f.source.getArchive(), ContentUnavailable);
+});
+
+test("a delayed positive write cannot replace the only tombstone when the marker fails", async () => {
+  const f = fixture();
+  const set = f.cache.set;
+  f.cache.set = (key, value, options) => {
+    if (key.endsWith(":denied:hello")) throw new Error("marker unavailable");
+    return set(key, value, options);
+  };
+  const write = pauseWrite(
+    f,
+    (key, entry) => key.endsWith(":body:hello") && !entry.tombstone,
+  );
+  const original = f.source.getPost("hello");
+  await write.started;
+  f.advance(1);
+  f.routes(() => 403);
+  assert.equal(await f.fresh().getPost("hello"), null);
+  write.release();
+  assert.equal(await original, null);
+  assert.deepEqual(await f.fresh().getArchive(), []);
+  assert.deepEqual(await f.source.getPosts(), []);
+});
+
+test("cold list validation never loads current article payloads, and legacy bodies require revalidation", async () => {
+  const f = fixture();
+  await f.source.getPost("hello");
+  const body = `burooj-writing-v1:${origin}:body:hello`;
+  const legacy = `burooj-writing-v1:${origin}:post:hello`;
+  assert.ok(f.shared.has(body));
+  const reads = [];
+  const get = f.cache.get;
+  f.cache.get = (key) => {
+    reads.push(key);
+    return get(key);
+  };
+  assert.equal((await f.fresh().getArchive()).length, 1);
+  assert.ok(!reads.includes(body));
+  f.shared.set(legacy, f.shared.get(body));
+  f.shared.delete(body);
+  f.routes(() => post("hello", { title: "Revalidated" }));
+  assert.equal((await f.fresh().getPost("hello")).data.title, "Revalidated");
 });

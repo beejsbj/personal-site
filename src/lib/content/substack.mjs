@@ -44,6 +44,9 @@ export function createSubstackSource({
   const memory = new Map();
   const pending = new Map();
   const key = (part) => `burooj-writing-v1:${base}:${part}`;
+  // Keep payload writes separate from the two denial records. Older
+  // post: entries can still carry a denial date, but never supply a body.
+  const payloadKey = (part) => key(part.replace(/^post:/, "body:"));
   // A denial must outlive both the 512-entry body cache and a later
   // successful body fetch. Only a newer complete walk restores list metadata.
   const denied = new Map();
@@ -76,13 +79,27 @@ export function createSubstackSource({
       denied.set(slug, at);
     return !failed;
   }
+  async function discardBody(slug) {
+    try {
+      await cache?.delete(key(`body:${slug}`));
+    } catch {
+      // The denial records protect readers even if eviction fails.
+    }
+  }
   async function revoke(slugs) {
     const at = now();
-    for (const slug of slugs) denied.set(slug, at);
+    for (const slug of slugs)
+      denied.set(slug, Math.max(at, denied.get(slug) ?? at));
     await inBatches([...slugs], async (slug) => {
-      await forget(`post:${slug}`, at);
+      await forget(`post:${slug}`, denied.get(slug) ?? at);
+      await discardBody(slug);
+      // A peer may have recorded a later denial while the tombstone
+      // write was suspended. Never propagate the old time to both keys.
+      await refreshDenial(slug);
       try {
-        await cache?.set(key(`denied:${slug}`), at, { ttl });
+        await cache?.set(key(`denied:${slug}`), denied.get(slug) ?? at, {
+          ttl,
+        });
       } catch {
         // The independent body tombstone still records this denial.
       }
@@ -144,7 +161,7 @@ export function createSubstackSource({
     const local = memory.get(part);
     if (local && age(local) < FRESH) return local;
     try {
-      const shared = await cache?.get(key(part));
+      const shared = await cache?.get(payloadKey(part));
       if (shared && (!local || shared.at > local.at)) {
         remember(part, shared);
         return shared;
@@ -161,13 +178,9 @@ export function createSubstackSource({
   }
   async function write(part, value, started) {
     const entry = { at: now(), value, started };
-    // A confirmed article may replace the only surviving tombstone if
-    // its independent marker failed. Preserve that date outside the body.
-    if (part.startsWith("post:") && denied.has(part.slice(5)))
-      entry.deniedAt = denied.get(part.slice(5));
     remember(part, entry);
     try {
-      await cache?.set(key(part), entry, { ttl });
+      await cache?.set(payloadKey(part), entry, { ttl });
     } catch {
       /* Warm-process cache still works if the shared cache is unavailable. */
     }
@@ -181,6 +194,8 @@ export function createSubstackSource({
     try {
       await cache?.set(key(part), entry, { ttl });
     } catch {
+      // Do not delete a peer's post tombstone on a failed denial write.
+      if (part.startsWith("post:")) return;
       try {
         await cache?.delete(key(part));
       } catch {
@@ -434,14 +449,16 @@ export function createSubstackSource({
   }
   async function completeIndex() {
     const snapshot = await cached("archive", archive);
-    if (age(snapshot) >= MAX_STALE)
+    const posts = await listedPosts(snapshot);
+    // Shared reads can cross either freshness boundary.
+    const elapsed = age(snapshot);
+    if (elapsed >= MAX_STALE)
       throw new ContentUnavailable("Archive took too long to refresh.");
-    const authoritative = age(snapshot) < FRESH;
     return {
-      posts: await listedPosts(snapshot),
+      posts,
       // Keep explicit article rechecks possible for a listed but hidden slug.
       listed: snapshot.value,
-      authoritative,
+      authoritative: elapsed < FRESH,
     };
   }
   async function getIndex() {
@@ -555,10 +572,12 @@ export function createSubstackSource({
       if (await revokedSince(slug, began(result))) {
         const at = denied.get(slug);
         if (!confirmed || before !== at || began(result) !== at) {
-          if (confirmed) await forget(`post:${slug}`, at);
+          if (confirmed) await discardBody(slug);
           return null;
         }
       }
+      if (age(result) >= MAX_STALE)
+        throw new ContentUnavailable("Post took too long to refresh.");
       return result.value;
     } catch (error) {
       if (
