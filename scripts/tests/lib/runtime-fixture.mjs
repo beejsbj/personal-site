@@ -102,11 +102,23 @@ export async function serveRuntimeFixture({
     );
     return post ? Response.json(post) : new Response("", { status: 404 });
   };
+  let closed = false;
+  function restore() {
+    if (closed) return;
+    closed = true;
+    upstream = undefined;
+    globalThis.fetch = actualFetch;
+    Date.now = actualNow;
+    restoreEnv();
+  }
   const { default: handler } = await import(
     pathToFileURL(
       resolve(".vercel/output/functions/_render.func/dist/server/entry.mjs"),
     )
-  );
+  ).catch((error) => {
+    restore();
+    throw error;
+  });
   const staticRoot = resolve(".vercel/output/static");
   const file = (path) => {
     try {
@@ -138,7 +150,18 @@ export async function serveRuntimeFixture({
       res.end(String(error));
     });
   });
-  await new Promise((done) => server.listen(port, "127.0.0.1", done));
+  try {
+    await new Promise((done, reject) => {
+      server.once("error", reject);
+      server.listen(port, "127.0.0.1", () => {
+        server.off("error", reject);
+        done();
+      });
+    });
+  } catch (error) {
+    restore();
+    throw error;
+  }
   base = `http://127.0.0.1:${server.address().port}`;
   return {
     base,
@@ -151,10 +174,7 @@ export async function serveRuntimeFixture({
     },
     async close() {
       await new Promise((done) => server.close(done));
-      upstream = undefined;
-      globalThis.fetch = actualFetch;
-      Date.now = actualNow;
-      restoreEnv();
+      restore();
     },
   };
 }

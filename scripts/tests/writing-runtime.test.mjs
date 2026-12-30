@@ -218,3 +218,15 @@ test("successive built handlers read only their own fixture archive", async () =
     }
   }
 });
+
+test("failed fixture startup restores the clock and fetch before the next server", async () => {
+  const now = Date.now;
+  const fetch = globalThis.fetch;
+  await assert.rejects(serveRuntimeFixture({ port: -1 }), {
+    code: "ERR_SOCKET_BAD_PORT",
+  });
+  assert.equal(Date.now, now);
+  assert.equal(globalThis.fetch, fetch);
+  const next = await serveRuntimeFixture();
+  await next.close();
+});
