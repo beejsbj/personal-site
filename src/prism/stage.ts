@@ -47,16 +47,16 @@ function setIdle(face: HTMLIFrameElement | null, idle: boolean) {
   doc?.documentElement.toggleAttribute("data-prism-idle", idle);
 }
 
-const read = <T>(storage: Storage, key: string, fallback: T): T => {
+const read = <T>(storage: "localStorage" | "sessionStorage", key: string, fallback: T): T => {
   try {
-    return JSON.parse(storage.getItem(key) ?? "") as T;
+    return JSON.parse(window[storage].getItem(key) ?? "") as T;
   } catch {
     return fallback;
   }
 };
-const write = (storage: Storage, key: string, value: unknown) => {
+const write = (storage: "localStorage" | "sessionStorage", key: string, value: unknown) => {
   try {
-    storage.setItem(key, JSON.stringify(value));
+    window[storage].setItem(key, JSON.stringify(value));
   } catch {}
 };
 
@@ -214,9 +214,9 @@ export function createPrism(): Prism {
     let at: Pose = { outside: false, turn };
     let busy = true;
     let geometry: Geometry = measure();
-    const journey = new Set<string>(read(localStorage, JOURNEY_KEY, []));
-    const exits = read(sessionStorage, EXITS_KEY, 0) + 1;
-    write(sessionStorage, EXITS_KEY, exits);
+    const journey = new Set<string>(read("localStorage", JOURNEY_KEY, []));
+    const exits = read("sessionStorage", EXITS_KEY, 0) + 1;
+    write("sessionStorage", EXITS_KEY, exits);
     const hostScroll = scrollY;
     const hostRange = Math.max(html.scrollHeight - innerHeight, 1);
 
@@ -338,7 +338,7 @@ export function createPrism(): Prism {
     const render = () => {
       const lens = LENSES[index];
       journey.add(lens.id);
-      write(localStorage, JOURNEY_KEY, [...journey]);
+      write("localStorage", JOURNEY_KEY, [...journey]);
       const free = journey.size >= SIDES;
       root.dataset.journey = free ? "revisiting" : "first";
       root.style.setProperty("--signal", lens.signal);

@@ -549,6 +549,58 @@ function earsOn() {
 }
 
 test(
+  "lure counts visible time and remains usable when storage access throws",
+  { skip, timeout: 90000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ hasTouch: true });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      for (const name of ["sessionStorage", "localStorage"])
+        Object.defineProperty(window, name, {
+          get() {
+            throw new DOMException("Storage disabled", "SecurityError");
+          },
+        });
+    });
+    await page.goto(server.base + "/projects");
+    const lure = page.locator("#prism-lure");
+    // The document can be suspended with no timer firing while hidden.
+    await page.evaluate(() => {
+      const now = performance.now.bind(performance);
+      let elapsed = 0;
+      performance.now = () => now() + elapsed;
+      const visibility = (value) => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, value });
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      visibility("hidden");
+      elapsed += 60000;
+      visibility("visible");
+    });
+    await page.waitForTimeout(1500);
+    assert.equal(await lure.count(), 0);
+    await page.evaluate(() => {
+      const now = performance.now.bind(performance);
+      performance.now = () => now() + 20000;
+    });
+    await lure.waitFor();
+    await lure.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#prism-stage .prism-enter:focus");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector('#prism-lure[data-state="tamed"]');
+    await lure.tap();
+    await page.waitForSelector("#prism-stage .prism-enter:focus");
+    assert.deepEqual(errors, []);
+  },
+);
+
+test(
   "Cut Paper plays on unheard in the prism, and is heard again stepping back in",
   {
     skip: skip || (LENSES.includes("cut-paper") ? false : "no cut-paper"),

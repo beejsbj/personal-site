@@ -76,7 +76,7 @@ export function mountLure({ tamed, onCatch }: LureOptions) {
     addEventListener(
       "pointermove",
       (event) => {
-        if (event.pointerType !== "mouse") return;
+        if (tamed || event.pointerType !== "mouse") return;
         const now = performance.now();
         const dt = Math.max(now - lastMove.t, 1);
         const speed =
@@ -128,6 +128,8 @@ export function mountLure({ tamed, onCatch }: LureOptions) {
       lure.classList.remove("is-caught");
     },
     tame() {
+      tamed = true;
+      hopped = false;
       lure.dataset.state = "tamed";
       lure.setAttribute("aria-label", "Step out into the prism");
       lure.classList.remove("is-arriving", "is-dodging", "is-tired");
