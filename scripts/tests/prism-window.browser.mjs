@@ -486,6 +486,121 @@ function earsOn() {
 }
 
 test(
+  "lure follows live motion preferences without replaying the glint",
+  { skip, timeout: 90000 },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => browser.close());
+    const arrive = async (reducedMotion) => {
+      const page = await browser.newPage({ hasTouch: true, reducedMotion });
+      await page.goto(server.base + "/projects?prism=lure", {
+        waitUntil: "domcontentloaded",
+      });
+      // Keep the entrance in flight until the preference changes.
+      await page.addStyleTag({
+        content: ".prism-glint { animation-play-state: paused !important }",
+      });
+      const lure = page.locator("#prism-lure.is-arriving");
+      await lure.waitFor();
+      const x = () =>
+        lure.evaluate((el) => el.style.getPropertyValue("--lure-x"));
+      const prefer = async (value) => {
+        await page.emulateMedia({ reducedMotion: value });
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done)),
+            ),
+        );
+      };
+      return { page, lure, x, prefer, glint: page.locator(".prism-glint") };
+    };
+
+    await t.test(
+      "reducing retires the glint and a first touch catches",
+      async () => {
+        const { page, lure, x, prefer, glint } = await arrive("no-preference");
+        assert.equal(
+          await glint.evaluate((el) => el.getAnimations().length),
+          1,
+        );
+        const before = await x();
+        await prefer("reduce");
+        await lure.tap();
+        assert.equal(await x(), before);
+        assert.equal(await page.locator("#prism-lure.is-caught").count(), 1);
+        assert.equal(await glint.count(), 0);
+        await prefer("no-preference");
+        assert.equal(await glint.count(), 0);
+        assert.equal(await page.locator("#prism-lure.is-catching").count(), 0);
+        await page.close();
+      },
+    );
+
+    await t.test(
+      "mouse dodges resume, keyboard activation stays direct",
+      async () => {
+        const { page, lure, x, prefer, glint } = await arrive("reduce");
+        const approach = () =>
+          lure.evaluate((el) => {
+            const { x, y } = el.getBoundingClientRect();
+            for (const clientX of [0, x])
+              window.dispatchEvent(
+                new PointerEvent("pointermove", {
+                  pointerType: "mouse",
+                  clientX,
+                  clientY: y,
+                }),
+              );
+          });
+        const before = await x();
+        await approach();
+        assert.equal(await x(), before);
+        await prefer("no-preference");
+        await approach();
+        assert.notEqual(await x(), before);
+        await prefer("reduce");
+        assert.equal(await glint.count(), 0);
+        assert.equal(await page.locator("#prism-lure.is-dodging").count(), 0);
+        await lure.press("Enter");
+        assert.equal(await page.locator("#prism-lure.is-caught").count(), 1);
+        await page.close();
+      },
+    );
+
+    await t.test(
+      "starting reduced still allows resize and a later hop",
+      async () => {
+        const { page, lure, x, prefer, glint } = await arrive("reduce");
+        await page.setViewportSize({ width: 600, height: 700 });
+        await page.waitForFunction(
+          () => {
+            const rect = document
+              .querySelector("#prism-lure")
+              .getBoundingClientRect();
+            return rect.right <= innerWidth && rect.bottom <= innerHeight;
+          },
+          null,
+          { timeout: 3000 },
+        );
+        const before = await x();
+        await prefer("no-preference");
+        assert.equal(await glint.count(), 0);
+        await lure.tap();
+        assert.notEqual(await x(), before);
+        assert.equal(await page.locator("#prism-lure.is-caught").count(), 0);
+        await lure.tap();
+        assert.equal(await page.locator("#prism-lure.is-caught").count(), 1);
+        await page.close();
+      },
+    );
+  },
+);
+
+test(
   "lure counts visible time and remains usable when storage access throws",
   { skip, timeout: 90000 },
   async (t) => {
