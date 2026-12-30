@@ -24,9 +24,9 @@ export function kindOf(path: string): { kind: RouteKind; slug?: string } {
       slug,
     };
   }
-  const kinds: Record<string, RouteKind> = {
-    projects: slug ? "project" : "projects",
-    lab: slug ? "lab-entry" : "lab",
-  };
-  return { kind: path === "/" ? "home" : (kinds[first] ?? "other"), slug };
+  if (/^\/projects(?:\/[^/]+)?\/?$/.test(path))
+    return { kind: slug ? "project" : "projects", slug };
+  if (/^\/lab(?:\/[^/]+)?\/?$/.test(path))
+    return { kind: slug ? "lab-entry" : "lab", slug };
+  return { kind: path === "/" ? "home" : "other" };
 }

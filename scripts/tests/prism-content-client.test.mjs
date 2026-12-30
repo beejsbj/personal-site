@@ -155,6 +155,18 @@ test("writing route classification rejects surplus segments and malformed slugs"
     assert.equal(kindOf(path).kind, "other", path);
 });
 
+test("project and lab pages accept one slug and no surplus segments", () => {
+  for (const [section, kind] of [
+    ["projects", "project"],
+    ["lab", "lab-entry"],
+  ]) {
+    assert.equal(kindOf(`/${section}/`).kind, section);
+    assert.deepEqual(kindOf(`/${section}/example/`), { kind, slug: "example" });
+    for (const path of ["example/extra", "example//", "/example"])
+      assert.equal(kindOf(`/${section}/${path}`).kind, "other", path);
+  }
+});
+
 test("the resume is classified under About, and nowhere else", () => {
   assert.equal(kindOf("/about").kind, "about");
   assert.equal(kindOf("/about/").kind, "about");

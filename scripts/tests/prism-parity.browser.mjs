@@ -187,6 +187,164 @@ async function checkListPagination(browser) {
 }
 
 test(
+  "shell routes copy Daylight only for fallback content",
+  { skip, timeout: 120_000 },
+  async (t) => {
+    const server = process.env.BASE ? null : await serveRuntimeFixture();
+    const base = process.env.BASE ?? server.base;
+    t.after(() => server?.close());
+    const browser = await launchChromium();
+    try {
+      if (SHELLS.includes("calling-card"))
+        await t.test("Calling Card leaves hidden covers unloaded", async () => {
+          const context = await browser.newContext();
+          const requests = new Set();
+          context.on("request", (request) => requests.add(request.url()));
+          await context.addInitScript(() => {
+            const clone = Node.prototype.cloneNode;
+            window.mainClones = 0;
+            Node.prototype.cloneNode = function (deep) {
+              if (deep && this.id === "main-content") window.mainClones++;
+              return clone.call(this, deep);
+            };
+          });
+          const { page, errors } = await visit(
+            context,
+            `${base}/?lens=calling-card`,
+            "calling-card",
+          );
+          const covers = await page
+            .locator("#main-content .project-row img")
+            .evaluateAll((images) => images.map((image) => image.src));
+          assert.deepEqual(errors, []);
+          assert.ok(covers.length > 0);
+          assert.deepEqual(
+            {
+              clones: await page.evaluate(() => window.mainClones),
+              requested: covers.filter((url) => requests.has(url)),
+            },
+            { clones: 0, requested: [] },
+          );
+          await context.close();
+        });
+
+      if (SHELLS.includes("cut-paper"))
+        await t.test("fallback cleanup leaves Daylight intact", async () => {
+          const context = await browser.newContext({ reducedMotion: "reduce" });
+          // Serve labelled Daylight markup at a route with no shell design.
+          const url = `${base}/fallback-example?lens=cut-paper`;
+          const body = await (await fetch(`${base}/`)).text();
+          await context.route(url, (route) =>
+            route.fulfill({ contentType: "text/html", body }),
+          );
+          const { page, errors } = await visit(context, url, "cut-paper");
+          assert.deepEqual(errors, []);
+          const paper = page.locator(".cp-sheet__paper");
+          assert.equal(
+            await paper.locator("h1").textContent(),
+            await page.locator("#main-content h1").textContent(),
+          );
+          assert.equal(
+            await paper.locator("[id], [aria-labelledby]").count(),
+            0,
+          );
+          assert.ok(
+            await page.locator("#main-content [aria-labelledby]").count(),
+          );
+          await context.close();
+        });
+
+      // Vercel serves this document for missing paths outside the handler.
+      const body = await (await fetch(`${base}/404.html`)).text();
+      if (SHELLS.includes("cut-paper"))
+        await t.test(
+          "a client-side 404 replaces the current project",
+          async () => {
+            const context = await browser.newContext({
+              reducedMotion: "reduce",
+            });
+            const project = `${base}/projects/dayshaper`;
+            const { page, errors } = await visit(
+              context,
+              `${project}?lens=cut-paper`,
+              "cut-paper",
+            );
+            // Navigate through Astro, keeping the same shell mounted.
+            const follow = (href) =>
+              page.evaluate((href) => {
+                const link = document.createElement("a");
+                link.href = href;
+                document.body.append(link);
+                link.click();
+              }, href);
+            const screen = '#cp-main [data-screen="project"]';
+            const missing = '[data-part="page.title"][data-ref="not-found"]';
+            await page.waitForSelector(screen);
+            const shell = await page.locator("#cp-main").elementHandle();
+            for (const url of [`${project}//`, `${project}?missing=1`]) {
+              await page.route(url, (route) =>
+                route.fulfill({ status: 404, contentType: "text/html", body }),
+              );
+              await follow(url);
+              await page.waitForSelector(`#main-content ${missing}`, {
+                state: "attached",
+              });
+              await page.waitForSelector(`#cp-main ${missing}`, {
+                timeout: 5000,
+              });
+              assert.equal(await page.locator(screen).count(), 0);
+              await follow(project);
+              await page.waitForSelector(screen, { timeout: 5000 });
+              assert.equal(
+                await page.locator(`#cp-main ${missing}`).count(),
+                0,
+              );
+              assert.ok(await shell.evaluate((node) => node.isConnected));
+            }
+            assert.deepEqual(errors, []);
+            await context.close();
+          },
+        );
+
+      for (const lens of SHELLS)
+        await t.test(`${lens} respects the rendered 404`, async () => {
+          const context = await browser.newContext({ reducedMotion: "reduce" });
+          await context.addInitScript(
+            (lens) => localStorage.setItem("prism:lens", lens),
+            lens,
+          );
+          // Even a URL matching a known project must defer to the server.
+          for (const path of [
+            "/projects/dayshaper",
+            "/projects/dayshaper/extra",
+            "/lab/quantumon/extra",
+          ]) {
+            const url = base + path;
+            await context.route(url, (route) =>
+              route.fulfill({ status: 404, contentType: "text/html", body }),
+            );
+            const { page, errors } = await visit(context, url, lens);
+            assert.deepEqual(errors, []);
+            const title = '[data-part="page.title"][data-ref="not-found"]';
+            assert.ok(
+              await page.locator(`#lens-shell ${title}`).isVisible(),
+              path,
+            );
+            assert.equal(
+              await page.locator(`#main-content ${title}`).count(),
+              1,
+            );
+            await page.close();
+          }
+          await context.close();
+        });
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test(
   "every lens shows every part, error-free, with one h1",
   { skip, timeout: 30 * 60_000 },
   async (t) => {
