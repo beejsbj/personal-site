@@ -6,13 +6,13 @@
  *
  * Serves the built Vercel handler with deterministic public writing fixtures
  * (or tests BASE=http://127.0.0.1:4407 when given).
- * Chromium: PRISM_CHROMIUM, else the newest cached Playwright headless
+ * Chromium: PRISM_CHROMIUM, else installed Playwright Chromium or a cached headless
  * shell; the test skips, saying so, when neither exists. Only these:
  * PRISM_LENSES=hion,cut-paper  PRISM_ONLY=routes|fixtures. */
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import { findChromium, launchChromium } from "./lib/chromium.mjs";
 import test from "node:test";
 import { serveRuntimeFixture } from "./lib/runtime-fixture.mjs";
 import {
@@ -27,24 +27,6 @@ const LENSES = (
 ).split(",");
 const SHELLS = LENSES.filter((lens) => lens !== "daylight");
 const ONLY = process.env.PRISM_ONLY ?? "";
-
-function chromium() {
-  if (process.env.PRISM_CHROMIUM) return process.env.PRISM_CHROMIUM;
-  const cache = join(homedir(), "Library/Caches/ms-playwright");
-  if (!existsSync(cache)) return null;
-  const found = readdirSync(cache)
-    .filter((name) => name.startsWith("chromium_headless_shell-"))
-    .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))
-    .map((name) =>
-      join(
-        cache,
-        name,
-        "chrome-headless-shell-mac-arm64/chrome-headless-shell",
-      ),
-    )
-    .find((path) => existsSync(path));
-  return found ?? null;
-}
 
 /** Everything a page shows: its parts (inside the active lens's own root),
  * its visible h1 count. Back Page turns its pages and keeps looking. */
@@ -134,7 +116,6 @@ test(
     if (process.env.BASE) return t.skip("requires a local writing fixture");
     if (skip || !SHELLS.includes("back-page") || ONLY === "fixtures")
       return t.skip(skip || "Back Page routes excluded");
-    const { chromium: browserType } = await import("playwright-core");
     const { fixturePost } = await import("./lib/runtime-fixture.mjs");
     const article = [
       '<p><a id="citation" href="#note">Read note</a> <a href="#part">Contents</a></p>',
@@ -152,7 +133,7 @@ test(
       ),
     });
     t.after(() => server.close());
-    const browser = await browserType.launch({ executablePath: executable });
+    const browser = await launchChromium();
     t.after(() => browser.close());
     const page = await browser.newPage({
       viewport: { width: 1280, height: 800 },
@@ -286,16 +267,74 @@ async function pool(jobs, size = 4) {
   return results;
 }
 
-const executable = chromium();
-const skip = executable
+const skip = findChromium()
   ? false
   : "no Chromium: set PRISM_CHROMIUM or install a Playwright headless shell";
+
+/** Use real layout with fixed item heights. Count measurements instead of
+ * timing the browser so a slow machine can't make the test flaky. */
+async function checkListPagination(browser) {
+  const page = await browser.newPage();
+  try {
+    const source = readFileSync(
+      "src/prism/shells/back-page/paginate.ts",
+      "utf8",
+    );
+    const code = Buffer.from(stripTypeScriptTypes(source)).toString("base64");
+    await page.addStyleTag({
+      content: "ol, h2 { margin: 0 } li, h2 { height: 20px }",
+    });
+    const result = await page.evaluate(async (url) => {
+      const { paginate } = await import(url);
+      const blocks = document.createElement("div");
+      blocks.innerHTML = `
+        <div style="height:60px"></div><h2>Archive</h2>
+        <ol id="posts" start="7">${Array.from({ length: 80 }, (_, i) => `<li>${i}</li>`).join("")}</ol>`;
+      let reads = 0;
+      const blank = () => {
+        const flow = document.createElement("div");
+        flow.style.height = "80px";
+        Object.defineProperty(flow, "scrollHeight", {
+          get() {
+            if (++reads > 160)
+              throw new Error("Exceeded two layout reads per item");
+            return Reflect.get(Element.prototype, "scrollHeight", this);
+          },
+        });
+        return { page: flow, flow };
+      };
+      const pages = paginate([...blocks.children], blank, document.body, {
+        spread: false,
+      });
+      const lists = pages.flatMap((p) => [...p.querySelectorAll("ol")]);
+      return {
+        headingPage: pages.findIndex((p) => p.querySelector("h2")),
+        starts: lists.map((ol) => ol.start),
+        ids: lists.map((ol) => ol.id).filter(Boolean),
+        items: lists.flatMap((ol) =>
+          [...ol.children].map((li) => Number(li.textContent)),
+        ),
+      };
+    }, `data:text/javascript;base64,${code}`);
+    assert.equal(result.headingPage, 1);
+    assert.deepEqual(result.starts, [
+      7,
+      ...Array.from({ length: 20 }, (_, i) => 10 + 4 * i),
+    ]);
+    assert.deepEqual(result.ids, ["posts"]);
+    assert.deepEqual(
+      result.items,
+      Array.from({ length: 80 }, (_, i) => i),
+    );
+  } finally {
+    await page.close();
+  }
+}
 
 test(
   "every lens shows every part, error-free, with one h1",
   { skip, timeout: 30 * 60_000 },
   async (t) => {
-    const { chromium: browserType } = await import("playwright-core");
     const external = process.env.BASE;
     if (!external)
       assert.ok(
@@ -303,13 +342,19 @@ test(
         "build first: dist/client is missing",
       );
     const server = external ? null : await serveRuntimeFixture();
+    if (server) t.after(() => server.close());
     const base = external ?? server.base;
-    const browser = await browserType.launch({ executablePath: executable });
-    const content = await (await fetch(`${base}/prism/content.json`)).json();
+    const browser = await launchChromium();
     const failures = [];
     const record = (where, list) =>
       list.length && failures.push(`${where}\n    ${list.join("\n    ")}`);
     try {
+      const content = await (await fetch(`${base}/prism/content.json`)).json();
+      if (SHELLS.includes("back-page") && ONLY !== "routes")
+        await t.test(
+          "Back Page splits a numbered list with bounded layout reads",
+          () => checkListPagination(browser),
+        );
       if (ONLY !== "fixtures") {
         const jobs = LENSES.flatMap((lens) =>
           routesFor(content).map((route) => async () => {
@@ -406,7 +451,6 @@ test(
       }
     } finally {
       await browser.close();
-      await server?.close();
     }
     assert.equal(failures.length, 0, `\n${failures.sort().join("\n")}`);
   },
