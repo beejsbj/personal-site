@@ -857,13 +857,16 @@ test("warm archives verify each denial without loading article bodies", async ()
   const ids = (posts) => posts.map((p) => p.slug);
   const expected = ids(entries.slice(1));
   let bodyReads = 0;
+  let reservations = 0;
   let reads = 0;
   let active = 0;
   let peak = 0;
   const get = f.cache.get;
   f.cache.get = async (key) => {
     if (key.includes(":body:")) bodyReads++;
-    reads++;
+    if (key.includes(":withdrawing:") || key.endsWith(":archive-withdrawing"))
+      reservations++;
+    else reads++;
     peak = Math.max(peak, ++active);
     const result = await get(key);
     active--;
@@ -875,7 +878,9 @@ test("warm archives verify each denial without loading article bodies", async ()
     "an invalidated archive bounds concurrent marker reads",
   );
   reads = 0;
+  reservations = 0;
   assert.deepEqual(ids(await f.source.getPosts()), expected);
+  assert.equal(reservations, 1 + entries.length);
   assert.equal(bodyReads, 0);
   assert.equal(reads, 6 + 3 * entries.length);
   assert.ok(peak <= 16);
@@ -2360,3 +2365,71 @@ test("a new publication cannot settle a pending archive-wide denial", async () =
   }
   await checkRecovery(f);
 });
+
+for (const scope of ["article", "archive"]) {
+  for (const failure of ["delayed", "failed"]) {
+    test(`warm readers honor a pending ${scope} withdrawal with ${failure} revision writes`, async () => {
+      const f = fixture();
+      const article = scope === "article";
+      f.routes((url) =>
+        url.pathname === "/api/v1/archive"
+          ? [post("changed"), post("stable")]
+          : post("changed"),
+      );
+      assert.equal((await f.source.getArchive()).length, 2);
+      if (!article) assert.ok((await f.source.getPost("changed")).body);
+
+      f.advance(article ? 1 : 300_001);
+      f.routes(() => 403);
+      // The reservation survived. No subsequent write is visible to the reader.
+      const set = f.cache.set;
+      let reserved = false;
+      f.cache.set = async (key, value, options) => {
+        if (reserved && failure === "failed") throw new Error("write failed");
+        await set(key, value, options);
+        if (
+          key.endsWith(
+            article ? ":withdrawing:changed" : ":archive-withdrawing",
+          )
+        )
+          reserved = true;
+      };
+      const marker = pauseWrite(
+        f,
+        (key, value) => key.endsWith(":revision") && value?.withdrawing,
+      );
+      const peer = f.fresh();
+      const writer = article
+        ? peer.getPost("changed")
+        : assert.rejects(peer.getArchive(), ContentUnavailable);
+      try {
+        assert.match(
+          await Promise.race([marker.started, writer]),
+          /:revision$/,
+        );
+        assert.ok(reserved);
+        if (failure === "failed") {
+          marker.release();
+          await writer;
+          f.cache.set = set;
+        }
+        f.routes(() => 503);
+        if (article) {
+          await expectStable(f.source.getArchive());
+          await expectStable(f.source.getPosts());
+          await expectStable(
+            f.source.getPrismWriting(null).then((r) => r.posts),
+          );
+        } else {
+          await assert.rejects(f.source.getPost("changed"), ContentUnavailable);
+          await assert.rejects(f.source.getArchive(), ContentUnavailable);
+          await assert.rejects(f.source.getPosts(), ContentUnavailable);
+        }
+      } finally {
+        marker.release();
+        await writer;
+      }
+      if (failure === "delayed") await checkRecovery(f);
+    });
+  }
+}

@@ -91,10 +91,7 @@ export function createSubstackSource({
     });
     entry.receipts = entry.value.map(({ slug }) => ids.get(slug));
   }
-  async function refreshDenial(
-    slug,
-    { initialize = false, onMissing, checkIntent = true } = {},
-  ) {
+  async function refreshDenial(slug, { initialize = false, onMissing } = {}) {
     const access = await receipt(slug, initialize);
     if (!cache) return access;
     if (!access?.id) onMissing?.();
@@ -118,18 +115,16 @@ export function createSubstackSource({
     }
     if (access?.changed && !Number.isFinite(recorded)) return null;
     if (access?.at > denied.get(slug)) denied.set(slug, access.at);
-    if (checkIntent) {
-      try {
-        const intent = await cache.get(key(`withdrawing:${slug}`));
-        if (intent && intent.at > recorded) {
-          denied.set(slug, Math.max(intent.at, denied.get(slug) ?? -Infinity));
-          // A later walk can start while all the denial writes are stalled.
-          // Do not trust its old receipt until the withdrawal has settled.
-          if (!(await cache.get(key(`settled:${intent.id}`)))) return null;
-        }
-      } catch {
-        return null;
+    try {
+      const intent = await cache.get(key(`withdrawing:${slug}`));
+      if (intent && intent.at > recorded) {
+        denied.set(slug, Math.max(intent.at, denied.get(slug) ?? -Infinity));
+        // A later walk can start while all the denial writes are stalled.
+        // Do not trust its old receipt until the withdrawal has settled.
+        if (!(await cache.get(key(`settled:${intent.id}`)))) return null;
       }
+    } catch {
+      return null;
     }
     return failed || !access?.id ? null : access;
   }
@@ -145,7 +140,6 @@ export function createSubstackSource({
   // Each withdrawal record can invalidate a reader independently. Never
   // wait for the other writes or best-effort eviction to signal the change.
   let revision;
-  let verifiedArchiveRevision;
   const revisionId = (value) => value?.id ?? value;
   const changes = () => (cache ? cache.get(key("revision")) : revision);
   async function changed() {
@@ -175,11 +169,10 @@ export function createSubstackSource({
       // markers have no such proof, so no list can be verified under them.
       if (before?.withdrawing && !before.slug) throw uncertain();
       const id = revisionId(before);
-      if (cache && verifiedArchiveRevision !== id) {
-        await verifyArchiveWithdrawal();
-        verifiedArchiveRevision = id;
-      }
-      const result = await check(id);
+      // Reservations become visible before the revision write. Recheck
+      // both the archive and individual articles even on a warm snapshot.
+      if (cache) await verifyArchiveWithdrawal();
+      const result = await check();
       const after = await changes();
       if (!after) throw uncertain();
       if (id === revisionId(after)) return result;
@@ -241,14 +234,10 @@ export function createSubstackSource({
       await discardBody(slug);
     });
   }
-  // A reservation precedes its revision change. Once checked, an unchanged
-  // snapshot at the same revision needs only the three regular record reads.
-  const checkedRevision = new WeakMap();
   async function listedPosts(
     snapshot,
     requireComplete,
     refreshMissing = false,
-    revision,
   ) {
     const started = began(snapshot);
     const cutoff = now() - denialWindow;
@@ -256,12 +245,9 @@ export function createSubstackSource({
     const unresolved = new Set();
     let missing = false;
     if (cache) {
-      const checkIntent =
-        !revision || checkedRevision.get(snapshot) !== revision;
       await inBatches(Array.from(snapshot.value.keys()), async (index) => {
         const { slug } = snapshot.value[index];
         const access = await refreshDenial(slug, {
-          checkIntent,
           onMissing() {
             if (!gone(slug, started)) missing = true;
           },
@@ -279,8 +265,6 @@ export function createSubstackSource({
         if (!gone(slug, started))
           throw new ContentUnavailable("Archive access could not be verified.");
     }
-    if (revision && [...unresolved].every((slug) => gone(slug, started)))
-      checkedRevision.set(snapshot, revision);
     return visible;
   }
   async function read(part) {
@@ -732,13 +716,8 @@ export function createSubstackSource({
   async function completeIndex(requireComplete = false) {
     let snapshot = await cached("archive", archive);
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { posts, head } = await verified(async (revision) => ({
-        posts: await listedPosts(
-          snapshot,
-          requireComplete,
-          attempt === 0,
-          revision,
-        ),
+      const { posts, head } = await verified(async () => ({
+        posts: await listedPosts(snapshot, requireComplete, attempt === 0),
         head: await publication(),
       }));
       if (!posts) {
