@@ -124,11 +124,23 @@ export async function checkBookMotion(browser, base) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(base + "/projects?lens=back-page");
-  await ready();
-  await page.keyboard.press("PageDown");
   const map = page.locator("#bp-main .bp-map");
-  await map.waitFor();
-  await ready();
+  const projects = page.locator('#bp-main .bp-page[data-kind="projects"]');
+  // The roster can span pages. Only a within-chapter turn has a next
+  // button. PageDown at the chapter boundary would open a project.
+  const findMap = async () => {
+    for (let turns = 0; ; turns++) {
+      await ready();
+      assert.equal(new URL(page.url()).pathname, "/projects");
+      if (await map.isVisible()) return;
+      assert.ok(turns < 40, "Projects page turns did not reach the map");
+      assert.ok(await next.isVisible(), "Projects ended without a map");
+      const previous = await projects.first().elementHandle();
+      await page.keyboard.press("PageDown");
+      await page.waitForFunction((el) => !el.isConnected, previous);
+    }
+  };
+  await findMap();
   const held = await map.evaluate((el) => {
     const ink = el.getAnimations({ subtree: true });
     for (const effect of ink) effect.pause();
@@ -152,9 +164,24 @@ export async function checkBookMotion(browser, base) {
   await leaf.first().waitFor({ state: "attached" });
   await page.locator('.bp-shelf a[href="/projects"]').click();
   await page.waitForSelector('.bp-shelf a[href="/projects"][aria-current]');
-  await map.waitFor();
+  await projects.first().waitFor();
   await motion(false);
+  // Verify the original Projects spread before looking for a later map.
+  const spread = await projects.elementHandles();
+  assert.equal(spread.length, 2);
   await touch("pointerup", 640);
+  await ready();
+  assert.ok(
+    await page.evaluate((before) => {
+      const after = document.querySelectorAll("#bp-main .bp-page");
+      return (
+        before.length === after.length &&
+        before.every((el, i) => el === after[i])
+      );
+    }, spread),
+    "Late pointerup replaced the Projects spread",
+  );
+  await findMap();
   assert.ok(await map.isVisible());
 
   // Resizing the book also replaces the page set.
