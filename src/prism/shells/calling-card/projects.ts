@@ -48,7 +48,7 @@ function cover(project: Project, className: string) {
     "figure",
     { class: className, "data-empty": project.cover ? null : "" },
     project.cover
-      ? h("img", { ...(className === "cc-file__cover" ? listCover(project.cover) : {}), src: project.cover, alt: "", decoding: "async" })
+      ? h("img", { ...(className === "cc-file__cover" ? listCover(project.cover, "min(40rem, 47vw)") : {}), src: project.cover, alt: "", decoding: "async" })
       : h("span", { class: "cc-cover-star", "aria-hidden": "true" }, concentricStar(["#0a0a0a", "#e5191c", "#0a0a0a", "#fff"])),
   );
 }
