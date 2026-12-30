@@ -12,7 +12,6 @@ export const copyOf = (content: SiteContent): Copy => content.lenses["calling-ca
 export interface Env {
   content: SiteContent;
   face: boolean;
-  reducedMotion: boolean;
   /** This screen is already on screen (the first screen of a settled
    * arrival: a prism face, or stepping in from the prism). No entrance. */
   settled: boolean;

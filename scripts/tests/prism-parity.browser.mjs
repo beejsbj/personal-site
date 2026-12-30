@@ -267,6 +267,83 @@ test(
 );
 
 test(
+  "Calling Card settles live wipes and preserves focus across motion changes",
+  { skip: skip || !SHELLS.includes("calling-card") || ONLY === "fixtures" },
+  async (t) => {
+    const { chromium: browserType } = await import("playwright-core");
+    const server = process.env.BASE ? null : await serveRuntimeFixture();
+    if (server) t.after(() => server.close());
+    const browser = await browserType.launch({ executablePath: executable });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const animate = Element.prototype.animate;
+      window.reducedEffects = [];
+      Element.prototype.animate = function (frames, options) {
+        const animation = animate.call(this, frames, options);
+        if (reduced.matches && this.matches('[class*="cc-"]'))
+          window.reducedEffects.push(this.className);
+        // Keep one band in flight across the change even on busy runners.
+        if (
+          this.matches(".cc-wipe__band") &&
+          this.closest(".cc-wipe").dataset.state === window.holdPhase
+        ) {
+          window.holdPhase = null;
+          animation.pause();
+          window.held = animation;
+        }
+        return animation;
+      };
+    });
+    const motion = (reducedMotion) => page.emulateMedia({ reducedMotion });
+    const landed = async (kind, enter) => {
+      await page.waitForSelector(
+        `.cc-screen[data-screen="${kind}"][data-enter="${enter}"] h1:focus`,
+      );
+      const wipe = page.locator('.cc-wipe[data-state="idle"]');
+      assert.equal(
+        await wipe.evaluate((el) => el.getAnimations({ subtree: true }).length),
+        0,
+      );
+      assert.equal(await page.locator(".cc-screen").count(), 1);
+    };
+    await page.goto(`${process.env.BASE ?? server.base}/?lens=calling-card`);
+    await page.locator(".cc-phonechip").click();
+    await page.waitForSelector("#cc-phone-title:focus");
+    await motion("reduce");
+    await page.waitForSelector('.cc-screen[data-enter="calm"]');
+    assert.equal(await page.locator("#cc-phone-title:focus").count(), 1);
+    assert.equal(await page.locator(".cc-burst").count(), 0);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".cc-phonechip:focus");
+    await page.locator('.cc-cmd[href="/projects"]').click();
+    await landed("projects", "calm");
+    const nav = (kind) => page.locator(`.cc-tabs__tab[href="/${kind}"]`).click();
+    for (const [phase, kind] of [["cover", "about"], ["reveal", "lab"]]) {
+      await motion("no-preference");
+      await page.evaluate((phase) => {
+        window.held = null;
+        window.holdPhase = phase;
+      }, phase);
+      await nav(kind);
+      await page.waitForFunction(() => window.held?.playState === "paused");
+      await motion("reduce");
+      await landed(kind, "calm");
+      assert.equal(await page.evaluate(() => window.held.playState), "idle");
+      assert.equal(await page.locator(".cc-burst").count(), 0);
+    }
+    await motion("no-preference");
+    await nav("projects");
+    await landed("projects", "in");
+    assert.deepEqual(await page.evaluate(() => window.reducedEffects), []);
+    assert.deepEqual(errors, []);
+  },
+);
+
+test(
   "Cut Paper follows live motion changes and clears each finished wipe",
   { skip: skip || !SHELLS.includes("cut-paper") || ONLY === "fixtures" },
   async () => {

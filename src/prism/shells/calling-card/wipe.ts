@@ -2,13 +2,15 @@
  * tears across the screen, a star spins up behind the destination's title
  * card, and the bands keep going to reveal the next screen. */
 import { concentricStar, h, ransom } from "./dom";
+import type { ShellContext } from "../types";
 
 export interface Wipe {
   /** Cover the screen. Resolves once it is fully covered. */
   cover(title: string): Promise<void>;
   /** Tear the cover away. */
   reveal(): Promise<void>;
-  readonly covered: boolean;
+  /** Settle an interrupted cover or reveal and free any waiting navigation. */
+  stop(): void;
 }
 
 const SHARDS: [top: number, size: number, kind: "tri" | "star" | "tri-red"][] = [
@@ -24,7 +26,7 @@ const SHARDS: [top: number, size: number, kind: "tri" | "star" | "tri-red"][] = 
 const EASE_IN = "cubic-bezier(0.7, 0, 0.84, 0)";
 const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-export function createWipe(host: HTMLElement, reducedMotion: boolean): Wipe {
+export function createWipe(host: HTMLElement, motion: Pick<ShellContext, "reducedMotion">): Wipe {
   const bands = ["black", "red", "white", "black", "red"].map((tone, i) =>
     h("span", { class: `cc-wipe__band cc-wipe__band--${tone}`, style: `--i:${i}` }),
   );
@@ -51,8 +53,14 @@ export function createWipe(host: HTMLElement, reducedMotion: boolean): Wipe {
   );
   host.append(layer);
 
-  let covered = false;
   let covering: Promise<void> | undefined;
+
+  function stop() {
+    covering = undefined;
+    layer.dataset.state = "idle";
+    for (const animation of layer.getAnimations({ subtree: true })) animation.cancel();
+    title.replaceChildren();
+  }
 
   const run = (animations: Animation[]) =>
     Promise.all(animations.map((a) => a.finished.catch(() => {}))).then(
@@ -60,18 +68,12 @@ export function createWipe(host: HTMLElement, reducedMotion: boolean): Wipe {
     );
 
   return {
-    get covered() {
-      return covered;
-    },
+    stop,
     cover(text) {
-      if (covering) return covering;
-      title.replaceChildren(ransom(text, { boxes: 0.3, salt: 7 }));
-      layer.dataset.state = "cover";
-      if (reducedMotion) {
-        covering = run([
-          layer.animate({ opacity: [0, 1] }, { duration: 120, fill: "forwards" }),
-        ]);
-      } else {
+      if (motion.reducedMotion) return Promise.resolve();
+      if (!covering) {
+        title.replaceChildren(ransom(text, { boxes: 0.3, salt: 7 }));
+        layer.dataset.state = "cover";
         const animations = bands.map((band, i) =>
           band.animate(
             [
@@ -110,19 +112,15 @@ export function createWipe(host: HTMLElement, reducedMotion: boolean): Wipe {
         );
         covering = run(animations);
       }
-      return covering.then(() => {
-        covered = true;
-      });
+      return covering;
     },
     async reveal() {
-      if (covering) await covering;
-      covering = undefined;
-      layer.dataset.state = "reveal";
-      if (reducedMotion) {
-        await run([
-          layer.animate({ opacity: [1, 0] }, { duration: 160, fill: "forwards" }),
-        ]);
-      } else {
+      const current = covering;
+      if (!current) return;
+      await current;
+      if (covering !== current) return;
+      if (!motion.reducedMotion) {
+        layer.dataset.state = "reveal";
         await run([
           ...bands.map((band, i) =>
             band.animate(
@@ -154,10 +152,7 @@ export function createWipe(host: HTMLElement, reducedMotion: boolean): Wipe {
           ),
         ]);
       }
-      covered = false;
-      layer.dataset.state = "idle";
-      for (const el of [layer, star, title, ...bands])
-        el.getAnimations().forEach((a) => a.cancel());
+      if (covering === current) stop();
     },
   };
 }

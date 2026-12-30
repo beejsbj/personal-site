@@ -158,16 +158,23 @@ async function go(route: Route) {
     build(route);
     return;
   }
+  const { signal } = ctx;
   await wipe.cover(title);
+  if (signal.aborted) return;
   const next = build(route);
   next.heading.focus({ preventScroll: true });
   await wipe.reveal();
 }
 
+function effects(root: HTMLElement) {
+  return root.getAnimations({ subtree: true }).filter(
+    (a) => !(a instanceof CSSAnimation || a instanceof CSSTransition),
+  );
+}
+
 function onIdle(idle: boolean) {
-  const animations = ctx?.root.getAnimations({ subtree: true }) ?? [];
-  for (const animation of animations) {
-    if (animation instanceof CSSAnimation || animation instanceof CSSTransition) continue;
+  if (!ctx) return;
+  for (const animation of effects(ctx.root)) {
     if (idle) animation.pause();
     else animation.play();
   }
@@ -180,7 +187,6 @@ const shell: LensShell = {
     env = {
       content: context.content,
       face: context.face,
-      reducedMotion: context.reducedMotion,
       settled: false,
       signal,
       isIdle: () => context.isIdle(),
@@ -188,7 +194,7 @@ const shell: LensShell = {
     };
     root.classList.add("cc-root");
     if (context.face) root.dataset.face = "";
-    setMotion({ reduced: context.reducedMotion, isIdle: () => context.isIdle(), signal });
+    setMotion(context);
     if (!context.face) wireClicks(root, signal);
     stage = h("div", { class: "cc-stage" });
     panelHost = h("div", { class: "cc-panels" });
@@ -202,7 +208,15 @@ const shell: LensShell = {
       { signal },
     );
     root.replaceChildren(skip, stage, panelHost);
-    wipe = createWipe(root, context.reducedMotion);
+    wipe = createWipe(root, context);
+    signal.addEventListener("abort", wipe.stop, { once: true });
+    context.onMotionChange((reduced) => {
+      if (!reduced) return;
+      wipe.stop();
+      if (screen) screen.el.dataset.enter = "calm";
+      for (const animation of effects(root)) animation.cancel();
+      root.querySelectorAll(".cc-burst").forEach((burst) => burst.remove());
+    });
     build(context.route, context.settled);
     root.addEventListener("click", onClick, { signal });
     // Which hand is on the controller: touch screens get the tap-again cue.

@@ -801,8 +801,8 @@
   :root[data-lens="calling-card"] .cc-root *,
   :root[data-lens="calling-card"] .cc-root *::before,
   :root[data-lens="calling-card"] .cc-root *::after {
-    animation-duration: 1ms !important;
+    animation-duration: 0s !important;
     animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
+    transition: none !important;
   }
 }

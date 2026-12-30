@@ -2,17 +2,13 @@
  * bursts a Persona 5 menu answers with. Everything ambient lives in CSS
  * (micro.css); this file is only for moments the DOM cannot express as a
  * state. Every helper is a no-op under reduced motion. */
+import type { ShellContext } from "../types";
 import { h } from "./dom";
 
 const SNAP = "cubic-bezier(0.2, 1.8, 0.4, 1)";
 
-export interface Motion {
-  reduced: boolean;
-  isIdle(): boolean;
-  signal: AbortSignal;
-}
-
-let motion: Motion = { reduced: true, isIdle: () => true, signal: new AbortController().signal };
+type Motion = Pick<ShellContext, "reducedMotion" | "isIdle" | "signal">;
+let motion: Motion;
 
 export function setMotion(next: Motion) {
   motion = next;
@@ -23,7 +19,7 @@ const run = (
   keyframes: Keyframe[],
   options: KeyframeAnimationOptions,
 ) => {
-  if (!el || motion.reduced) return;
+  if (!el || motion.reducedMotion) return;
   el.animate(keyframes, options);
 };
 
@@ -117,7 +113,7 @@ export function pressPrompt(screen: Element | null | undefined, key: string) {
 
 /** Confirm burst: little stars and shards scatter from a point. */
 export function burst(host: HTMLElement, x: number, y: number, count = 6) {
-  if (motion.reduced || motion.isIdle()) return;
+  if (motion.reducedMotion || motion.isIdle()) return;
   const layer = h("span", { class: "cc-burst", "aria-hidden": "true", style: `left:${x}px;top:${y}px` });
   for (let i = 0; i < count; i++) {
     const shard = h("span", { class: `cc-burst__bit cc-burst__bit--${i % 3}` });
@@ -147,7 +143,7 @@ export function tickUp(
   options: { from?: number; duration?: number; delay?: number; format?: (n: number) => string } = {},
 ) {
   const { from = 1, duration = 520, delay = 0, format = String } = options;
-  if (motion.reduced || target <= from) {
+  if (motion.reducedMotion || target <= from) {
     el.textContent = format(target);
     return;
   }
@@ -157,12 +153,12 @@ export function tickUp(
   el.textContent = format(from);
   const start = performance.now() + delay;
   const frame = (now: number) => {
-    if (motion.signal.aborted) return;
-    if (now < start) return void requestAnimationFrame(frame);
-    if (motion.isIdle()) {
+    if (motion.signal.aborted || !el.isConnected) return;
+    if (motion.reducedMotion || motion.isIdle()) {
       el.textContent = format(target);
       return;
     }
+    if (now < start) return void requestAnimationFrame(frame);
     const next = Math.min(steps, Math.floor((now - start) / stepMs) + 1);
     if (next !== step) {
       step = next;
@@ -179,7 +175,7 @@ export function tickUp(
 export function tickWords(el: HTMLElement, words: string[], target: string, options: { delay?: number; duration?: number } = {}) {
   const { delay = 0, duration = 520 } = options;
   const end = words.indexOf(target);
-  if (motion.reduced || end < 0) {
+  if (motion.reducedMotion || end < 0) {
     el.textContent = target;
     return;
   }
@@ -189,12 +185,12 @@ export function tickWords(el: HTMLElement, words: string[], target: string, opti
   el.textContent = sequence[0];
   const start = performance.now() + delay;
   const frame = (now: number) => {
-    if (motion.signal.aborted) return;
-    if (now < start) return void requestAnimationFrame(frame);
-    if (motion.isIdle()) {
+    if (motion.signal.aborted || !el.isConnected) return;
+    if (motion.reducedMotion || motion.isIdle()) {
       el.textContent = target;
       return;
     }
+    if (now < start) return void requestAnimationFrame(frame);
     const next = Math.min(sequence.length - 1, Math.floor((now - start) / stepMs));
     if (next !== i || i === 0) {
       i = next;
