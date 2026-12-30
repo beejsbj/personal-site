@@ -1,0 +1,32 @@
+<!--
+  One hue, whole palette. HSL mode: November 2023. OKLCH mode: May 2024.
+  Every ramp is color-mix() from one --hue; the sliders only set custom properties.
+-->
+<main class="stage">
+  <h1>One hue, whole palette</h1>
+  <p class="lede">Drag the hue. Every ramp re-derives through <code>color-mix</code>.</p>
+
+  <div class="tabs" role="tablist" aria-label="Palette version">
+    <button role="tab" id="tab-hsl" aria-selected="true" data-mode="hsl">HSL, 2023</button>
+    <button role="tab" id="tab-oklch" aria-selected="false" data-mode="oklch">OKLCH, 2024</button>
+  </div>
+
+  <section class="board" id="board-hsl" data-mode="hsl">
+    <div class="controls">
+      <label>hue <input type="range" name="--hue" min="0" max="360" value="6" /> <output></output></label>
+      <label>saturation <input type="range" name="--saturation" min="0" max="100" value="85" data-unit="%" /> <output></output></label>
+    </div>
+    <div class="ramps"></div>
+  </section>
+
+  <section class="board" id="board-oklch" data-mode="oklch" hidden>
+    <div class="controls">
+      <label>hue <input type="range" name="--hue" min="0" max="360" value="120" /> <output></output></label>
+      <label>chroma <input type="range" name="--chroma" min="0" max="100" value="20" data-unit="%" /> <output></output></label>
+      <label>lightness <input type="range" name="--lightness" min="0" max="100" value="80" data-unit="%" /> <output></output></label>
+    </div>
+    <div class="ramps"></div>
+  </section>
+
+  <p class="credit">Made by Burooj for TimesThreeDX and burooj.dev, 2023–24.</p>
+</main>

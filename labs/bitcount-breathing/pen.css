@@ -1,0 +1,39 @@
+/* Bitcount breathing. From xPay2, September 2025. */
+
+/* Bitcount Font Variable Animation */
+@keyframes bitcount-elxp {
+  0% {
+    font-variation-settings: "ELXP" 0;
+  }
+  50% {
+    font-variation-settings: "ELXP" 100;
+  }
+  100% {
+    font-variation-settings: "ELXP" 0;
+  }
+}
+
+.font-display {
+  font-family: "Bitcount Prop Single Ink", monospace !important;
+  animation: bitcount-elxp 10s infinite ease-in-out;
+  will-change: font-variation-settings;
+}
+
+/* A still frame, mid-breath, when motion is reduced. */
+@media (prefers-reduced-motion: reduce) {
+  .font-display {
+    animation: none;
+    font-variation-settings: "ELXP" 50;
+  }
+}
+
+/* Stage (demo only). */
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #0d0d12; color: #e8e8ee; font: 16px/1.5 system-ui, sans-serif; }
+.stage { max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem; }
+.label { margin: 0 0 1rem; font: 0.8rem ui-monospace, monospace; opacity: 0.55; }
+.font-display { margin: 0; font-weight: 600; }
+.big { font-size: clamp(3.5rem, 15vw, 10rem); line-height: 1; }
+.mid { margin-top: 1.5rem; font-size: clamp(1.5rem, 6vw, 3rem); }
+.small { margin-top: 1.5rem; font-size: 1.125rem; }
+.credit { margin-top: 4rem; font-size: 0.8rem; opacity: 0.55; }

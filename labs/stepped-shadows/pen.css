@@ -1,0 +1,49 @@
+/* Stepped diagonal shadows. API3 swap demo UI, October 2023. */
+
+:root {
+  /* Colour tokens the line shadow reads (hue 255). */
+  --hue: 255;
+  --color: hsla(var(--hue), 65%, 70%, 1);
+  --color-light: hsla(var(--hue), 65%, 80%, 1);
+  --color-lighter: hsla(var(--hue), 66%, 85%, 1);
+  --color-lightest: hsla(var(--hue), 64%, 95%, 1);
+
+  /* Shadows. */
+  --shadow-right: rgba(240, 46, 170, 0.4) 5px 5px,
+    rgba(240, 46, 170, 0.3) 10px 10px, rgba(240, 46, 170, 0.2) 15px 15px,
+    rgba(240, 46, 170, 0.1) 20px 20px, rgba(240, 46, 170, 0.05) 25px 25px;
+
+  --shadow-left: rgba(240, 46, 170, 0.4) -5px 5px,
+    rgba(240, 46, 170, 0.3) -10px 10px, rgba(240, 46, 170, 0.2) -15px 15px,
+    rgba(240, 46, 170, 0.1) -20px 20px, rgba(240, 46, 170, 0.05) -25px 25px;
+
+  --shadow-lines: var(--paper) 10px -10px 0px -3px, var(--color) 10px -10px,
+    var(--paper) 20px -20px 0px -3px, var(--color-light) 20px -20px,
+    var(--paper) 30px -30px 0px -3px, var(--color-lighter) 30px -30px,
+    var(--paper) 40px -40px 0px -3px, var(--color-lightest) 40px -40px;
+
+  /* Paper colour in light mode. */
+  --paper: hsla(var(--hue), 0%, 94%, 1);
+  --ink: hsla(0, 0%, 1%, 1);
+}
+
+/* The tokens in use (demo only). */
+.shadow-right { box-shadow: var(--shadow-right); }
+.shadow-left { box-shadow: var(--shadow-left); }
+.shadow-lines { box-shadow: var(--shadow-lines); }
+.shadow-right:hover { box-shadow: var(--shadow-left); }
+.shadow-left:hover { box-shadow: var(--shadow-right); }
+.shadow-lines:hover { box-shadow: var(--shadow-right); }
+
+/* Stage. The shadows need a light sheet to show their layering, so the cards are paper. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #0d0d12; color: #e8e8ee; font: 16px/1.5 system-ui, sans-serif; }
+.stage { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+.lede { margin: 0 0 3.5rem; opacity: 0.7; }
+.samples { display: grid; gap: 4rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.card { margin: 0; height: 160px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--paper); color: var(--ink); border-radius: 0.25rem; transition: box-shadow 0.2s; }
+.card figcaption { font: 600 0.85rem ui-monospace, monospace; }
+.card span { font-size: 0.75rem; opacity: 0.6; }
+.shadow-lines { margin-top: 2.5rem; margin-right: 2.5rem; }
+.credit { margin-top: 5rem; font-size: 0.8rem; opacity: 0.55; }
