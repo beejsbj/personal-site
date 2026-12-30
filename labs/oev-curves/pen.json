@@ -1,0 +1,8 @@
+{
+  "title": "Hero curves: draw-on then float (GSAP)",
+  "description": "Thirty hairline mint curves draw themselves on a dark ground with a GSAP stroke-dashoffset tween, then ripple in a phase-shifted yoyo float. From the API3 OEV site, June 2024. Made by Burooj. Curve shapes from API3's Figma, re-exported through Affinity.",
+  "tags": ["gsap", "svg", "line-drawing", "stagger", "hero"],
+  "scripts": ["https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"],
+  "styles": [],
+  "module": false
+}
