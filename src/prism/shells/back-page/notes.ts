@@ -181,6 +181,7 @@ export function write(
   speaker: { x: number; y: number; r: number },
   side: "blue" | "red",
   still: boolean,
+  signal: AbortSignal,
   hold = 0,
 ): Written {
   const id = `bp-n${++uid}`;
@@ -328,12 +329,16 @@ export function write(
   const done = new Promise<void>((r) => (resolve = r));
   let gone = false;
   let erasing = false;
+  let finishTimer = 0;
   const finish = () => {
     if (gone) return;
     gone = true;
+    clearTimeout(timer);
+    clearTimeout(finishTimer);
+    signal.removeEventListener("abort", finish);
     g.remove();
     space.taken = space.taken.filter((b) => b !== box2);
-    if (!crumbs.childElementCount || still) crumbs.remove();
+    if (!crumbs.childElementCount || still || signal.aborted) crumbs.remove();
     else
       crumbs
         .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, delay: 500, fill: "forwards" })
@@ -363,8 +368,9 @@ export function write(
     [...crumbs.children].forEach((c, i) =>
       c.animate([{ opacity: 0 }, { opacity: 0.5 }], { delay: 120 + i * 70, duration: 1, fill: "forwards" }),
     );
-    setTimeout(finish, eraseMs + 40);
+    finishTimer = window.setTimeout(finish, eraseMs + 40);
   };
   const timer = window.setTimeout(erase, eraseAt);
+  signal.addEventListener("abort", finish, { once: true });
   return { done, eraseAt, box: box2, rub: erase };
 }

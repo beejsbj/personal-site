@@ -63,6 +63,7 @@ class App {
   queue: Promise<unknown> = Promise.resolve();
   landAtEnd = false;
   busy = false;
+  private cancelDrag?: () => void;
   /** The book lying open. */
   bookKey: BookKey = "home";
 
@@ -86,6 +87,8 @@ class App {
     );
     this.root.replaceChildren(this.desk);
     this.book = new Book(this.desk, ctx.reducedMotion, this.copy.books.label);
+    if (!ctx.face) ctx.onMotionChange((reduced) => this.book.setReduced(reduced));
+    ctx.signal.addEventListener("abort", () => this.book.setReduced(true));
     this.desk.append(this.live);
     mountMicro(ctx, this.book, this.desk);
     mountSoldiers(ctx, this.book, this.desk);
@@ -108,6 +111,7 @@ class App {
 
   async start() {
     await fontsReady();
+    if (this.ctx.signal.aborted) return;
     this.book.layout(measure());
     const { ctx } = this;
     const first = this.build(this.route);
@@ -197,6 +201,7 @@ class App {
   }
 
   async goNow(route: Route) {
+    this.cancelDrag?.();
     // A writing refresh may add metadata stops while the book stays mounted.
     this.order = bookOrder(this.ctx.content, this.copy);
     this.paged.rank = rankOf(this.pagedRoute, this.order);
@@ -484,6 +489,19 @@ class App {
     let drag: { turn: ReturnType<Book["turn"]>; step: 1 | -1 } | null = null;
     let crossing: 1 | -1 | 0 = 0;
     let dx = 0;
+    // A scrubbed leaf has no automatic completion. Return it to the
+    // current view before accepting another gesture or route change.
+    const cancelDrag = () => {
+      start = null;
+      crossing = 0;
+      if (!drag) return;
+      drag.turn.cancel();
+      drag = null;
+      this.busy = false;
+    };
+    this.cancelDrag = cancelDrag;
+    this.ctx.onMotionChange(cancelDrag);
+    signal.addEventListener("abort", cancelDrag);
     main.addEventListener(
       "pointerdown",
       (event) => {
@@ -526,8 +544,9 @@ class App {
         const width = this.book.geo.pw * (this.book.geo.spread ? 1.3 : 0.95);
         const progress = (step > 0 ? -dx : dx) / width;
         const fast = Math.abs(dx) / Math.max(1, elapsed) > 0.45;
-        const commit = progress > 0.3 || (fast && progress > 0.05);
-        void turn.release(commit).then(() => {
+        const commit = event.type === "pointerup" && (progress > 0.3 || (fast && progress > 0.05));
+        // Once released, finish this turn before any queued reflow or route.
+        this.queue = turn.release(commit).then(() => {
           this.busy = false;
           if (commit) {
             this.view += step;
@@ -536,7 +555,7 @@ class App {
             this.announce();
           }
         });
-      } else if (crossing && Math.abs(dx) > 60) {
+      } else if (event.type === "pointerup" && crossing && Math.abs(dx) > 60) {
         const step = crossing;
         crossing = 0;
         this.turn(step);
@@ -547,6 +566,7 @@ class App {
 
     // a new window size re-writes the pages to fit
     let timer = 0;
+    signal.addEventListener("abort", () => clearTimeout(timer));
     addEventListener(
       "resize",
       () => {
@@ -560,6 +580,7 @@ class App {
   }
 
   relayout() {
+    this.cancelDrag?.();
     const geo: Geometry = measure();
     const before = this.book.geo;
     const firstPage = before.spread ? this.view * 2 : this.view;
