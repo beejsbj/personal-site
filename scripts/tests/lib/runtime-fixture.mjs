@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { extname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const fixturePost = (slug = "fixture-writing", extra = {}) => ({
@@ -105,7 +105,7 @@ export async function serveRuntimeFixture({
   const server = createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const candidate = resolve(staticRoot, `.${pathname}`);
-    if (candidate.startsWith(`${staticRoot}/`) || candidate === staticRoot) {
+    if (candidate.startsWith(`${staticRoot}${sep}`) || candidate === staticRoot) {
       const target =
         file(candidate) ??
         file(resolve(candidate, "index.html")) ??
