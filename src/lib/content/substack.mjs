@@ -77,7 +77,11 @@ export function createSubstackSource({
         (denied.has(slug) && gone(slug, walkStarted))
       )
         return access;
-      await cache.set(name, { id: crypto.randomUUID() }, { ttl: denialTtl });
+      await cache.set(
+        name,
+        { id: crypto.randomUUID(), firstSeen: now() },
+        { ttl: denialTtl },
+      );
       return await cache.get(name);
     } catch {
       return null;
@@ -131,7 +135,11 @@ export function createSubstackSource({
         denied.set(slug, Math.max(intent.at, denied.get(slug) ?? -Infinity));
         // A later walk can start while all the denial writes are stalled.
         // Do not trust its old receipt until the withdrawal has settled.
-        if (!(await cache.get(key(`settled:${intent.id}`)))) return null;
+        if (
+          !intent.recovered &&
+          !(await cache.get(key(`settled:${intent.id}`)))
+        )
+          return null;
       }
     } catch {
       return null;
@@ -152,15 +160,37 @@ export function createSubstackSource({
   let revision;
   const revisionId = (value) => value?.id ?? value;
   const changes = () => (cache ? cache.get(key("revision")) : revision);
-  async function changed() {
-    revision = crypto.randomUUID();
-    await cache?.set(key("revision"), revision, { ttl: denialTtl });
+  const reservationKey = (slug) =>
+    slug ? `withdrawing:${slug}` : "archive-withdrawing";
+  async function changed(next = crypto.randomUUID()) {
+    if (!cache) {
+      revision = next;
+      return;
+    }
+    // A resolved set need not have persisted the reservation. Every writer,
+    // including another denial, must preserve the old marker before replacing
+    // it. A failed handoff leaves the marker in place.
+    const previous = await changes();
+    if (previous?.withdrawing && previous.id) {
+      const name = key(reservationKey(previous.slug));
+      const covers = (entry) =>
+        entry?.id === previous.id || entry?.at >= previous.at;
+      if (!covers(await cache.get(name))) {
+        const { id, at = now() } = previous;
+        await cache.set(name, { id, at, recovered: true }, { ttl: denialTtl });
+        if (!covers(await cache.get(name))) throw uncertain();
+      }
+    }
+    await cache.set(key("revision"), next, {
+      ttl: next.withdrawing ? ttl : denialTtl,
+    });
   }
   async function verifyArchiveWithdrawal(observations) {
     const intent = await reservation("archive-withdrawing", observations);
     if (!intent) return;
     const denial = await cache.get(key("archive-denied"));
-    const committed = denial?.id === intent.id || denial?.at > intent.at;
+    const committed =
+      intent.recovered || denial?.id === intent.id || denial?.at > intent.at;
     if (!committed && !(await cache.get(key(`settled:${intent.id}`))))
       throw uncertain();
     const current = await publication();
@@ -219,8 +249,7 @@ export function createSubstackSource({
     // also protects older listings and bodies if every regular write fails.
     let reserved = false;
     try {
-      const part = slug ? `withdrawing:${slug}` : "archive-withdrawing";
-      await cache?.set(key(part), intent, { ttl: denialTtl });
+      await cache?.set(key(reservationKey(slug)), intent, { ttl: denialTtl });
       reserved = true;
     } catch {
       // Still try the independent records below.
@@ -228,11 +257,13 @@ export function createSubstackSource({
     // Stop reads spanning the change before exposing any record. New reads
     // can verify siblings even if the cache rejects every subsequent write.
     try {
-      const marker =
-        reserved && slug
-          ? { withdrawing: true, id: intent.id, slug }
-          : { withdrawing: true };
-      await cache?.set(key("revision"), marker, { ttl });
+      if (cache)
+        await changed({
+          withdrawing: true,
+          id: intent.id,
+          at: intent.at,
+          slug,
+        });
     } catch {
       // Still persist the independent denials on a best-effort cache.
     }
@@ -272,6 +303,7 @@ export function createSubstackSource({
     observations,
     requireComplete,
     refreshMissing = false,
+    firstSeen,
   ) {
     const started = began(snapshot);
     const cutoff = now() - denialWindow;
@@ -287,6 +319,7 @@ export function createSubstackSource({
             if (!gone(slug, started)) missing = true;
           },
         });
+        firstSeen?.set(slug, access?.firstSeen ?? -Infinity);
         if (!access || access.id !== snapshot.receipts?.[index])
           unresolved.add(slug);
       });
@@ -720,7 +753,9 @@ export function createSubstackSource({
         cursor = next;
       }
       const done = legacy ? page.length < limit : next === null;
-      if (discovered === 0 && !done)
+      // An advancing opaque cursor is progress even across empty or
+      // duplicate-only pages. Only offset arrays need a content check.
+      if (legacy && discovered === 0 && !done)
         throw new ContentUnavailable(
           "Substack archive pagination repeated a page.",
         );
@@ -739,7 +774,16 @@ export function createSubstackSource({
   async function checkFeed(snapshot, observations) {
     // RSS can never restore publication or clear an article tombstone.
     // Validate metadata without loading any cached article payloads.
-    const visible = await listedPosts(snapshot, observations, false);
+    // Fetch time alone does not make an old RSS item newer than an
+    // omission. A previously unknown slug can still appear in a later feed.
+    const firstSeen = new Map();
+    const visible = await listedPosts(
+      snapshot,
+      observations,
+      false,
+      false,
+      firstSeen,
+    );
     const current = await latestArchive(true);
     if (current?.tombstone || current?.pending) throw uncertain();
     return visible
@@ -748,7 +792,8 @@ export function createSubstackSource({
           !denied.has(slug) &&
           !(
             current &&
-            began(current) >= began(snapshot) &&
+            (began(current) >= began(snapshot) ||
+              began(current) >= firstSeen.get(slug)) &&
             omitted(current, slug)
           ),
       )

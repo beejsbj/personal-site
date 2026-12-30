@@ -2610,3 +2610,124 @@ test("a scoped revision alone withholds its article and keeps verified siblings"
     assert.ok(!result.entry);
   }
 });
+
+for (const middle of [[], [post("newest")]]) {
+  test(`an advancing cursor crosses a ${middle.length ? "duplicate" : "blank"} page`, async () => {
+    const f = fixture();
+    const pages = new Map([
+      [null, { posts: [post("newest")], nextCursor: "first" }],
+      ["first", { posts: middle, nextCursor: "second" }],
+      ["second", { posts: [post("oldest")], nextCursor: null }],
+    ]);
+    f.routes((url) => pages.get(url.searchParams.get("cursor")));
+    assert.deepEqual(
+      (await f.source.getArchive()).map((p) => p.slug),
+      ["newest", "oldest"],
+    );
+    assert.equal(f.requests.length, 3);
+  });
+}
+
+for (const peer of ["stale archive", "second denial"]) {
+  test(`a ${peer} cannot erase the only withdrawal marker`, async () => {
+    const f = fixture();
+    const rows = [post(), post("stable"), post("other")];
+    const listing = (url) =>
+      url.pathname === "/api/v1/archive" ? rows : post();
+    f.routes(listing);
+    const old = await f.source.getPost("hello");
+    const refresh = peer === "stale archive";
+    f.advance(refresh ? 300_001 : 1);
+    const started = Promise.withResolvers();
+    const page = Promise.withResolvers();
+    let walk;
+    if (refresh) {
+      f.routes(() => {
+        started.resolve();
+        return page.promise;
+      });
+      walk = f.fresh().getArchive();
+      await started.promise;
+      f.advance(1);
+    }
+    const prefix = `burooj-writing-v1:${origin}:`;
+    f.shared.delete(prefix + "body:hello");
+    const set = f.cache.set;
+    const paused = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    let waiting = 0;
+    f.cache.set = async (key, value, options) => {
+      if (refresh) {
+        if (key.endsWith(":revision") && value?.withdrawing)
+          await set(key, value, options);
+        return;
+      }
+      if (key.endsWith(":withdrawing:hello")) return;
+      if (/:(post|denied|access):hello$/.test(key)) {
+        if (++waiting === 3) paused.resolve();
+        await finish.promise;
+      }
+      return set(key, value, options);
+    };
+    f.routes((url) => (url.pathname === "/api/v1/archive" ? 503 : 403));
+    const denied = f.fresh().getPost("hello");
+    try {
+      if (refresh) assert.equal(await denied, null);
+      else await paused.promise;
+      assert.equal(f.shared.get(prefix + "revision").slug, "hello");
+      if (refresh) {
+        f.cache.set = set;
+        page.resolve(rows);
+      } else {
+        assert.equal(await f.fresh().getPost("other"), null);
+      }
+      f.routes(() => 503);
+      const expected = refresh ? ["stable", "other"] : ["stable"];
+      const slugs = (posts) => posts.map((p) => p.slug);
+      if (walk) assert.deepEqual(slugs(await walk), expected);
+      assert.deepEqual(slugs(await f.fresh().getArchive()), expected);
+      await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+      const prism = await f.source.getPrismWriting("hello");
+      assert.ok(!JSON.stringify(prism).includes(old.body));
+      assert.deepEqual(
+        prism.posts.map((p) => p.slug),
+        expected,
+      );
+    } finally {
+      f.cache.set = set;
+      page.resolve(rows);
+      finish.resolve();
+      await Promise.all([walk, denied]);
+    }
+    f.advance(300_001);
+    f.routes((url) => (url.pathname === "/api/v1/archive" ? rows : 503));
+    assert.equal((await f.fresh().getArchive()).length, 3);
+    await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+    f.routes(() => post("hello", { body_html: "<p>Restored</p>" }));
+    assert.equal((await f.source.getPost("hello")).body, "<p>Restored</p>");
+  });
+}
+
+test("a new RSS fetch cannot restore a previously confirmed post omitted by a peer", async () => {
+  const f = fixture();
+  f.routes((url) =>
+    url.pathname === "/api/v1/posts/changed" ? post("changed") : 503,
+  );
+  assert.ok(await f.source.getPost("changed"));
+  f.advance(1);
+  f.routes(() => [post("stable")]);
+  await expectStable(f.fresh().getArchive());
+  f.advance(3_600_001);
+  const feed = rss("changed").replace(
+    "</channel></rss>",
+    rss("recent").split("<channel>")[1],
+  );
+  f.routes((url) => (url.pathname === "/feed" ? feed : 503));
+  for (const reader of [f.source, f.fresh()]) {
+    assert.deepEqual(
+      (await reader.getPosts()).map((p) => p.slug),
+      ["recent"],
+    );
+    await assert.rejects(reader.getPost("changed"), ContentUnavailable);
+  }
+});
