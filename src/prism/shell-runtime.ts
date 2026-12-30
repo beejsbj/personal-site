@@ -5,6 +5,7 @@ import { kindOf } from "./routes";
 export { kindOf } from "./routes";
 import { createContentLoader, writingChanged } from "./content-client";
 import type { LensShell, Route, SiteContent } from "./shells/types";
+import { createShellMotion } from "./shell-motion";
 
 const SHELLS: Record<string, () => Promise<{ default: LensShell }>> = {
   "calling-card": () => import("./shells/calling-card/index"),
@@ -156,7 +157,7 @@ async function mount(lens: string) {
     const settled = document.documentElement.hasAttribute("data-prism-settled");
     active = { lens, shell, controller, content: data };
     root.dataset.shell = lens;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = createShellMotion(controller.signal);
     const listeners = new Set<(idle: boolean) => void>();
     const prismWatchers = new Set<(open: boolean) => void>();
     controller.signal.addEventListener("abort", () => {
@@ -170,13 +171,9 @@ async function mount(lens: string) {
       face: document.documentElement.hasAttribute("data-prism-face"),
       settled,
       get reducedMotion() {
-        return motion.matches;
+        return motion.reducedMotion;
       },
-      onMotionChange(listener) {
-        motion.addEventListener("change", () => listener(motion.matches), {
-          signal: controller.signal,
-        });
-      },
+      onMotionChange: motion.onMotionChange,
       signal: controller.signal,
       isIdle: () => document.documentElement.hasAttribute("data-prism-idle"),
       onIdleChange(listener) {
