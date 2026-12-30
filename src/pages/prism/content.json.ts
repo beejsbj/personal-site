@@ -199,10 +199,17 @@ export const GET: APIRoute = async ({ url }) => {
   }
   // The list read can itself cross the refresh boundary and withdraw
   // the article. Absence from an incomplete RSS fallback proves nothing.
-  if (writing.entry && (await revokedSince(writing.entry.slug, started))) {
-    writing.posts = writing.posts.filter((post) => post.slug !== slug);
-    delete writing.entry;
-    writing.entryStatus = "missing";
+  if (writing.entry) {
+    try {
+      if (await revokedSince(writing.entry.slug, started))
+        writing.entryStatus = "missing";
+    } catch {
+      writing.entryStatus = "unavailable";
+    }
+    if (writing.entryStatus !== "available") {
+      writing.posts = writing.posts.filter((post) => post.slug !== slug);
+      delete writing.entry;
+    }
   }
   return new Response(JSON.stringify({ ...base, writing }), {
     headers: {

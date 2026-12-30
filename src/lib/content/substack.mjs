@@ -50,7 +50,6 @@ export function createSubstackSource({
   // A denial must outlive both the 512-entry body cache and a later
   // successful body fetch. Only a newer complete walk restores list metadata.
   const denied = new Map();
-  const checked = new WeakMap();
   let lastComplete;
   const ttl = MAX_STALE / 1000;
   async function inBatches(items, fn) {
@@ -109,43 +108,18 @@ export function createSubstackSource({
         // The independent body tombstone still records this denial.
       }
     });
-    // Independent writers keep separate per-slug records. Publish only
-    // a change signal after writing them, never a replaceable list.
-    try {
-      await cache?.set(key("denials"), { id: crypto.randomUUID() }, { ttl });
-    } catch {
-      // Eviction also forces readers to recheck the independent records.
-      try {
-        await cache?.delete(key("denials"));
-      } catch {
-        // Local revocations still apply if shared cache is unavailable.
-      }
-    }
   }
   async function listedPosts(snapshot, requireComplete) {
     const started = began(snapshot);
     const cutoff = now() - MAX_STALE;
     for (const [slug, at] of denied) if (at <= cutoff) denied.delete(slug);
-    let signal;
-    try {
-      signal = await cache?.get(key("denials"));
-      if (cache && !signal) {
-        // A missing signal may have been evicted. A replacement forces
-        // every reader to check its own snapshot, even if it races a writer.
-        signal = { id: crypto.randomUUID() };
-        await cache.set(key("denials"), signal, { ttl });
-      }
-    } catch {
-      signal = undefined;
-    }
+    // A peer can persist a denial while global invalidation fails. Check
+    // the records themselves, including on warm snapshots and RSS reads.
     const unresolved = new Set();
-    if (cache && (!signal || checked.get(snapshot) !== signal.id)) {
-      // A warm list needs one signal lookup, independent of archive length.
-      // Recheck in small batches on change. Never memoize a failed lookup.
+    if (cache) {
       await inBatches(snapshot.value, async (post) => {
         if (!(await refreshDenial(post.slug))) unresolved.add(post.slug);
       });
-      if (!unresolved.size && signal) checked.set(snapshot, signal.id);
     }
     // A known denial is an exclusion. A failed lookup alone cannot
     // establish that a sitemap with this slug missing is complete.
@@ -156,8 +130,7 @@ export function createSubstackSource({
     }
     return snapshot.value.filter(
       (p) =>
-        (!signal || !unresolved.has(p.slug)) &&
-        (denied.get(p.slug) ?? -Infinity) < started,
+        !unresolved.has(p.slug) && (denied.get(p.slug) ?? -Infinity) < started,
     );
   }
   async function read(part) {
@@ -231,11 +204,19 @@ export function createSubstackSource({
     if (failure) throw failure;
     return value;
   }
+  // A peer may have omitted and then relisted this slug since its
+  // body was cached. New metadata cannot authorize old bytes.
+  const needsFreshBody = (entry) =>
+    entry &&
+    !entry.tombstone &&
+    lastComplete &&
+    began(entry) < began(lastComplete);
   async function cached(part, load, { stale = true } = {}) {
     if (pending.has(part)) return pending.get(part);
     const promise = (async () => {
       const slug = part.startsWith("post:") ? part.slice(5) : null;
-      const previous = await read(part);
+      const entry = await read(part);
+      const previous = slug && needsFreshBody(entry) ? undefined : entry;
       if (previous && !previous.tombstone && age(previous) < FRESH)
         return previous;
       try {
@@ -440,11 +421,12 @@ export function createSubstackSource({
         cursors.add(next);
         cursor = next;
       }
-      if (discovered === 0 && (page.length || next))
+      const done = legacy ? page.length < limit : next === null;
+      if (discovered === 0 && !done)
         throw new ContentUnavailable(
           "Substack archive pagination repeated a page.",
         );
-      if (legacy ? page.length < limit : next === null)
+      if (done)
         return [...result.values()].sort((a, b) =>
           b.data.date.localeCompare(a.data.date),
         );
@@ -459,10 +441,10 @@ export function createSubstackSource({
   async function visibleFeed(snapshot) {
     // RSS can never restore publication or clear an article tombstone.
     // Validate metadata without loading any cached article payloads.
-    await inBatches(snapshot.value, (post) => refreshDenial(post.slug));
+    const visible = await listedPosts(snapshot, false);
     if (age(snapshot) >= MAX_STALE)
       throw new ContentUnavailable("The fallback feed expired.");
-    return snapshot.value
+    return visible
       .filter(
         ({ slug }) =>
           !denied.has(slug) && !memory.get(`post:${slug}`)?.tombstone,
@@ -512,7 +494,8 @@ export function createSubstackSource({
   const omitted = (snapshot, slug) =>
     !snapshot.value.some((post) => post.slug === slug);
   async function revokedSince(slug, started) {
-    await refreshDenial(slug);
+    if (!(await refreshDenial(slug)))
+      throw new ContentUnavailable("Post access could not be verified.");
     return (
       (denied.get(slug) ?? -Infinity) >= started ||
       (lastComplete !== undefined &&
@@ -546,8 +529,9 @@ export function createSubstackSource({
       const before = denied.get(slug);
       let confirmed = false;
       const result = await cached(`post:${slug}`, async () => {
+        const prior = await read(`post:${slug}`);
         const wasRevoked =
-          denied.has(slug) || (await read(`post:${slug}`))?.tombstone;
+          denied.has(slug) || prior?.tombstone || needsFreshBody(prior);
         const onSite = new Set(posts.map((post) => post.slug));
         let full;
         try {

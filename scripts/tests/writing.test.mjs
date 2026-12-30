@@ -387,12 +387,13 @@ test("failed shared-cache invalidation cannot resurrect a revoked warm body", as
   await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
 });
 
-test("cache infrastructure failures still permit uncached source and warm fallback", async () => {
+test("an unavailable access cache cannot authorize cached bytes", async () => {
   const f = fixture({ cacheFailure: true });
-  const initial = await f.source.getPost("hello");
+  await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
   f.advance(300_001);
   f.routes(() => 500);
-  assert.deepEqual(await f.source.getPost("hello"), initial);
+  await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+  await assert.rejects(f.source.getArchive(), ContentUnavailable);
 });
 
 test("cold outages are explicit and malformed archive does not poison known-good data", async () => {
@@ -641,7 +642,6 @@ test("unknown URLs do not write cache tombstones", async () => {
     assert.equal(await f.source.getPost(`missing-${i}`), null);
   assert.deepEqual([...f.shared.keys()].sort(), [
     `burooj-writing-v1:${origin}:archive`,
-    `burooj-writing-v1:${origin}:denials`,
   ]);
 });
 
@@ -822,7 +822,7 @@ test("a denial during a paginated walk wins even if the walk finishes later", as
   );
 });
 
-test("long archives keep early revocations and avoid reading every article on warm lists", async () => {
+test("warm archives verify each denial without loading article bodies", async () => {
   const f = fixture();
   const entries = Array.from({ length: 540 }, (_, i) => post("entry-" + i));
   f.routes((url) => {
@@ -836,11 +836,13 @@ test("long archives keep early revocations and avoid reading every article on wa
   assert.equal(await peer.getPost("entry-0"), null);
   const ids = (posts) => posts.map((p) => p.slug);
   const expected = ids(entries.slice(1));
+  let bodyReads = 0;
   let reads = 0;
   let active = 0;
   let peak = 0;
   const get = f.cache.get;
   f.cache.get = async (key) => {
+    if (key.includes(":body:")) bodyReads++;
     reads++;
     peak = Math.max(peak, ++active);
     const result = await get(key);
@@ -854,10 +856,9 @@ test("long archives keep early revocations and avoid reading every article on wa
   );
   reads = 0;
   assert.deepEqual(ids(await f.source.getPosts()), expected);
-  assert.ok(
-    reads <= 2,
-    "a warm archive does not fetch one cache key per article",
-  );
+  assert.equal(bodyReads, 0);
+  assert.equal(reads, 2 * entries.length);
+  assert.ok(peak <= 16);
 });
 
 test("a transient marker read failure consults the tombstone and retries the same snapshot", async () => {
@@ -1031,12 +1032,12 @@ test("a late tombstone cannot uncover a warm body fetched before a second denial
   );
 });
 
-test("losing the shared signal cannot hide a denial from warm or cold lists", async () => {
+test("losing a shared denial marker cannot hide a denial from warm or cold lists", async () => {
   const f = fixture();
   await f.source.getPosts();
   f.routes(() => 404);
   assert.equal(await f.fresh().getPost("hello"), null);
-  f.shared.delete(`burooj-writing-v1:${origin}:denials`);
+  f.shared.delete(`burooj-writing-v1:${origin}:denied:hello`);
   for (const source of [f.source, f.fresh()])
     assert.deepEqual(await source.getPosts(), []);
 });
@@ -1090,7 +1091,7 @@ test("a pre-denial walk cannot outlast its revocation merely because its last pa
     await assert.rejects(source.getArchive(), ContentUnavailable);
 });
 
-test("a failed marker write remains blocked after a different denial replaces the signal", async () => {
+test("a failed marker write remains blocked after a second withdrawal", async () => {
   const f = fixture();
   const posts = [post(), post("second"), post("stable")];
   f.routes((url) => (url.pathname === "/api/v1/archive" ? posts : post()));
@@ -1174,7 +1175,7 @@ test("a body recheck cannot erase the only surviving evidence of a metadata deni
   assert.deepEqual(await f.fresh().getArchive(), []);
 });
 
-test("a stale archive may expire while its shared denial signal is being read", async () => {
+test("a stale archive may expire while its denial records are being read", async () => {
   const f = fixture();
   await f.source.getPosts();
   f.advance(3_599_999);
@@ -1182,7 +1183,7 @@ test("a stale archive may expire while its shared denial signal is being read", 
   const get = f.cache.get;
   f.cache.get = async (key) => {
     const value = await get(key);
-    if (key.endsWith(":denials")) f.advance(2);
+    if (key.endsWith(":denied:hello")) f.advance(2);
     return value;
   };
   await assert.rejects(f.source.getArchive(), ContentUnavailable);
@@ -1335,4 +1336,84 @@ test("RSS list validation reads no body payloads and cannot outlive the feed", a
     return value;
   };
   await assert.rejects(f.source.getPosts(), ContentUnavailable);
+});
+
+test("a later listing cannot reauthorize old article bytes after an unobserved omission", async () => {
+  const f = fixture();
+  f.routes((url) =>
+    url.pathname === "/api/v1/posts/changed" ? post("changed") : 503,
+  );
+  assert.ok(await f.source.getPost("changed"));
+  f.advance(1);
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive" ? [post("stable")] : 503,
+  );
+  const peer = f.fresh();
+  await peer.getArchive();
+  f.advance(300_001);
+  f.routes((url) =>
+    url.pathname === "/api/v1/archive"
+      ? [post("changed"), post("stable")]
+      : 503,
+  );
+  const cold = f.fresh();
+  await cold.getArchive();
+  for (const reader of [cold, peer, f.source])
+    await assert.rejects(reader.getPost("changed"), ContentUnavailable);
+  f.routes(() => post("changed", { body_html: "<p>Republished</p>" }));
+  assert.match((await cold.getPost("changed")).body, /Republished/);
+});
+
+test("unreadable denial records never authorize a warm body or RSS metadata", async () => {
+  const f = fixture();
+  assert.ok(await f.source.getPost("hello"));
+  f.advance(1);
+  f.shared.delete(`burooj-writing-v1:${origin}:body:hello`);
+  f.routes(() => 403);
+  assert.equal(await f.fresh().getPost("hello"), null);
+  const get = f.cache.get;
+  f.cache.get = async (key) => {
+    if (/:(post|denied):hello$/.test(key)) throw new Error("cache read failed");
+    return get(key);
+  };
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+  await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+  assert.deepEqual(await f.source.getPosts(), []);
+  await assert.rejects(f.source.getArchive(), ContentUnavailable);
+  f.advance(3_600_001);
+  await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
+});
+
+test("a stale change signal cannot overrule a committed per-article withdrawal", async () => {
+  const f = fixture();
+  assert.equal((await f.source.getArchive()).length, 1);
+  f.shared.set(`burooj-writing-v1:${origin}:denials`, { id: "stale" });
+  for (const op of ["set", "delete"]) {
+    const original = f.cache[op];
+    f.cache[op] = async (key, ...args) => {
+      if (key.endsWith(":denials")) throw new Error("signal unavailable");
+      return original(key, ...args);
+    };
+  }
+  f.advance(1);
+  f.routes(() => 403);
+  assert.equal(await f.fresh().getPost("hello"), null);
+  assert.deepEqual(await f.source.getPosts(), []);
+  assert.deepEqual(await f.source.getArchive(), []);
+});
+
+test("a duplicate-only final page completes a cursor or legacy walk", async () => {
+  for (const legacy of [false, true]) {
+    const f = fixture();
+    const first = Array.from({ length: 12 }, (_, i) => post("story-" + i));
+    let calls = 0;
+    f.routes(() => {
+      const posts = ++calls === 1 ? first : first.slice(-1);
+      return legacy
+        ? posts
+        : { posts, nextCursor: calls === 1 ? "last" : null };
+    });
+    assert.equal((await f.source.getArchive()).length, 12);
+    assert.equal(calls, 2);
+  }
 });
