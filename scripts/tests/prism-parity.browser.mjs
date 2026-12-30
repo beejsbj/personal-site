@@ -258,6 +258,14 @@ test(
           await pool(jobs);
         });
       }
+      if (server && ONLY !== "fixtures") {
+        const { checkWritingCovers } =
+          await import("./lib/writing-covers.browser.mjs");
+        await t.test(
+          "writing lists retain public destinations across cover and access changes",
+          () => checkWritingCovers(browser, server, LENSES),
+        );
+      }
     } finally {
       await browser.close();
       await server?.close();
