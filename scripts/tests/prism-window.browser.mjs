@@ -514,6 +514,62 @@ test(
   },
 );
 
+test(
+  "style guide keeps live Daylight specimens and the saved portfolio lens",
+  { skip, timeout: 120000 },
+  async (t) => {
+    const server = await serveRuntimeFixture();
+    t.after(() => server.close());
+    const browser = await launchChromium();
+    t.after(() => browser.close());
+    for (const lens of LENSES)
+      await t.test(lens, async (t) => {
+        const page = await browser.newPage({ reducedMotion: "reduce" });
+        t.after(() => page.close());
+        await page.goto(server.base + "/?lens=" + lens);
+        if (lens !== "daylight")
+          await page.waitForSelector("html[data-shell-ready]");
+        await page.goto(server.base + "/style-guide#controls");
+        await page.waitForSelector("[data-peek-now]");
+        assert.equal(
+          await page.locator("html").getAttribute("data-lens"),
+          "daylight",
+        );
+        assert.equal(
+          await page
+            .locator("#lens-shell > *, #prism-lure, #prism-stage")
+            .count(),
+          0,
+        );
+        for (const id of ["guide-welcome", "foundations", "controls"]) {
+          const target = page.locator("#" + id);
+          assert.equal(await target.count(), 1);
+          assert.ok(await target.isVisible());
+        }
+        await page.waitForFunction(() => {
+          const rect = document
+            .querySelector("#controls")
+            .getBoundingClientRect();
+          return rect.top >= -1 && rect.top < innerHeight;
+        });
+        assert.ok(await page.locator("[data-peek-now]").isDisabled());
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.waitForSelector("[data-peek-now]:enabled");
+        assert.equal(
+          await page.evaluate(() => localStorage.getItem("prism:lens")),
+          lens,
+        );
+        await page.goto(server.base + "/projects");
+        if (lens !== "daylight")
+          await page.waitForSelector("html[data-shell-ready]");
+        assert.equal(
+          await page.locator("html").getAttribute("data-lens"),
+          lens,
+        );
+      });
+  },
+);
+
 /** Listens to every AudioContext's output and notes every sound started:
  * when, and how far ahead of the audio clock it was set to sound. */
 function earsOn() {
