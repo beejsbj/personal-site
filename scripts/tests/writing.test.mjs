@@ -1266,3 +1266,73 @@ test("successive delayed writes on opposite keys cannot roll back a third denial
     );
   }
 });
+
+test("a complete archive omission supersedes a separately confirmed body, even on a different reader", async () => {
+  for (const cold of [false, true]) {
+    const f = fixture();
+    f.routes((url) =>
+      url.pathname === "/api/v1/posts/changed" ? post("changed") : 503,
+    );
+    assert.ok(await f.source.getPost("changed"));
+    f.advance(1);
+    f.routes((url) =>
+      url.pathname === "/api/v1/archive" ? [post("stable")] : 503,
+    );
+    const reader = cold ? f.fresh() : f.source;
+    assert.deepEqual(
+      (await reader.getArchive()).map((p) => p.slug),
+      ["stable"],
+    );
+    assert.equal(await reader.revokedSince("changed", 0), true);
+    f.advance(300_001);
+    f.routes((url) => (url.pathname === "/feed" ? rss("changed") : 503));
+    for (const source of [f.source, f.fresh()])
+      await assert.rejects(source.getPost("changed"), ContentUnavailable);
+    f.routes((url) =>
+      url.pathname === "/api/v1/posts/changed"
+        ? post("changed", { body_html: "<p>Fresh article.</p>" })
+        : 503,
+    );
+    assert.match((await reader.getPost("changed")).body, /Fresh article/);
+  }
+});
+
+test("an unresolved denial lookup cannot publish a partial sitemap", async () => {
+  const f = fixture();
+  f.routes(() => [post("changed"), post("stable")]);
+  const get = f.cache.get;
+  let failed = false;
+  f.cache.get = (key) => {
+    if (!failed && key.endsWith(":post:changed")) {
+      failed = true;
+      throw new Error("temporary lookup failure");
+    }
+    return get(key);
+  };
+  await assert.rejects(f.source.getArchive(), ContentUnavailable);
+  assert.deepEqual(
+    (await f.source.getArchive()).map((p) => p.slug),
+    ["changed", "stable"],
+  );
+});
+
+test("RSS list validation reads no body payloads and cannot outlive the feed", async () => {
+  const f = fixture();
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+  const reads = [];
+  const get = f.cache.get;
+  f.cache.get = async (key) => {
+    reads.push(key);
+    return get(key);
+  };
+  assert.equal((await f.source.getPosts()).length, 1);
+  assert.ok(!reads.some((key) => key.endsWith(":body:hello")));
+  f.advance(3_599_999);
+  f.routes(() => 503);
+  f.cache.get = async (key) => {
+    const value = await get(key);
+    if (key.endsWith(":post:hello")) f.advance(2);
+    return value;
+  };
+  await assert.rejects(f.source.getPosts(), ContentUnavailable);
+});

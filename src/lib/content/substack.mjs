@@ -51,6 +51,7 @@ export function createSubstackSource({
   // successful body fetch. Only a newer complete walk restores list metadata.
   const denied = new Map();
   const checked = new WeakMap();
+  let lastComplete;
   const ttl = MAX_STALE / 1000;
   async function inBatches(items, fn) {
     for (let i = 0; i < items.length; i += 16)
@@ -86,8 +87,7 @@ export function createSubstackSource({
       // The denial records protect readers even if eviction fails.
     }
   }
-  async function revoke(slugs) {
-    const at = now();
+  async function revoke(slugs, at = now()) {
     for (const slug of slugs)
       denied.set(slug, Math.max(at, denied.get(slug) ?? at));
     await inBatches([...slugs], async (slug) => {
@@ -122,7 +122,7 @@ export function createSubstackSource({
       }
     }
   }
-  async function listedPosts(snapshot) {
+  async function listedPosts(snapshot, requireComplete) {
     const started = began(snapshot);
     const cutoff = now() - MAX_STALE;
     for (const [slug, at] of denied) if (at <= cutoff) denied.delete(slug);
@@ -146,6 +146,13 @@ export function createSubstackSource({
         if (!(await refreshDenial(post.slug))) unresolved.add(post.slug);
       });
       if (!unresolved.size && signal) checked.set(snapshot, signal.id);
+    }
+    // A known denial is an exclusion. A failed lookup alone cannot
+    // establish that a sitemap with this slug missing is complete.
+    if (requireComplete) {
+      for (const slug of unresolved)
+        if ((denied.get(slug) ?? -Infinity) < started)
+          throw new ContentUnavailable("Archive access could not be verified.");
     }
     return snapshot.value.filter(
       (p) =>
@@ -269,9 +276,6 @@ export function createSubstackSource({
       pending.delete(part);
     }
   }
-  async function cachedValue(part, load, options) {
-    return (await cached(part, load, options)).value;
-  }
   async function text(path) {
     const url = new URL(path, base);
     let response;
@@ -349,12 +353,25 @@ export function createSubstackSource({
   // A partial walk cannot establish publication, but an explicit denial
   // takes effect immediately, even when the next page is unreachable.
   async function archive(previous = []) {
+    const started = now();
     const excluded = new Set();
     try {
       const posts = await walkArchive(excluded);
       const listed = new Set(posts.map((post) => post.slug));
       for (const post of previous)
         if (!listed.has(post.slug)) excluded.add(post.slug);
+      // Direct API reads during an outage may have no prior archive row.
+      // Check the bounded local cache without fetching shared payloads.
+      for (const [part, entry] of memory) {
+        if (
+          !part.startsWith("post:") ||
+          entry.tombstone ||
+          began(entry) > started
+        )
+          continue;
+        const slug = part.slice(5);
+        if (!listed.has(slug)) excluded.add(slug);
+      }
       return posts;
     } finally {
       // Persist revocations even for sitemap-only refreshes. Do not touch
@@ -439,32 +456,29 @@ export function createSubstackSource({
   async function feed(onSite) {
     return parseFeed(await text("/feed"), base, { onSite });
   }
-  async function visiblePosts(posts) {
+  async function visibleFeed(snapshot) {
     // RSS can never restore publication or clear an article tombstone.
-    const visible = await Promise.all(
-      posts.map(async (post) => {
-        await refreshDenial(post.slug);
-        return (
-          !denied.has(post.slug) &&
-          !(await read(`post:${post.slug}`))?.tombstone
-        );
-      }),
-    );
-    return posts.filter((_, i) => visible[i]);
+    // Validate metadata without loading any cached article payloads.
+    await inBatches(snapshot.value, (post) => refreshDenial(post.slug));
+    if (age(snapshot) >= MAX_STALE)
+      throw new ContentUnavailable("The fallback feed expired.");
+    return snapshot.value
+      .filter(
+        ({ slug }) =>
+          !denied.has(slug) && !memory.get(`post:${slug}`)?.tombstone,
+      )
+      .map(({ body, ...post }) => post);
   }
-  async function completeIndex() {
+  async function completeIndex(requireComplete = false) {
     const snapshot = await cached("archive", archive);
-    const posts = await listedPosts(snapshot);
+    const posts = await listedPosts(snapshot, requireComplete);
     // Shared reads can cross either freshness boundary.
     const elapsed = age(snapshot);
     if (elapsed >= MAX_STALE)
       throw new ContentUnavailable("Archive took too long to refresh.");
-    return {
-      posts,
-      // Keep explicit article rechecks possible for a listed but hidden slug.
-      listed: snapshot.value,
-      authoritative: elapsed < FRESH,
-    };
+    if (!lastComplete || began(snapshot) > began(lastComplete))
+      lastComplete = snapshot;
+    return { posts, snapshot, authoritative: elapsed < FRESH };
   }
   async function getIndex() {
     try {
@@ -479,11 +493,7 @@ export function createSubstackSource({
       )
         throw new ContentUnavailable(error.message, { cause: error });
       try {
-        const posts = await visiblePosts(
-          (await cachedValue("feed", () => feed())).map(
-            ({ body, ...post }) => post,
-          ),
-        );
+        const posts = await visibleFeed(await cached("feed", () => feed()));
         if (!posts.length)
           throw new ContentUnavailable(
             "The fallback feed contains no public posts.",
@@ -497,9 +507,18 @@ export function createSubstackSource({
   async function getPosts() {
     return (await getIndex()).posts;
   }
+  // Only a complete archive can establish an omission. RSS and a
+  // partial walk have no bearing on independently confirmed articles.
+  const omitted = (snapshot, slug) =>
+    !snapshot.value.some((post) => post.slug === slug);
   async function revokedSince(slug, started) {
     await refreshDenial(slug);
-    return (denied.get(slug) ?? -Infinity) >= started;
+    return (
+      (denied.get(slug) ?? -Infinity) >= started ||
+      (lastComplete !== undefined &&
+        began(lastComplete) >= started &&
+        omitted(lastComplete, slug))
+    );
   }
   async function getPost(slug) {
     if (!SLUG.test(slug ?? "")) return null;
@@ -512,12 +531,15 @@ export function createSubstackSource({
       if (error.cause instanceof SourceError) throw error;
       index = { posts: [], authoritative: false };
     }
-    const { posts, authoritative } = index;
-    if (authoritative && !index.listed.some((post) => post.slug === slug)) {
-      // Never allocate cache records for arbitrary never-seen URLs.
+    const { posts, snapshot, authoritative } = index;
+    if (snapshot && omitted(snapshot, slug)) {
+      // A different reader may have cached a body before the latest
+      // complete snapshot. Never allocate records for never-seen URLs.
       const previous = await read(`post:${slug}`);
-      if (previous && !previous.tombstone) await revoke([slug]);
-      return null;
+      if (previous && !previous.tombstone && began(previous) <= began(snapshot))
+        await revoke([slug], began(snapshot));
+      // Stale lists cannot rule out a new public article API response.
+      if (authoritative) return null;
     }
     await refreshDenial(slug);
     try {
@@ -594,7 +616,7 @@ export function createSubstackSource({
     }
   }
   // A recent feed is useful to readers, but cannot enumerate a sitemap.
-  const getArchive = async () => (await completeIndex()).posts;
+  const getArchive = async () => (await completeIndex(true)).posts;
   return { getPosts, getPost, getArchive, revokedSince };
 }
 
