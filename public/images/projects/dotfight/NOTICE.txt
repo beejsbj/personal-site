@@ -1,0 +1,8 @@
+Dotfight artwork and screenshots by beejsbj, under the accompanying MIT license.
+Original game by Dawood. Digital adaptation by Burooj Rashid.
+Source revision https://github.com/beejsbj/dotfight/tree/8f2c9c2569f115313131be4ba90199bc59502f46
+
+public/og.jpg
+docs/redesign/05-aiming.jpg
+docs/redesign/11-dawn-signed.jpg
+docs/redesign/13-drawer.jpg
