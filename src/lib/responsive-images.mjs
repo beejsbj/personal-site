@@ -7,6 +7,8 @@ export const variants = new Map([
   ["/images/projects/dayshaper.png", covers],
   ["/images/speedbreaker/hero.png", covers],
   ["/images/projects/dotfight/og.jpg", covers],
+  ["/images/projects/chat-scrobbler.png", covers],
+  ["/images/projects/emotitone.png", covers],
   ["/images/projects/conduit-market.jpg", [400, 670]],
   ["/images/projects/api3-ecosystem.jpg", covers],
   ["/images/projects/flashcards.png", covers],
