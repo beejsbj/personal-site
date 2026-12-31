@@ -77,11 +77,7 @@ export function createSubstackSource({
         (denied.has(slug) && gone(slug, walkStarted))
       )
         return access;
-      await cache.set(
-        name,
-        { id: crypto.randomUUID(), firstSeen: now() },
-        { ttl: denialTtl },
-      );
+      await cache.set(name, { id: crypto.randomUUID() }, { ttl: denialTtl });
       return await cache.get(name);
     } catch {
       return null;
@@ -91,11 +87,13 @@ export function createSubstackSource({
     if (!cache) return;
     // A walk that discovers a lost grant can predate the withdrawal.
     // Only a new walk started after that loss can issue a replacement.
-    // RSS can introduce an unknown item, but cannot replace a known grant.
+    // After a complete archive, RSS can only reuse existing grants.
     const listed = new Set(previous?.value?.map((post) => post.slug));
     const ids = new Map();
     await inBatches(entry.value, async ({ slug }) => {
-      const initialize = !listed.has(slug) || missing?.has(slug);
+      const initialize = entry.id
+        ? !listed.has(slug) || missing?.has(slug)
+        : !previous;
       const access = await receipt(
         slug,
         initialize,
@@ -316,13 +314,7 @@ export function createSubstackSource({
       await discardBody(slug);
     });
   }
-  async function listedPosts(
-    snapshot,
-    observations,
-    requireComplete,
-    missing,
-    firstSeen,
-  ) {
+  async function listedPosts(snapshot, observations, requireComplete, missing) {
     const started = began(snapshot);
     const cutoff = now() - denialWindow;
     for (const [slug, at] of denied) if (at <= cutoff) denied.delete(slug);
@@ -336,7 +328,6 @@ export function createSubstackSource({
             if (!gone(slug, started)) missing?.add(slug);
           },
         });
-        firstSeen?.set(slug, access?.firstSeen ?? -Infinity);
         if (!access || access.id !== snapshot.receipts?.[index])
           unresolved.add(slug);
       });
@@ -435,6 +426,12 @@ export function createSubstackSource({
           ? previous?.value?.map(({ slug }, i) => [slug, previous.since[i]])
           : [],
       );
+      // Only uninterrupted membership from the first complete list can
+      // corroborate RSS. Preserve this boundary independently of short-lived
+      // bodies and receipts. Losing a pointer is not a fresh start.
+      entry.firstArchive = previous?.firstArchive;
+      if (!previous && !lastComplete && !(await cache?.get(key("proposal"))))
+        entry.firstArchive = id;
       entry.since = entry.value.map(({ slug }) => prior.get(slug) ?? id);
       await authorize(entry, previous, missing);
     }
@@ -453,6 +450,7 @@ export function createSubstackSource({
     const current = await latestArchive();
     if (current && current.id !== previous?.id) {
       if (began(current) >= began(entry)) return reconcile(current, entry);
+      entry.firstArchive = undefined;
       entry.since.fill(id);
     }
     await cache.set(key("proposal"), id, { ttl: denialTtl });
@@ -788,32 +786,22 @@ export function createSubstackSource({
   async function feed(onSite) {
     return parseFeed(await text("/feed"), base, { onSite });
   }
-  async function checkFeed(snapshot, observations) {
-    // RSS can never restore publication or clear an article tombstone.
-    // Validate metadata without loading any cached article payloads.
-    // Fetch time alone does not make an old RSS item newer than an
-    // omission. A previously unknown slug can still appear in a later feed.
-    const firstSeen = new Map();
-    const visible = await listedPosts(
-      snapshot,
-      observations,
-      false,
-      undefined,
-      firstSeen,
+  // A fetched feed can predate a complete omission, even when the post has
+  // since returned. RSS may stand alone on a cold start. Once an archive
+  // exists, neither a new timestamp nor a cache miss proves continuity.
+  function allowsFeed(snapshot, slug) {
+    return (
+      !snapshot ||
+      (!!snapshot.firstArchive &&
+        membership(snapshot, slug) === snapshot.firstArchive)
     );
+  }
+  async function checkFeed(snapshot, observations) {
+    const visible = await listedPosts(snapshot, observations, false);
     const current = await latestArchive(true);
     if (current?.tombstone || current?.pending) throw uncertain();
     return visible
-      .filter(
-        ({ slug }) =>
-          !denied.has(slug) &&
-          !(
-            current &&
-            (began(current) >= began(snapshot) ||
-              began(current) >= firstSeen.get(slug)) &&
-            omitted(current, slug)
-          ),
-      )
+      .filter(({ slug }) => !denied.has(slug) && allowsFeed(current, slug))
       .map(({ body, ...post }) => post);
   }
   async function completeIndex(requireComplete = false, parent) {
@@ -976,15 +964,15 @@ export function createSubstackSource({
         `post:${slug}`,
         async () => {
           const prior = await read(`post:${slug}`);
+          const onSite = new Set(posts.map((post) => post.slug));
           const wasRevoked =
+            !onSite.has(slug) ||
             (archiveWithdrawal && !prior) ||
             !access ||
-            snapshot?.pending ||
+            !allowsFeed(snapshot, slug) ||
             denied.has(slug) ||
             prior?.tombstone ||
-            (prior && prior.publication !== context()) ||
-            absent;
-          const onSite = new Set(posts.map((post) => post.slug));
+            (prior && prior.publication !== context());
           let full;
           try {
             full = await json(`/api/v1/posts/${encodeURIComponent(slug)}`);

@@ -21,6 +21,12 @@ const post = (slug = "hello", extra = {}) => ({
 });
 const rss = (slug = "hello", body = "<p>Public feed content.</p>") =>
   `<rss><channel><item><title><![CDATA[Title ${slug}]]></title><link>${origin}/p/${slug}</link><pubDate>Wed, 01 Jan 2025 00:00:00 GMT</pubDate><content:encoded><![CDATA[${body}]]></content:encoded></item></channel></rss>`;
+function recentFeed(...slugs) {
+  return slugs
+    .map((slug) => rss(slug))
+    .join("")
+    .replaceAll("</channel></rss><rss><channel>", "");
+}
 function fixture({
   shared = new Map(),
   cacheFailure = false,
@@ -192,7 +198,7 @@ test("bad continuations never replace the complete archive or grant access via R
     f.advance(300001);
     f.routes((url) =>
       url.pathname === "/feed"
-        ? rss("recent")
+        ? recentFeed("recent", "hello")
         : url.searchParams.has("cursor")
           ? continuation
           : { posts: [post("first")], nextCursor: "again" },
@@ -209,7 +215,8 @@ test("bad continuations never replace the complete archive or grant access via R
       await assert.rejects(f.source.getArchive(), ContentUnavailable);
       assert.deepEqual(
         (await f.source.getPosts()).map((p) => p.slug),
-        ["recent"],
+        ["hello"],
+        "Only the continuously listed post is eligible during an outage",
       );
       await assert.rejects(f.source.getArchive(), ContentUnavailable);
     }
@@ -2713,29 +2720,101 @@ for (const peer of ["stale archive", "second denial"]) {
   });
 }
 
-test("a new RSS fetch cannot restore a previously confirmed post omitted by a peer", async () => {
-  const f = fixture();
+async function omittedByPeer(loss) {
+  const f = fixture({ expire: true });
   f.routes((url) =>
     url.pathname === "/api/v1/posts/changed" ? post("changed") : 503,
   );
   assert.ok(await f.source.getPost("changed"));
-  f.advance(1);
+  f.advance(loss === "receipt expiry" ? 23 * 3_600_000 : 1);
   f.routes(() => [post("stable")]);
   await expectStable(f.fresh().getArchive());
-  f.advance(3_600_001);
-  const feed = rss("changed").replace(
-    "</channel></rss>",
-    rss("recent").split("<channel>")[1],
-  );
-  f.routes((url) => (url.pathname === "/feed" ? feed : 503));
-  for (const reader of [f.source, f.fresh()]) {
-    assert.deepEqual(
-      (await reader.getPosts()).map((p) => p.slug),
-      ["recent"],
+  return f;
+}
+
+for (const loss of ["intact", "receipt miss", "receipt expiry"]) {
+  test(`RSS after omission cannot restore an absent summary (${loss})`, async () => {
+    const f = await omittedByPeer(loss);
+    f.advance(3_600_001);
+    const access = `burooj-writing-v1:${origin}:access:changed`;
+    const original = f.shared.get(access);
+    if (loss === "receipt miss") {
+      const get = f.cache.get;
+      f.cache.get = (key) => {
+        if (key !== access) return get(key);
+        f.cache.get = get;
+        return null;
+      };
+    }
+    const feed = recentFeed("changed", "recent", "stable");
+    f.routes((url) => (url.pathname === "/feed" ? feed : 503));
+    for (const reader of [f.source, f.fresh()]) {
+      const posts = await reader.getPosts();
+      assert.ok(
+        !posts.some(({ slug }) => slug === "changed"),
+        "no omitted summary",
+      );
+      await expectStable(posts);
+      assert.deepEqual(f.shared.get(access), original);
+    }
+    for (const reader of [f.source, f.fresh()])
+      await assert.rejects(reader.getPost("changed"), ContentUnavailable);
+    // No feed item can certify itself. The public post endpoint still can.
+    f.routes((url) =>
+      url.pathname === "/api/v1/posts/recent" ? post("recent") : 503,
     );
-    await assert.rejects(reader.getPost("changed"), ContentUnavailable);
-  }
-});
+    assert.equal((await f.fresh().getPost("recent")).slug, "recent");
+  });
+}
+
+for (const loss of ["body eviction", "body expiry", "publication eviction"]) {
+  test(`RSS after omission cannot supply relisted text (${loss})`, async () => {
+    const f = await omittedByPeer(loss);
+    f.advance(loss === "body expiry" ? 3_600_001 : 300_001);
+    if (loss === "body eviction")
+      assert.ok(f.shared.delete(`burooj-writing-v1:${origin}:body:changed`));
+    if (loss === "publication eviction") {
+      assert.ok(f.shared.delete(`burooj-writing-v1:${origin}:publication`));
+      assert.ok(f.shared.delete(`burooj-writing-v1:${origin}:body:changed`));
+    }
+    const replacement = post("changed", {
+      title: "New title",
+      body_html: "<p>New text</p>",
+    });
+    const feed = recentFeed("changed", "stable");
+    f.routes((url) =>
+      url.pathname === "/api/v1/archive"
+        ? [replacement, post("stable")]
+        : url.pathname === "/feed"
+          ? feed
+          : 503,
+    );
+    assert.equal((await f.fresh().getArchive())[0].data.title, "New title");
+    for (const reader of [f.fresh(), f.source]) {
+      await assert.rejects(reader.getPost("changed"), ContentUnavailable);
+      const prism = await reader.getPrismWriting("changed");
+      assert.equal(prism.entry, undefined);
+      await expectStable(prism.posts);
+    }
+    // Further walks must preserve the interruption. A late feed still
+    // cannot supply its old title or body.
+    f.advance(300_001);
+    await f.fresh().getArchive();
+    f.advance(3_600_001);
+    f.routes((url) => (url.pathname === "/feed" ? feed : 503));
+    if (loss === "publication eviction")
+      await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
+    else await expectStable(f.fresh().getPosts());
+    await assert.rejects(f.fresh().getPost("changed"), ContentUnavailable);
+    f.routes((url) =>
+      url.pathname === "/api/v1/posts/changed" ? replacement : 503,
+    );
+    assert.equal(
+      (await f.fresh().getPost("changed")).body,
+      replacement.body_html,
+    );
+  });
+}
 
 for (const state of [
   "pending",
@@ -2820,10 +2899,7 @@ for (const state of [
       // An expired listing may fall back to RSS, but the feed cannot
       // create a replacement grant for the missing article.
       f.advance(3_600_001);
-      const feed = rss().replace(
-        "</channel></rss>",
-        rss("stable").split("<channel>")[1],
-      );
+      const feed = recentFeed("hello", "stable");
       f.routes((url) => (url.pathname === "/feed" ? feed : 503));
       await expectStable(f.fresh().getPosts());
       await assert.rejects(f.source.getPost("hello"), ContentUnavailable);

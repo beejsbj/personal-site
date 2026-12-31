@@ -144,9 +144,7 @@ test("Prism checks the whole response across the final article lookup", async (t
       const { started, release } = pauseRead(
         t,
         (key) =>
-          key === revision &&
-          server.requests.at(-1) === (expired ? "/feed" : path) &&
-          ++reads === 3,
+          key === revision && server.requests.at(-1) === path && ++reads === 3,
       );
       const pending = server.fetch(url);
       try {

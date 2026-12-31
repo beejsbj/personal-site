@@ -50,8 +50,10 @@ pretending `getCollection()` is live.
 
 The adapter pages through the public archive API (12 posts per page, following opaque cursors) and fetches
 an article body only when requested. These Substack JSON APIs are undocumented
-and can change. The official RSS feed is a limited recent-post/body fallback;
-it is never used to populate the sitemap, and an RSS body can be a public preview.
+and can change. The official RSS feed can supply recent posts and public previews
+on a cold start. Once a complete archive is known, only posts listed continuously
+since that first snapshot can use RSS. Newly added or relisted posts depend on
+the archive and article APIs. RSS never populates the sitemap.
 Only posts confirmed public by the API are rendered in full. Images remain
 hotlinked; forms, scripts, executable embeds and Substack chrome are removed.
 

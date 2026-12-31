@@ -50,6 +50,17 @@ test("built writing routes render natively and update without rebuilding", async
   const upstream = fixture.requests;
   const get = (path) => fixture.fetch(path);
   try {
+    // Without a known archive the reader can still use the public feed.
+    fixture.state.outage = true;
+    fixture.state.feed =
+      "<rss><channel><item><title>Recent</title><link>https://buroojs.substack.com/p/recent</link><pubDate>Wed, 01 Jan 2025 00:00:00 GMT</pubDate></item></channel></rss>";
+    assert.match(
+      await (await get("/writing/")).text(),
+      /href="\/writing\/recent"/,
+    );
+    assert.deepEqual(upstream, ["/api/v1/archive", "/feed"]);
+    fixture.state.outage = false;
+    const start = upstream.length;
     const initial = await Promise.all([get("/writing"), get("/writing")]);
     let response = initial[0];
     await initial[1].text();
@@ -65,14 +76,14 @@ test("built writing routes render natively and update without rebuilding", async
       response.headers.get("vercel-cdn-cache-control"),
       "public, max-age=60",
     );
-    assert.equal(upstream.length, 1, "index does not fetch every body");
+    assert.equal(upstream.length - start, 1, "index does not fetch every body");
     let api = await (await get("/prism/content.json")).json();
     const ownProjects = api.projects.length;
     assert.ok(ownProjects > 0);
     assert.equal(api.writing.entry, undefined);
     assert.equal(api.writing.posts.length, 2);
     assert.equal(
-      upstream.length,
+      upstream.length - start,
       1,
       "shared content index is also metadata-only",
     );
@@ -106,7 +117,7 @@ test("built writing routes render natively and update without rebuilding", async
       /href="https:\/\/buroojs\.substack\.com\/about">source about/,
     );
     assert.match(body, /href="\/writing\/other#ss-part">other/);
-    assert.equal(upstream.length, 2);
+    assert.equal(upstream.length - start, 2);
     api = await (await get("/prism/content.json?writing=hello")).json();
     assert.equal(api.writing.entry.slug, "hello");
     assert.equal(api.writing.entryStatus, "available");
@@ -191,6 +202,8 @@ test("built writing routes render natively and update without rebuilding", async
     assert.equal((await get("/writing/page-27")).status, 200);
     assert.equal((await get("/writing/page-14")).status, 404);
     fixture.advance(3_600_001);
+    const recent = fixture.state.feed;
+    fixture.state.feed = undefined;
     fixture.state.outage = true;
     response = await get("/writing");
     assert.equal(response.status, 503);
@@ -213,12 +226,12 @@ test("built writing routes render natively and update without rebuilding", async
     assert.equal(api.writing.entryStatus, "unavailable");
     assert.equal(api.writing.entry, undefined);
     assert.equal(api.projects.length, ownProjects);
-    fixture.state.feed =
-      "<rss><channel><item><title>Recent</title><link>https://buroojs.substack.com/p/recent</link><pubDate>Wed, 01 Jan 2025 00:00:00 GMT</pubDate></item></channel></rss>";
-    assert.match(
-      await (await get("/writing/")).text(),
-      /href="\/writing\/recent"/,
-    );
+    fixture.state.feed = recent;
+    // The complete archive omitted this RSS-only slug. A new feed
+    // response cannot overturn the omission.
+    response = await get("/writing/");
+    assert.equal(response.status, 503);
+    assert.doesNotMatch(await response.text(), /href="\/writing\/recent"/);
     response = await get("/writing/sitemap.xml");
     assert.equal(response.status, 503);
     assert.equal(response.headers.get("cache-control"), "no-store");
