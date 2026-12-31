@@ -281,17 +281,31 @@ export function createSubstackSource({
     } catch {
       // Still persist the independent denials on a best-effort cache.
     }
-    const writes = await Promise.allSettled(
+    await Promise.allSettled(
       records.map(async ([part, record]) => {
         await cache?.set(key(part), record, { ttl: denialTtl });
         await changed();
       }),
     );
-    // Only a failed write needs separate completion evidence. Never clear
-    // another writer's reservation by updating the shared target in place.
-    if (reserved && writes.some((write) => write.status === "rejected")) {
+    // A resolved write is not proof of storage. After the attempts finish,
+    // check the same record readers use before adding a separate marker.
+    // Never release another writer's reservation.
+    if (reserved) {
       try {
-        await cache?.set(key(`settled:${intent.id}`), true, { ttl: denialTtl });
+        const proof = await cache.get(
+          key(slug ? `denied:${slug}` : "archive-denied"),
+        );
+        if (
+          slug
+            ? Number.isFinite(proof) && proof >= intent.at
+            : proof?.id === intent.id
+        )
+          return;
+      } catch {
+        // Missing proof and an unavailable read both need the marker.
+      }
+      try {
+        await cache.set(key(`settled:${intent.id}`), true, { ttl: denialTtl });
       } catch {
         // The reservation still excludes the affected content.
       }
@@ -807,7 +821,12 @@ export function createSubstackSource({
   async function checkFeed(snapshot, observations) {
     const visible = await listedPosts(snapshot, observations, false);
     const current = await latestArchive(true);
-    if (!current?.firstArchive || !current.value) throw uncertain();
+    if (
+      !current?.firstArchive ||
+      !current.value ||
+      age(current) >= denialWindow
+    )
+      throw uncertain();
     // No cache history is indistinguishable from an expired omission.
     // A feed can corroborate a title and date, never establish them alone.
     const listed = new Map(
@@ -815,12 +834,15 @@ export function createSubstackSource({
         .filter((_, i) => current.since[i] === current.firstArchive)
         .map(({ slug, data }) => [slug, data]),
     );
+    // RSS pubDate omits the archive's fractional seconds. Truncate both
+    // UTC timestamps, since rounding could match a different second.
+    const second = (iso) => Math.floor(Date.parse(iso) / 1000);
     return visible.filter(({ slug, data }) => {
       const prior = listed.get(slug);
       return (
         !denied.has(slug) &&
         prior?.title === data.title &&
-        prior.date === data.date
+        second(prior.date) === second(data.date)
       );
     });
   }

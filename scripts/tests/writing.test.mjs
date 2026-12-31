@@ -452,6 +452,59 @@ test("RSS only confirms listed metadata and never bypasses an API denial", async
   assert.equal(denied.requests.length, 1);
 });
 
+test("RSS matches the exact UTC second, never a nearby second or changed title", async () => {
+  const f = fixture();
+  const date = "2025-01-01T00:00:00.718Z";
+  f.routes(() => [
+    post("hello", { post_date: date }),
+    post("earlier", { post_date: "2024-12-31T23:59:59.999Z" }),
+    post("later", { post_date: "2025-01-01T00:00:01.000Z" }),
+    post("renamed", { post_date: date, title: "Replacement" }),
+  ]);
+  await f.source.getArchive();
+  f.advance(3_600_001);
+  f.routes((url) =>
+    url.pathname === "/feed"
+      ? recentFeed("hello", "earlier", "later", "renamed")
+      : 503,
+  );
+  const reader = f.fresh();
+  const posts = await reader.getPosts();
+  assert.deepEqual(
+    posts.map((p) => p.slug),
+    ["hello"],
+  );
+  assert.equal(posts[0].body, undefined);
+  await assert.rejects(reader.getArchive(), ContentUnavailable);
+  await assert.rejects(reader.getPost("hello"), ContentUnavailable);
+});
+
+test("fresh RSS cannot keep an unrefreshed archive history alive for 24 hours", async () => {
+  const f = fixture();
+  await f.source.getArchive();
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+  f.advance(24 * 3_600_000 - 1);
+  assert.equal((await f.source.getPosts())[0].slug, "hello");
+  f.advance(1);
+  await assert.rejects(f.source.getPosts(), ContentUnavailable);
+  await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
+});
+
+test("a confirmed article 404 needs no per-attempt settlement marker", async () => {
+  const f = fixture();
+  await f.source.getArchive();
+  f.advance(300_001);
+  f.routes((url) => (url.pathname === "/api/v1/posts/unknown" ? 404 : 503));
+  assert.equal(await f.source.getPost("unknown"), null);
+  const keys = [...f.shared.keys()];
+  assert.equal(
+    keys.some((k) => k.includes(":settled:")),
+    false,
+  );
+  assert.equal(await f.fresh().getPost("unknown"), null);
+  assert.deepEqual([...f.shared.keys()].sort(), keys.sort());
+});
+
 test("unsafe slugs never trigger upstream requests and canonical source stays fixed", async () => {
   const f = fixture();
   for (const slug of ["../secrets", "x?admin=1", "x/#bad", "", "x".repeat(201)])
@@ -2371,6 +2424,41 @@ test("a committed article reservation protects siblings even if every following 
   f.routes(() => 503);
   await expectStable(f.source.getPosts());
   await expectStable(f.fresh().getArchive());
+});
+
+test("silently dropped archive tombstones require a new complete walk before recovery", async () => {
+  const f = fixture({ expire: true });
+  const original = await f.source.getPost("hello");
+  f.advance(300_001);
+  const set = f.cache.set;
+  f.cache.set = async (key, value, options) => {
+    if (
+      key.endsWith(":archive-denied") ||
+      (key.endsWith(":publication") && value.tombstone)
+    )
+      return;
+    await set(key, value, options);
+  };
+  f.routes(() => 403);
+  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  f.cache.set = set;
+  f.advance(1);
+  f.routes(() => 503);
+  await assert.rejects(f.source.getPosts(), ContentUnavailable);
+  await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+  const replacement = post("hello", {
+    title: "Replacement",
+    body_html: "<p>Updated.</p>",
+  });
+  f.routes((url) => (url.pathname === "/api/v1/archive" ? [replacement] : 503));
+  assert.equal((await f.fresh().getArchive())[0].data.title, replacement.title);
+  assert.equal((await f.source.getPosts())[0].data.title, replacement.title);
+  await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+  assert.equal((await f.fresh().getPrismWriting("hello")).entry, undefined);
+  f.routes(() => replacement);
+  const current = await f.fresh().getPost("hello");
+  assert.notEqual(current.body, original.body);
+  assert.equal(current.body, replacement.body_html);
 });
 
 test("a new publication cannot settle a pending archive-wide denial", async () => {
