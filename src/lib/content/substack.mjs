@@ -326,8 +326,12 @@ export function createSubstackSource({
             if (!gone(slug, started)) missing?.add(slug);
           },
         });
-        if (!access || access.id !== snapshot.receipts?.[index])
-          unresolved.add(slug);
+        const recorded = snapshot.receipts?.[index];
+        // A miss during publication can leave this slot empty even when
+        // the live receipt is intact. Only a fresh walk can fill the gap.
+        if (recorded === null && access && !gone(slug, started))
+          missing?.add(slug);
+        if (!access || access.id !== recorded) unresolved.add(slug);
       });
     }
     if (missing?.size) return;
@@ -711,7 +715,7 @@ export function createSubstackSource({
         // A missing or expired continuation invalidates the walk, not the
         // publication. Keep first-page failures and permission denials distinct.
         if (
-          cursor &&
+          pageNumber > 0 &&
           error instanceof SourceError &&
           [400, 404, 410].includes(error.status)
         )

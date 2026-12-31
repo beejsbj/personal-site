@@ -2756,6 +2756,53 @@ test("complete cache expiry cannot turn an omitted post into a new RSS publicati
   assert.equal((await cold.getPost("hello")).slug, "hello");
 });
 
+for (const status of [400, 404, 410]) {
+  test(`legacy offset ${status} keeps the complete snapshot and direct articles`, async () => {
+    const f = fixture();
+    const first = Array.from({ length: 12 }, (_, i) => post(`post-${i}`));
+    let next = [post()];
+    f.routes((url) => {
+      if (url.pathname === "/api/v1/posts/hello") return post();
+      if (url.pathname !== "/api/v1/archive") return 503;
+      return url.searchParams.get("offset") === "12" ? next : first;
+    });
+    const complete = await f.source.getArchive();
+    assert.equal(complete.length, 13);
+    f.advance(300_001);
+    next = status;
+    assert.deepEqual(await f.source.getArchive(), complete);
+    assert.deepEqual(await f.fresh().getPosts(), complete);
+    assert.equal((await f.fresh().getPost("hello")).body, post().body_html);
+    f.advance(3_299_999);
+    await assert.rejects(f.source.getArchive(), ContentUnavailable);
+    next = 403;
+    await assert.rejects(f.fresh().getPost("hello"), ContentUnavailable);
+  });
+}
+
+test("a missing snapshot receipt requires a new walk despite a live grant", async () => {
+  const f = fixture();
+  const rows = [post("changed"), post("stable")];
+  f.routes(() => rows);
+  assert.equal((await f.source.getArchive()).length, 2);
+  f.advance(300_001);
+  const get = f.cache.get;
+  let missed = false;
+  f.cache.get = (key) => {
+    if (!missed && key.endsWith(":access:changed")) {
+      missed = true;
+      return null;
+    }
+    return get(key);
+  };
+  let walks = 0;
+  f.routes(() => (++walks === 1 ? rows : [rows[1]]));
+  await expectStable(f.source.getArchive());
+  assert.equal(walks, 2);
+  await expectStable(f.fresh().getPosts());
+  assert.equal(walks, 2);
+});
+
 test("a missing cursor page preserves only the previous complete archive until expiry", async () => {
   for (const status of [404, 410]) {
     const f = fixture();
