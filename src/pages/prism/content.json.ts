@@ -15,14 +15,12 @@ import {
   getTextPage,
   getUpdates,
   getWritingPage,
-  getPosts,
-  getPost,
   labDetail,
   labHasPage,
   updateId,
 } from "../../lib/portfolio";
 import { resolveLink } from "../../lib/rules";
-import { formatDate, writingHeaders } from "../../lib/writing";
+import { formatDate, getPrismWriting, writingHeaders } from "../../lib/writing";
 import type { WritingEntry } from "../../lib/writing";
 import type {
   SiteContent,
@@ -179,21 +177,20 @@ export const GET: APIRoute = async ({ url }) => {
   });
   const base = await authored;
   const writing: WritingContent = { posts: [], status: "unavailable" };
-  try {
-    writing.posts = (await getPosts()).map(summary);
-    writing.status = "available";
-  } catch {
-    /* Other portfolio routes remain usable during source outages. */
-  }
   const slug = url.searchParams.get("writing");
-  if (slug !== null) {
-    try {
-      const entry = await getPost(slug);
-      writing.entryStatus = entry ? "available" : "missing";
-      if (entry) writing.entry = { ...summary(entry), html: entry.body ?? "" };
-    } catch {
-      writing.entryStatus = "unavailable";
+  if (slug !== null) writing.entryStatus = "unavailable";
+  try {
+    const { posts, entry } = await getPrismWriting(slug);
+    if (posts) {
+      writing.posts = posts.map(summary);
+      writing.status = "available";
     }
+    if (entry) {
+      writing.entry = { ...summary(entry), html: entry.body ?? "" };
+      writing.entryStatus = "available";
+    } else if (entry === null) writing.entryStatus = "missing";
+  } catch {
+    // Other portfolio routes stay usable when Writing cannot be verified.
   }
   return new Response(JSON.stringify({ ...base, writing }), {
     headers: {

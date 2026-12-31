@@ -35,9 +35,23 @@ function entry(post: {
 export async function getPosts(): Promise<WritingEntry[]> {
   return (await (await getSource()).getPosts()).map(entry);
 }
+export async function getArchive(): Promise<WritingEntry[]> {
+  return (await (await getSource()).getArchive()).map(entry);
+}
 export async function getPost(slug: string): Promise<WritingEntry | null> {
   const post = await (await getSource()).getPost(slug);
   return post ? entry(post) : null;
+}
+
+export async function getPrismWriting(slug: string | null): Promise<{
+  posts?: WritingEntry[];
+  entry?: WritingEntry | null;
+}> {
+  const result = await (await getSource()).getPrismWriting(slug);
+  return {
+    posts: result.posts?.map(entry),
+    entry: result.entry && entry(result.entry),
+  };
 }
 
 // Revalidate HTML quickly; data freshness and bounded outage fallback are
