@@ -858,6 +858,7 @@ test("warm archives verify each denial without loading article bodies", async ()
   const expected = ids(entries.slice(1));
   let bodyReads = 0;
   let reservations = 0;
+  let grants = 0;
   let reads = 0;
   let active = 0;
   let peak = 0;
@@ -866,6 +867,7 @@ test("warm archives verify each denial without loading article bodies", async ()
     if (key.includes(":body:")) bodyReads++;
     if (key.includes(":withdrawing:") || key.endsWith(":archive-withdrawing"))
       reservations++;
+    else if (key.includes(":access:")) grants++;
     else reads++;
     peak = Math.max(peak, ++active);
     const result = await get(key);
@@ -879,10 +881,13 @@ test("warm archives verify each denial without loading article bodies", async ()
   );
   reads = 0;
   reservations = 0;
+  grants = 0;
   assert.deepEqual(ids(await f.source.getPosts()), expected);
   assert.equal(reservations, 2 * (1 + entries.length));
   assert.equal(bodyReads, 0);
-  assert.equal(reads, 6 + 3 * entries.length);
+  // Recheck the grant beside each reservation at the snapshot boundary.
+  assert.equal(grants, 2 * entries.length);
+  assert.equal(reads, 6 + 2 * entries.length);
   assert.ok(peak <= 16);
 });
 
@@ -2731,3 +2736,103 @@ test("a new RSS fetch cannot restore a previously confirmed post omitted by a pe
     await assert.rejects(reader.getPost("changed"), ContentUnavailable);
   }
 });
+
+for (const state of [
+  "pending",
+  "completed",
+  "completed during an older walk",
+]) {
+  test(`a delayed revision cannot restore a withdrawal (${state})`, async () => {
+    const completed = state !== "pending";
+    const f = fixture();
+    const rows = [post(), post("stable"), post("other")];
+    f.routes((url) => (url.pathname === "/api/v1/archive" ? rows : post()));
+    const old = await f.source.getPost("hello");
+    f.advance(300_001);
+    const page = Promise.withResolvers();
+    let earlier;
+    if (state === "completed during an older walk") {
+      const fetching = Promise.withResolvers();
+      f.routes(() => {
+        fetching.resolve();
+        return page.promise;
+      });
+      earlier = f.fresh().getArchive();
+      await fetching.promise;
+      f.advance(1);
+    }
+    f.routes((url) => (url.pathname === "/api/v1/archive" ? 503 : 403));
+
+    // Hold an unrelated writer after it has read the previous revision.
+    const delayed = pauseWrite(
+      f,
+      (key, value) => key.endsWith(":revision") && value.slug === "other",
+    );
+    const other = f.fresh().getPost("other");
+    const paused = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    let denied;
+    try {
+      assert.match(await Promise.race([delayed.started, other]), /:revision$/);
+      const set = f.cache.set;
+      let count = 0;
+      f.cache.set = async (key, value, options) => {
+        if (key.endsWith(":withdrawing:hello")) return;
+        if (/:(post|access|denied):hello$/.test(key)) {
+          if (completed) return;
+          if (++count === 3) paused.resolve();
+          await release.promise;
+        }
+        return set(key, value, options);
+      };
+      denied = f.fresh().getPost("hello");
+      if (completed) assert.equal(await denied, null);
+      else await paused.promise;
+      assert.equal(
+        f.shared.get(`burooj-writing-v1:${origin}:revision`).slug,
+        "hello",
+      );
+      f.cache.set = set;
+      delayed.release();
+      assert.equal(await other, null);
+
+      f.routes(() => 503);
+      if (earlier) {
+        page.resolve(rows);
+        await checkOmission(earlier);
+      }
+      await checkOmission(f.fresh().getArchive());
+      for (const reader of [f.source, f.fresh()]) {
+        await expectStable(reader.getPosts());
+        await assert.rejects(reader.getPost("hello"), ContentUnavailable);
+        const prism = await reader.getPrismWriting("hello");
+        assert.ok(!prism.entry);
+        assert.ok(!JSON.stringify(prism).includes(old.body));
+        await expectStable(prism.posts);
+      }
+    } finally {
+      release.resolve();
+      delayed.release();
+      page.resolve(rows);
+      await Promise.all([denied, other, earlier?.catch(() => {})]);
+    }
+    if (completed) {
+      // An expired listing may fall back to RSS, but the feed cannot
+      // create a replacement grant for the missing article.
+      f.advance(3_600_001);
+      const feed = rss().replace(
+        "</channel></rss>",
+        rss("stable").split("<channel>")[1],
+      );
+      f.routes((url) => (url.pathname === "/feed" ? feed : 503));
+      await expectStable(f.fresh().getPosts());
+      await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+    }
+    f.advance(300_001);
+    f.routes((url) => (url.pathname === "/api/v1/archive" ? rows : 503));
+    assert.equal((await f.fresh().getArchive()).length, 3);
+    await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
+    f.routes(() => post("hello", { body_html: "<p>Fresh.</p>" }));
+    assert.equal((await f.source.getPost("hello")).body, "<p>Fresh.</p>");
+  });
+}

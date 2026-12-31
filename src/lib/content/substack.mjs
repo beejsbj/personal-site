@@ -87,11 +87,21 @@ export function createSubstackSource({
       return null;
     }
   }
-  async function authorize(entry, walkStarted) {
+  async function authorize(entry, previous, missing) {
     if (!cache) return;
+    // A walk that discovers a lost grant can predate the withdrawal.
+    // Only a new walk started after that loss can issue a replacement.
+    // RSS can introduce an unknown item, but cannot replace a known grant.
+    const listed = new Set(previous?.value?.map((post) => post.slug));
     const ids = new Map();
     await inBatches(entry.value, async ({ slug }) => {
-      ids.set(slug, (await receipt(slug, true, walkStarted))?.id ?? null);
+      const initialize = !listed.has(slug) || missing?.has(slug);
+      const access = await receipt(
+        slug,
+        initialize,
+        entry.id ? entry.started : undefined,
+      );
+      ids.set(slug, access?.id ?? null);
     });
     entry.receipts = entry.value.map(({ slug }) => ids.get(slug));
   }
@@ -108,6 +118,11 @@ export function createSubstackSource({
   ) {
     const access = await receipt(slug, initialize);
     if (!cache) return access;
+    // A lost reservation can invalidate a reader by removing the grant
+    // alone. Include the receipt in the same final check as reservations.
+    const grant = key(`access:${slug}`);
+    if (access?.id && observations && !observations.has(grant))
+      observations.set(grant, access.id);
     if (!access?.id) onMissing?.();
     let failed = false;
     let recorded = -Infinity;
@@ -244,26 +259,29 @@ export function createSubstackSource({
     throw uncertain();
   }
   async function recordDenials(intent, records, slug) {
-    // Reserve the target before invalidating readers. Another writer may
-    // advance the revision, but it cannot clear this withdrawal. The timestamp
-    // also protects older listings and bodies if every regular write fails.
+    if (!cache) return changed();
+    // A set can resolve without storing anything. A delayed writer can
+    // then replace the shared marker without ever seeing it. Revoke the
+    // old grant before publishing that marker if the reservation is lost.
+    const name = key(reservationKey(slug));
     let reserved = false;
     try {
-      await cache?.set(key(reservationKey(slug)), intent, { ttl: denialTtl });
-      reserved = true;
+      await cache.set(name, intent, { ttl: denialTtl });
+      reserved = (await cache.get(name))?.id === intent.id;
     } catch {
-      // Still try the independent records below.
+      // Treat an unverified reservation as missing.
+    }
+    if (!reserved) {
+      try {
+        await cache.delete(key(slug ? `access:${slug}` : "publication"));
+      } catch {
+        // Still try the marker and independent denial records.
+      }
     }
     // Stop reads spanning the change before exposing any record. New reads
     // can verify siblings even if the cache rejects every subsequent write.
     try {
-      if (cache)
-        await changed({
-          withdrawing: true,
-          id: intent.id,
-          at: intent.at,
-          slug,
-        });
+      await changed({ withdrawing: true, id: intent.id, at: intent.at, slug });
     } catch {
       // Still persist the independent denials on a best-effort cache.
     }
@@ -302,21 +320,20 @@ export function createSubstackSource({
     snapshot,
     observations,
     requireComplete,
-    refreshMissing = false,
+    missing,
     firstSeen,
   ) {
     const started = began(snapshot);
     const cutoff = now() - denialWindow;
     for (const [slug, at] of denied) if (at <= cutoff) denied.delete(slug);
     const unresolved = new Set();
-    let missing = false;
     if (cache) {
       await inBatches(Array.from(snapshot.value.keys()), async (index) => {
         const { slug } = snapshot.value[index];
         const access = await refreshDenial(slug, {
           observations,
           onMissing() {
-            if (!gone(slug, started)) missing = true;
+            if (!gone(slug, started)) missing?.add(slug);
           },
         });
         firstSeen?.set(slug, access?.firstSeen ?? -Infinity);
@@ -324,7 +341,7 @@ export function createSubstackSource({
           unresolved.add(slug);
       });
     }
-    if (refreshMissing && missing) return;
+    if (missing?.size) return;
     const visible = snapshot.value.filter(
       ({ slug }) => !unresolved.has(slug) && !gone(slug, started),
     );
@@ -403,7 +420,7 @@ export function createSubstackSource({
   // After changing the pointer it must still own the proposal before it can
   // fill that one private slot. A delayed pointer update can only select an
   // empty slot, and no delayed payload write can replace a peer's bytes.
-  async function publishArchive(entry, previous) {
+  async function publishArchive(entry, previous, missing) {
     const id = crypto.randomUUID();
     entry.id = id;
     if (!entry.tombstone) {
@@ -419,7 +436,7 @@ export function createSubstackSource({
           : [],
       );
       entry.since = entry.value.map(({ slug }) => prior.get(slug) ?? id);
-      await authorize(entry, entry.started);
+      await authorize(entry, previous, missing);
     }
     if (entry.tombstone) {
       lastComplete = entry;
@@ -479,7 +496,7 @@ export function createSubstackSource({
   async function write(part, value, started, previous, context) {
     const entry = { at: now(), value, started };
     if (part === "archive") {
-      let current = await publishArchive(entry, previous);
+      let current = await publishArchive(entry, previous, context);
       if (current?.pending && current.id === entry.id) {
         // A competing proposal can leave our pointer selected but empty.
         // Only its owner retries, once, using a new walk. Filling the old
@@ -495,7 +512,7 @@ export function createSubstackSource({
       return current;
     }
 
-    if (part === "feed") await authorize(entry);
+    if (part === "feed") await authorize(entry, await latestArchive(true));
     entry.publication = context;
     remember(part, entry);
     try {
@@ -781,7 +798,7 @@ export function createSubstackSource({
       snapshot,
       observations,
       false,
-      false,
+      undefined,
       firstSeen,
     );
     const current = await latestArchive(true);
@@ -802,13 +819,14 @@ export function createSubstackSource({
   async function completeIndex(requireComplete = false, parent) {
     let snapshot = await cached("archive", archive);
     for (let attempt = 0; attempt < 2; attempt++) {
+      const missing = attempt === 0 ? new Set() : undefined;
       const { posts, head } = await verified(
         async (observations) => ({
           posts: await listedPosts(
             snapshot,
             observations,
             requireComplete,
-            attempt === 0,
+            missing,
           ),
           head: await publication(),
         }),
@@ -817,7 +835,7 @@ export function createSubstackSource({
       if (!posts) {
         // Receipts may expire between two successful five-minute refreshes.
         // Only a new complete walk can replace missing access proof.
-        snapshot = await cached("archive", archive, undefined, true);
+        snapshot = await cached("archive", archive, () => missing, true);
         continue;
       }
       if (head?.id === snapshot.id) {
