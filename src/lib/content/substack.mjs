@@ -87,13 +87,11 @@ export function createSubstackSource({
     if (!cache) return;
     // A walk that discovers a lost grant can predate the withdrawal.
     // Only a new walk started after that loss can issue a replacement.
-    // After a complete archive, RSS can only reuse existing grants.
+    // RSS only reuses existing grants. It cannot establish public access.
     const listed = new Set(previous?.value?.map((post) => post.slug));
     const ids = new Map();
     await inBatches(entry.value, async ({ slug }) => {
-      const initialize = entry.id
-        ? !listed.has(slug) || missing?.has(slug)
-        : !previous;
+      const initialize = entry.id && (!listed.has(slug) || missing?.has(slug));
       const access = await receipt(
         slug,
         initialize,
@@ -510,7 +508,8 @@ export function createSubstackSource({
       return current;
     }
 
-    if (part === "feed") await authorize(entry, await latestArchive(true));
+    if (part === "feed-index")
+      await authorize(entry, await latestArchive(true));
     entry.publication = context;
     remember(part, entry);
     try {
@@ -534,7 +533,7 @@ export function createSubstackSource({
     }
   }
   // Check again before committing a body or falling back to stale bytes.
-  // Another reader may have observed a denial while the API or RSS was pending.
+  // Another reader may have observed a denial while the API was pending.
   async function loadBody(slug, load) {
     const before = denied.get(slug);
     let value, failure;
@@ -709,8 +708,13 @@ export function createSubstackSource({
       try {
         response = await json(`/api/v1/archive?${params}`);
       } catch (error) {
-        // A rejected cursor invalidates this walk without revoking the archive.
-        if (cursor && error instanceof SourceError && error.status === 400)
+        // A missing or expired continuation invalidates the walk, not the
+        // publication. Keep first-page failures and permission denials distinct.
+        if (
+          cursor &&
+          error instanceof SourceError &&
+          [400, 404, 410].includes(error.status)
+        )
           throw new ContentUnavailable(error.message, { cause: error });
         throw error;
       }
@@ -783,26 +787,38 @@ export function createSubstackSource({
       "Substack archive pagination did not terminate.",
     );
   }
-  async function feed(onSite) {
-    return parseFeed(await text("/feed"), base, { onSite });
-  }
-  // A fetched feed can predate a complete omission, even when the post has
-  // since returned. RSS may stand alone on a cold start. Once an archive
-  // exists, neither a new timestamp nor a cache miss proves continuity.
-  function allowsFeed(snapshot, slug) {
-    return (
-      !snapshot ||
-      (!!snapshot.firstArchive &&
-        membership(snapshot, slug) === snapshot.firstArchive)
-    );
+  async function feed() {
+    // Never cache RSS bodies or descriptions as article content.
+    return parseFeed(await text("/feed"), base).map(({ id, slug, data }) => ({
+      id,
+      slug,
+      data: {
+        title: data.title,
+        date: data.date,
+        canonical: data.canonical,
+        description: "",
+      },
+    }));
   }
   async function checkFeed(snapshot, observations) {
     const visible = await listedPosts(snapshot, observations, false);
     const current = await latestArchive(true);
-    if (current?.tombstone || current?.pending) throw uncertain();
-    return visible
-      .filter(({ slug }) => !denied.has(slug) && allowsFeed(current, slug))
-      .map(({ body, ...post }) => post);
+    if (!current?.firstArchive || !current.value) throw uncertain();
+    // No cache history is indistinguishable from an expired omission.
+    // A feed can corroborate a title and date, never establish them alone.
+    const listed = new Map(
+      current.value
+        .filter((_, i) => current.since[i] === current.firstArchive)
+        .map(({ slug, data }) => [slug, data]),
+    );
+    return visible.filter(({ slug, data }) => {
+      const prior = listed.get(slug);
+      return (
+        !denied.has(slug) &&
+        prior?.title === data.title &&
+        prior.date === data.date
+      );
+    });
   }
   async function completeIndex(requireComplete = false, parent) {
     let snapshot = await cached("archive", archive);
@@ -857,8 +873,8 @@ export function createSubstackSource({
         throw new ContentUnavailable(error.message, { cause: error });
       try {
         const latest = await latestArchive(true);
-        if (latest?.tombstone || latest?.pending) throw uncertain();
-        const fallback = await cached("feed", () => feed());
+        if (!latest?.firstArchive || !latest.value) throw uncertain();
+        const fallback = await cached("feed-index", feed);
         const posts = await verified(
           (observations) => checkFeed(fallback, observations),
           parent,
@@ -963,35 +979,11 @@ export function createSubstackSource({
       const result = await cached(
         `post:${slug}`,
         async () => {
-          const prior = await read(`post:${slug}`);
+          // RSS can carry text from a previous version of the same slug.
+          // Only the article endpoint can supply a new body. cached() may
+          // still reuse a confirmed body within its original stale window.
           const onSite = new Set(posts.map((post) => post.slug));
-          const wasRevoked =
-            !onSite.has(slug) ||
-            (archiveWithdrawal && !prior) ||
-            !access ||
-            !allowsFeed(snapshot, slug) ||
-            denied.has(slug) ||
-            prior?.tombstone ||
-            (prior && prior.publication !== context());
-          let full;
-          try {
-            full = await json(`/api/v1/posts/${encodeURIComponent(slug)}`);
-          } catch (error) {
-            if (
-              wasRevoked ||
-              (error instanceof SourceError &&
-                error.status < 500 &&
-                error.status !== 429)
-            )
-              throw error;
-            // Feed bodies can be previews. Render only the actual public bytes
-            // present; never infer a full or paid post from RSS metadata.
-            const fallback = (await feed(onSite)).find(
-              (entry) => entry.slug === slug,
-            );
-            if (!fallback?.body) throw error;
-            return fallback;
-          }
+          const full = await json(`/api/v1/posts/${encodeURIComponent(slug)}`);
           if (!full || full.slug !== slug || !published(full)) {
             throw new SourceError(
               "This post is no longer publicly available.",
@@ -1026,7 +1018,7 @@ export function createSubstackSource({
       // This guard belongs outside the shared promise. A denial can arrive
       // during cache.set, and callers joining that write must check it too.
       // Only a direct, successful API retry can confirm an already-known
-      // denial in the same clock tick. Cached and RSS results cannot.
+      // denial in the same clock tick. Cached results cannot.
       const check = await postAccess(slug, began(result));
       if (check.revoked) {
         const at = denied.get(slug);

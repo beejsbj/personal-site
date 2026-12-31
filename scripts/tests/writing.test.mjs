@@ -144,7 +144,16 @@ test("repeated full archive pages terminate instead of exhausting function time"
       : 500,
   );
   await assert.rejects(f.source.getPosts(), ContentUnavailable);
-  assert.equal(f.requests.length, 3);
+  assert.deepEqual(
+    f.requests.map((href) => {
+      const url = new URL(href);
+      return [url.pathname, url.searchParams.get("offset")];
+    }),
+    [
+      ["/api/v1/archive", null],
+      ["/api/v1/archive", "12"],
+    ],
+  );
 });
 
 test("cursor pagination follows short pages, escapes tokens and respects exclusions", async () => {
@@ -423,11 +432,20 @@ test("cold outages are explicit and malformed archive does not poison known-good
   assert.equal((await f.source.getPosts()).length, 1);
 });
 
-test("RSS is a recent-public-content fallback and never bypasses an API denial", async () => {
+test("RSS only confirms listed metadata and never bypasses an API denial", async () => {
   const f = fixture();
-  f.routes((url) => (url.pathname === "/feed" ? rss() : 500));
-  assert.equal((await f.source.getPosts()).length, 1);
-  assert.match((await f.source.getPost("hello")).body, /Public feed content/);
+  assert.equal((await f.source.getArchive()).length, 1);
+  f.advance(3_600_001);
+  const old = rss().replace(
+    "<pubDate>",
+    "<description>Old summary</description><pubDate>",
+  );
+  f.routes((url) => (url.pathname === "/feed" ? old : 500));
+  const [summary] = await f.source.getPosts();
+  assert.equal(summary.slug, "hello");
+  assert.equal(summary.data.description, "");
+  assert.equal(summary.body, undefined);
+  await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
   const denied = fixture();
   denied.routes((url) => (url.pathname === "/feed" ? rss() : 403));
   await assert.rejects(denied.source.getPosts(), ContentUnavailable);
@@ -590,16 +608,12 @@ test("source-relative links resolve to Substack; local and on-site links stay lo
   );
   check((await api.source.getPost("hello")).body);
 
-  // The RSS fallback is held to the same link contract as the API body.
-  const feed = fixture();
-  feed.routes((url) =>
-    url.pathname === "/api/v1/archive"
-      ? [post(), post("other")]
-      : url.pathname === "/feed"
-        ? rss("hello", body)
-        : 500,
+  // The standalone feed parser keeps the same sanitisation contract.
+  check(
+    parseFeed(rss("hello", body), origin, {
+      onSite: new Set(["hello", "other"]),
+    })[0].body,
   );
-  check((await feed.source.getPost("hello")).body);
   // Without a known index the fallback cannot claim an on-site route.
   const parsed = parseFeed(rss("hello", body), origin)[0].body;
   assert.match(parsed, new RegExp(`href="${origin}/about">about`));
@@ -1288,6 +1302,8 @@ test("losing a shared denial marker cannot hide a denial from warm or cold lists
 test("a successful article recheck cannot republish old RSS metadata", async () => {
   const f = fixture();
   let article = 404;
+  assert.equal((await f.source.getArchive()).length, 1);
+  f.advance(3_600_001);
   f.routes((url) =>
     url.pathname === "/api/v1/archive"
       ? 500
@@ -1562,6 +1578,8 @@ test("an unresolved denial lookup cannot publish a partial sitemap", async () =>
 
 test("RSS list validation reads no body payloads and cannot outlive the feed", async () => {
   const f = fixture();
+  assert.equal((await f.source.getArchive()).length, 1);
+  f.advance(3_600_001);
   f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
   const reads = [];
   const get = f.cache.get;
@@ -1756,6 +1774,8 @@ test("an older walk cannot overwrite a newer omission", async () => {
 
 test("RSS cached after a denial cannot restore a withdrawal at the one-hour cutoff", async () => {
   const f = fixture({ expire: true });
+  assert.equal((await f.source.getArchive()).length, 1);
+  f.advance(3_600_001);
   f.routes((url) => (url.pathname === "/api/v1/posts/hello" ? 404 : 503));
   assert.equal(await f.source.getPost("hello"), null);
   f.advance(3_000_000);
@@ -2021,7 +2041,7 @@ test("a cursor 400 preserves the previous archive's deadline and first-page with
   await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
 });
 
-test("a cold cursor 400 allows RSS for readers only and cannot undo an archive denial", async () => {
+test("a cold cursor 400 allows direct public articles but cannot undo an archive denial", async () => {
   const f = fixture();
   let status = 400;
   f.routes((url) => {
@@ -2031,10 +2051,7 @@ test("a cold cursor 400 allows RSS for readers only and cannot undo an archive d
     return { posts: [post("partial")], nextCursor: "expired" };
   });
   await assert.rejects(f.source.getArchive(), ContentUnavailable);
-  assert.deepEqual(
-    (await f.source.getPosts()).map((p) => p.slug),
-    ["recent"],
-  );
+  await assert.rejects(f.source.getPosts(), ContentUnavailable);
   await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
   assert.match((await f.source.getPost("recent")).body, /Hello world/);
   status = 403;
@@ -2717,6 +2734,118 @@ for (const peer of ["stale archive", "second denial"]) {
     await assert.rejects(f.source.getPost("hello"), ContentUnavailable);
     f.routes(() => post("hello", { body_html: "<p>Restored</p>" }));
     assert.equal((await f.source.getPost("hello")).body, "<p>Restored</p>");
+  });
+}
+
+test("complete cache expiry cannot turn an omitted post into a new RSS publication", async () => {
+  const f = fixture({ expire: true });
+  assert.ok(await f.source.getPost("hello"));
+  f.advance(300_001);
+  f.routes(() => [post("stable")]);
+  await expectStable(f.fresh().getArchive());
+  f.advance(24 * 3_600_000 + 1);
+  f.routes((url) => (url.pathname === "/feed" ? rss() : 503));
+  const cold = f.fresh();
+  await assert.rejects(cold.getPosts(), ContentUnavailable);
+  await assert.rejects(cold.getPost("hello"), ContentUnavailable);
+  await assert.rejects(cold.getArchive(), ContentUnavailable);
+  const prism = await cold.getPrismWriting("hello");
+  assert.equal(prism.entry, undefined);
+  assert.equal(prism.posts, undefined);
+  f.routes((url) => (url.pathname === "/api/v1/posts/hello" ? post() : 503));
+  assert.equal((await cold.getPost("hello")).slug, "hello");
+});
+
+test("a missing cursor page preserves only the previous complete archive until expiry", async () => {
+  for (const status of [404, 410]) {
+    const f = fixture();
+    f.routes(() => [post("stable"), post("withdrawn")]);
+    assert.equal((await f.source.getArchive()).length, 2);
+    f.advance(300_001);
+    f.routes((url) =>
+      url.searchParams.has("cursor")
+        ? status
+        : {
+            posts: [
+              post("partial"),
+              post("withdrawn", { audience: "only_paid" }),
+            ],
+            nextCursor: "missing",
+          },
+    );
+    await expectStable(f.source.getArchive());
+    await expectStable(f.fresh().getPosts());
+    f.advance(3_299_999);
+    await assert.rejects(f.source.getArchive(), ContentUnavailable);
+    f.routes(() => status);
+    await assert.rejects(f.fresh().getPosts(), ContentUnavailable);
+  }
+});
+
+for (const cause of ["article 404", "interrupted exclusion"]) {
+  test(`RSS cannot restore withdrawn content after ${cause} expires`, async () => {
+    const f = fixture({ expire: true });
+    const stable = post("stable");
+    f.routes(() => [post(), stable]);
+    assert.equal((await f.source.getArchive()).length, 2);
+    f.advance(300_001);
+    if (cause === "article 404") {
+      f.routes((url) =>
+        url.pathname === "/api/v1/archive" ? [post(), stable] : 404,
+      );
+      assert.equal(await f.fresh().getPost("hello"), null);
+    } else {
+      f.routes((url) =>
+        url.searchParams.has("cursor")
+          ? 503
+          : {
+              posts: [post("hello", { audience: "only_paid" })],
+              nextCursor: "more",
+            },
+      );
+    }
+    await expectStable(f.fresh().getArchive());
+
+    // Keep the archive live while the independent denial records expire.
+    const replacement = post("hello", {
+      title: "Replacement",
+      body_html: "<p>New text.</p>",
+    });
+    const old = recentFeed("hello", "stable").replace(
+      "Public feed content.",
+      "Withdrawn text",
+    );
+    f.routes((url) =>
+      url.pathname === "/api/v1/archive"
+        ? [replacement, stable]
+        : url.pathname === "/feed"
+          ? old
+          : 503,
+    );
+    for (const elapsed of [300_001, 23 * 3_600_000, 3_600_000]) {
+      f.advance(elapsed);
+      assert.equal((await f.fresh().getArchive())[0].data.title, "Replacement");
+    }
+    assert.equal(
+      await f.cache.get(`burooj-writing-v1:${origin}:denied:hello`),
+      undefined,
+    );
+    await assert.rejects(f.fresh().getPost("hello"), ContentUnavailable);
+    const prism = await f.fresh().getPrismWriting("hello");
+    assert.equal(prism.entry, undefined);
+    await expectStable(prism.posts);
+
+    // An RSS summary must not put the previous title back either.
+    f.advance(3_600_001);
+    f.routes((url) => (url.pathname === "/feed" ? old : 503));
+    await expectStable(f.fresh().getPosts());
+    f.routes((url) =>
+      url.pathname === "/api/v1/posts/hello" ? replacement : 503,
+    );
+    assert.equal(
+      (await f.fresh().getPost("hello")).body,
+      replacement.body_html,
+    );
   });
 }
 

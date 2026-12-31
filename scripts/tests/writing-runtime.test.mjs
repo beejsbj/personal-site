@@ -50,15 +50,17 @@ test("built writing routes render natively and update without rebuilding", async
   const upstream = fixture.requests;
   const get = (path) => fixture.fetch(path);
   try {
-    // Without a known archive the reader can still use the public feed.
+    // A cold instance cannot tell an expired withdrawal from a first visit.
     fixture.state.outage = true;
-    fixture.state.feed =
+    const recent =
       "<rss><channel><item><title>Recent</title><link>https://buroojs.substack.com/p/recent</link><pubDate>Wed, 01 Jan 2025 00:00:00 GMT</pubDate></item></channel></rss>";
-    assert.match(
-      await (await get("/writing/")).text(),
-      /href="\/writing\/recent"/,
-    );
-    assert.deepEqual(upstream, ["/api/v1/archive", "/feed"]);
+    fixture.state.feed = recent;
+    const cold = await get("/writing/");
+    assert.equal(cold.status, 503);
+    assert.equal(cold.headers.get("cache-control"), "no-store");
+    assert.doesNotMatch(await cold.text(), /href="\/writing\/recent"/);
+    assert.deepEqual(upstream, ["/api/v1/archive"]);
+    fixture.state.feed = undefined;
     fixture.state.outage = false;
     const start = upstream.length;
     const initial = await Promise.all([get("/writing"), get("/writing")]);
@@ -202,8 +204,6 @@ test("built writing routes render natively and update without rebuilding", async
     assert.equal((await get("/writing/page-27")).status, 200);
     assert.equal((await get("/writing/page-14")).status, 404);
     fixture.advance(3_600_001);
-    const recent = fixture.state.feed;
-    fixture.state.feed = undefined;
     fixture.state.outage = true;
     response = await get("/writing");
     assert.equal(response.status, 503);

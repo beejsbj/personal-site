@@ -50,10 +50,11 @@ pretending `getCollection()` is live.
 
 The adapter pages through the public archive API (12 posts per page, following opaque cursors) and fetches
 an article body only when requested. These Substack JSON APIs are undocumented
-and can change. The official RSS feed can supply recent posts and public previews
-on a cold start. Once a complete archive is known, only posts listed continuously
-since that first snapshot can use RSS. Newly added or relisted posts depend on
-the archive and article APIs. RSS never populates the sitemap.
+and can change. During an archive outage the official RSS feed can confirm recent
+titles and dates only when they match a retained, uninterrupted archive listing.
+An empty cache cannot distinguish a first visit from an expired withdrawal. In
+that case the index waits for a complete archive. A public article can still load
+directly through the article API. RSS never supplies an article body or sitemap.
 Only posts confirmed public by the API are rendered in full. Images remain
 hotlinked; forms, scripts, executable embeds and Substack chrome are removed.
 
