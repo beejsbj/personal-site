@@ -287,28 +287,22 @@ export function createSubstackSource({
         await changed();
       }),
     );
-    // A resolved write is not proof of storage. After the attempts finish,
-    // check the same record readers use before adding a separate marker.
-    // Never release another writer's reservation.
-    if (reserved) {
+    if (!reserved) return;
+    // A single eviction of archive-denied must not make a finished
+    // withdrawal look pending again. Keep proof for this reservation only.
+    // Avoid a key per ordinary article 404 when its denial was stored.
+    if (slug) {
       try {
-        const proof = await cache.get(
-          key(slug ? `denied:${slug}` : "archive-denied"),
-        );
-        if (
-          slug
-            ? Number.isFinite(proof) && proof >= intent.at
-            : proof?.id === intent.id
-        )
-          return;
+        const proof = await cache.get(key(`denied:${slug}`));
+        if (Number.isFinite(proof) && proof >= intent.at) return;
       } catch {
         // Missing proof and an unavailable read both need the marker.
       }
-      try {
-        await cache.set(key(`settled:${intent.id}`), true, { ttl: denialTtl });
-      } catch {
-        // The reservation still excludes the affected content.
-      }
+    }
+    try {
+      await cache.set(key(`settled:${intent.id}`), true, { ttl: denialTtl });
+    } catch {
+      // The reservation still excludes the affected content.
     }
   }
   async function revoke(slugs, at = now()) {
@@ -806,17 +800,7 @@ export function createSubstackSource({
     );
   }
   async function feed() {
-    // Never cache RSS bodies or descriptions as article content.
-    return parseFeed(await text("/feed"), base).map(({ id, slug, data }) => ({
-      id,
-      slug,
-      data: {
-        title: data.title,
-        date: data.date,
-        canonical: data.canonical,
-        description: "",
-      },
-    }));
+    return parseFeed(await text("/feed"), base, { metadataOnly: true });
   }
   async function checkFeed(snapshot, observations) {
     const visible = await listedPosts(snapshot, observations, false);
@@ -1127,7 +1111,7 @@ export function createSubstackSource({
 
 /** RSS fallback exposes exactly the public content: it does not establish an
  * uncapped archive, free audience status, or completeness of a post body. */
-export function parseFeed(xml, origin, { onSite } = {}) {
+export function parseFeed(xml, origin, { onSite, metadataOnly = false } = {}) {
   if (!/<rss\b/.test(xml) || !/<channel\b/.test(xml))
     throw new ContentUnavailable("Substack feed changed shape.");
   const decode = (s) =>
@@ -1167,24 +1151,23 @@ export function parseFeed(xml, origin, { onSite } = {}) {
     )
       continue;
     const canonical = `${origin}/p/${slug}`;
-    const body = sanitizeBody(field(item, "content:encoded"), {
-      origin,
-      canonical,
-      onSite,
-    });
-    entries.push({
+    const entry = {
       id: slug,
       slug,
-      data: {
-        title,
-        date: date.toISOString(),
+      data: { title, date: date.toISOString(), canonical, description: "" },
+    };
+    // The runtime only corroborates metadata. Skip both HTML parsers there.
+    if (!metadataOnly) {
+      entry.data.description = sanitizeSubstackHtml(
+        field(item, "description"),
+      ).text.slice(0, 200);
+      entry.body = sanitizeBody(field(item, "content:encoded"), {
+        origin,
         canonical,
-        description: sanitizeSubstackHtml(
-          field(item, "description"),
-        ).text.slice(0, 200),
-      },
-      body: body.html,
-    });
+        onSite,
+      }).html;
+    }
+    entries.push(entry);
   }
   return entries.sort((a, b) => b.data.date.localeCompare(a.data.date));
 }

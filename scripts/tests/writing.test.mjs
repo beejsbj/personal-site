@@ -521,6 +521,19 @@ test("unsafe slugs never trigger upstream requests and canonical source stays fi
   );
 });
 
+test("metadata-only RSS omits article HTML and descriptions", () => {
+  const xml = rss().replace(
+    "</item>",
+    "<description>Summary</description></item>",
+  );
+  const [full] = parseFeed(xml, origin);
+  assert.ok(full.body);
+  assert.equal(full.data.description, "Summary");
+  const [metadata] = parseFeed(xml, origin, { metadataOnly: true });
+  assert.equal(Object.hasOwn(metadata, "body"), false);
+  assert.deepEqual(metadata.data, { ...full.data, description: "" });
+});
+
 test("RSS ignores off-origin and malformed entries and sanitises public bytes", () => {
   assert.equal(
     parseFeed(rss().replaceAll(origin, "https://evil.example"), origin).length,
@@ -2460,6 +2473,50 @@ test("silently dropped archive tombstones require a new complete walk before rec
   assert.notEqual(current.body, original.body);
   assert.equal(current.body, replacement.body_html);
 });
+
+for (const when of ["before", "after"]) {
+  test(`evicting the archive denial ${when} recovery allows a later complete publication`, async () => {
+    const f = fixture({ expire: true });
+    await f.source.getPost("hello");
+    f.advance(300_001);
+    f.routes(() => 403);
+    await assert.rejects(f.fresh().getArchive(), ContentUnavailable);
+
+    const evict = () =>
+      assert.ok(f.shared.delete(`burooj-writing-v1:${origin}:archive-denied`));
+    if (when === "before") {
+      evict();
+      f.routes(() => 503);
+      await assert.rejects(f.source.getPosts(), ContentUnavailable);
+    }
+    f.advance(1_000);
+    const restored = post("hello", {
+      title: "Restored",
+      body_html: "<p>New text.</p>",
+    });
+    f.routes((url) =>
+      url.pathname === "/api/v1/archive" ? [restored] : restored,
+    );
+    assert.equal((await f.fresh().getArchive())[0].data.title, restored.title);
+    if (when === "after") evict();
+
+    // Check the recovered snapshot and fresh walks up to the last
+    // millisecond of the withdrawal reservation.
+    let elapsed = 1_000;
+    for (const at of [1_000, 301_001, 43_200_000, 86_399_999]) {
+      f.advance(at - elapsed);
+      elapsed = at;
+      const reader = f.fresh();
+      assert.equal((await reader.getArchive())[0].data.title, restored.title);
+      assert.equal((await reader.getPosts())[0].data.title, restored.title);
+      assert.equal((await reader.getPost("hello")).body, restored.body_html);
+      assert.equal(
+        (await reader.getPrismWriting("hello")).entry.body,
+        restored.body_html,
+      );
+    }
+  });
+}
 
 test("a new publication cannot settle a pending archive-wide denial", async () => {
   const f = fixture();
