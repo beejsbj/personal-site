@@ -1,0 +1,28 @@
+<main class="stage">
+  <header>
+    <p class="series">The ball, 2022&ndash;2026 &middot; part 2 of 7</p>
+    <h1>Magnetic circles</h1>
+    <p class="lede">Part 1 wobbled on hover. Now the circle moves. Anything with a <code>.magnetic</code> class leans toward the cursor by 40px, and its first child leans by 20px, so the label floats above the circle. On enter the child squishes to 0.9; on leave both spring back with <code>elastic.out(0.7, 0.4)</code>.</p>
+  </header>
+
+  <section>
+    <h2>Circles</h2>
+    <nav class="menu">
+      <a href="#" class="magnetic circle"><span>home</span></a>
+      <a href="#" class="magnetic circle small"><span>about</span></a>
+      <a href="#" class="magnetic circle big"><span>projects</span></a>
+      <a href="#" class="magnetic circle alt"><span>style guide</span></a>
+    </nav>
+  </section>
+
+  <section>
+    <h2>Anything, not just circles</h2>
+    <p class="note">The same class on a card. Nested magnets are skipped (<code>:not(:has(.magnetic))</code>), so only the innermost one moves.</p>
+    <div class="cards">
+      <figure class="magnetic card"><div class="photo"></div><figcaption>A photo card</figcaption></figure>
+      <div class="magnetic wrap"><a href="#" class="magnetic circle small"><span>nested</span></a></div>
+    </div>
+  </section>
+
+  <footer>Made by Burooj for the first burooj.dev, 2023.</footer>
+</main>

@@ -1,0 +1,41 @@
+/* Magnetic circles. March 2023. */
+:root {
+  --hue: 3;
+  --paper: hsl(calc(var(--hue) + 44) 11% 85%);
+  --ink: hsl(0 0% 10%);
+  --color: hsl(var(--hue) 60% 31%);
+  --highlight: hsl(calc(var(--hue) + 27) 60% 71%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, sans-serif; line-height: 1.5; }
+.stage { max-width: 760px; margin: 0 auto; padding: 48px 24px 32px; }
+.series { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--color); }
+h1 { margin: 4px 0 8px; font-family: Georgia, serif; font-size: 40px; }
+h2 { margin: 40px 0 2px; font-size: 16px; }
+.lede { max-width: 58ch; }
+.note { margin: 0; font-size: 14px; opacity: .7; max-width: 58ch; }
+code { font-size: .9em; }
+footer { margin-top: 56px; font-size: 13px; opacity: .65; }
+footer a { color: inherit; }
+
+.menu, .cards { display: flex; flex-wrap: wrap; gap: 40px 28px; padding: 40px 24px 16px; align-items: center; }
+.circle {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--highlight);
+  color: var(--ink);
+  text-decoration: none;
+  text-align: center;
+  line-height: 1.1;
+}
+.circle span { display: block; padding: 12px; pointer-events: none; }
+.circle.small { width: 96px; }
+.circle.big { width: 134px; }
+.circle.alt { background: var(--color); color: var(--highlight); }
+.card { margin: 0; width: 220px; background: #fff; padding: 10px; border-radius: 10px; box-shadow: 0 4px 14px hsl(0 0% 0% / .15); }
+.photo { height: 130px; border-radius: 6px; background: linear-gradient(135deg, var(--highlight), var(--color)); }
+.card figcaption { padding: 8px 2px 0; font-size: 14px; }
+.wrap { padding: 28px; border: 2px dashed var(--color); border-radius: 12px; }
