@@ -1,0 +1,91 @@
+<!--
+  Brass: a gradient, a screen-blend sheen and a glow.
+  From EmotiTone's design system and its Melograph port, September 2026.
+  Add .brass to an element for the finish; .brass--hover waits for the pointer, .brass--ambient sweeps on its own.
+-->
+<main class="page">
+  <header class="intro">
+    <p class="eyebrow">CSS · linear-gradient · mix-blend-mode: screen · background-position</p>
+    <h1><span class="brass-text">Brass</span></h1>
+    <p class="lede">
+      A sax-key metal in two gradients. The fill is a 160° gradient with seven stops; the sheen is a 110° band of
+      warm light on a pseudo-element, blended with <code>screen</code> and swept across by animating
+      <code>background-position</code> over 6.5 seconds.
+    </p>
+  </header>
+
+  <section class="row" aria-labelledby="row-hover">
+    <header class="row__label">
+      <h2 id="row-hover">On hover</h2>
+      <p>The sheen and a 9px glow ring wait for the pointer, and the face lifts. Hover a control.</p>
+    </header>
+    <div class="samples">
+      <figure class="sample">
+        <button class="key brass brass--hover" type="button" aria-label="Do"><span>Do</span></button>
+        <figcaption>Key</figcaption>
+      </figure>
+      <figure class="sample">
+        <button class="button brass brass--hover" type="button"><span>Save take</span></button>
+        <figcaption>Button</figcaption>
+      </figure>
+      <figure class="sample">
+        <button class="dial" type="button" aria-label="Start recording">
+          <span class="dial__face brass brass--hover">
+            <span class="dial__orbit"></span>
+            <svg class="dial__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" />
+            </svg>
+          </span>
+        </button>
+        <figcaption>Dial</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="row" aria-labelledby="row-ambient">
+    <header class="row__label">
+      <h2 id="row-ambient">Always</h2>
+      <p>EmotiTone's <code>.brass</code> utility. The sheen sweeps every 6.5s, on its own.</p>
+    </header>
+    <div class="samples">
+      <figure class="sample">
+        <button class="key brass brass--ambient" type="button" aria-label="Re"><span>Re</span></button>
+        <figcaption>Key</figcaption>
+      </figure>
+      <figure class="sample">
+        <button class="button brass brass--ambient" type="button"><span>Save take</span></button>
+        <figcaption>Button</figcaption>
+      </figure>
+      <figure class="sample">
+        <button class="dial" type="button" aria-label="Start recording">
+          <span class="dial__face brass brass--ambient">
+            <span class="dial__orbit"></span>
+            <svg class="dial__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" />
+            </svg>
+          </span>
+        </button>
+        <figcaption>Dial</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="row" aria-labelledby="row-tokens">
+    <header class="row__label">
+      <h2 id="row-tokens">The tokens</h2>
+      <p>Four flat brasses for edges and ink, and <code>.brass-text</code>: the same fill clipped to glyphs.</p>
+    </header>
+    <div class="tokens">
+      <p class="swatch"><i style="background: var(--brass-hi)"></i><span>--brass-hi</span><code>#f5d278</code></p>
+      <p class="swatch"><i style="background: var(--brass)"></i><span>--brass</span><code>#e0a93a</code></p>
+      <p class="swatch"><i style="background: var(--brass-lo)"></i><span>--brass-lo</span><code>#c89230</code></p>
+      <p class="swatch"><i style="background: var(--brass-edge)"></i><span>--brass-edge</span><code>#2a1c08</code></p>
+      <p class="wordmark brass-text">EmotiTone</p>
+    </div>
+  </section>
+
+  <footer class="credit">
+    Made by Burooj with AI agents for EmotiTone and Melograph, 2026.
+    Mic icon from <a href="https://lucide.dev/icons/mic">Lucide</a>.
+  </footer>
+</main>
